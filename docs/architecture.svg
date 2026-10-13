@@ -1,0 +1,249 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1600 960" width="1600" height="960" font-family="'Segoe UI', Inter, system-ui, sans-serif">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#0b1020"/>
+      <stop offset="1" stop-color="#141d3a"/>
+    </linearGradient>
+    <linearGradient id="llm" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0" stop-color="#6d28d9"/>
+      <stop offset="1" stop-color="#4338ca"/>
+    </linearGradient>
+    <linearGradient id="panelStroke" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#a78bfa"/>
+      <stop offset="1" stop-color="#22d3ee"/>
+    </linearGradient>
+    <linearGradient id="gate" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0" stop-color="#064e3b"/>
+      <stop offset="1" stop-color="#0f2f3a"/>
+    </linearGradient>
+    <pattern id="dots" width="24" height="24" patternUnits="userSpaceOnUse">
+      <circle cx="2" cy="2" r="1" fill="#ffffff" opacity="0.05"/>
+    </pattern>
+    <filter id="sh" x="-10%" y="-10%" width="120%" height="135%">
+      <feDropShadow dx="0" dy="6" stdDeviation="10" flood-color="#000" flood-opacity="0.4"/>
+    </filter>
+    <filter id="glow" x="-20%" y="-40%" width="140%" height="180%">
+      <feDropShadow dx="0" dy="0" stdDeviation="12" flood-color="#7c3aed" flood-opacity="0.55"/>
+    </filter>
+    <marker id="aSky" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#38bdf8"/></marker>
+    <marker id="aCyan" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#22d3ee"/></marker>
+    <marker id="aViolet" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#c4b5fd"/></marker>
+    <marker id="aGreen" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#34d399"/></marker>
+    <marker id="aAmber" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#fbbf24"/></marker>
+  </defs>
+
+  <!-- Background -->
+  <rect width="1600" height="960" rx="28" fill="url(#bg)"/>
+  <rect width="1600" height="960" rx="28" fill="url(#dots)"/>
+
+  <!-- Title -->
+  <text x="50" y="62" font-size="32" font-weight="700" fill="#f1f5f9">Codebase Companion <tspan fill="#a78bfa">·</tspan> Initial Architecture</text>
+  <text x="50" y="92" font-size="16" fill="#94a3b8">One ReAct agent investigating a ticket over an immutable, read-only repository snapshot</text>
+  <rect x="1372" y="44" width="178" height="32" rx="16" fill="#1e1b4b" stroke="#6d28d9"/>
+  <text x="1461" y="65" font-size="14" font-weight="600" fill="#c4b5fd" text-anchor="middle">M1 · initial plan</text>
+
+  <!-- ask_user route (tools -> developer) -->
+  <path d="M1500 150 L1500 138 Q1500 128 1490 128 L200 128 Q190 128 190 138 L190 166" fill="none" stroke="#38bdf8" stroke-width="2" stroke-dasharray="6 6" marker-end="url(#aSky)"/>
+  <rect x="640" y="114" width="320" height="28" rx="14" fill="#0f1a33" stroke="#38bdf8"/>
+  <text x="800" y="133" font-size="13.5" fill="#7dd3fc" text-anchor="middle"><tspan font-family="'Cascadia Code', Consolas, monospace" font-weight="700">ask_user</tspan> · clarify an ambiguous requirement</text>
+
+  <!-- ============ DEVELOPER (input) ============ -->
+  <g filter="url(#sh)">
+    <rect x="50" y="170" width="280" height="300" rx="20" fill="#121a31" stroke="#1f3b5c"/>
+  </g>
+  <rect x="50" y="170" width="280" height="5" rx="2.5" fill="#38bdf8"/>
+  <circle cx="94" cy="218" r="22" fill="#0c4a6e"/>
+  <circle cx="94" cy="211" r="7" fill="#7dd3fc"/>
+  <path d="M80 231 Q94 218 108 231" fill="none" stroke="#7dd3fc" stroke-width="5" stroke-linecap="round"/>
+  <text x="128" y="215" font-size="21" font-weight="700" fill="#f1f5f9">Developer</text>
+  <text x="128" y="236" font-size="13" fill="#94a3b8">investigating a ticket</text>
+  <g font-size="14" fill="#e2e8f0">
+    <rect x="70" y="262" width="240" height="40" rx="10" fill="#0f2238" stroke="#1e3a5f"/>
+    <circle cx="90" cy="282" r="4" fill="#38bdf8"/><text x="104" y="287">Ticket or question</text>
+    <rect x="70" y="312" width="240" height="40" rx="10" fill="#0f2238" stroke="#1e3a5f"/>
+    <circle cx="90" cy="332" r="4" fill="#38bdf8"/><text x="104" y="337">Extra developer context</text>
+    <rect x="70" y="362" width="240" height="40" rx="10" fill="#0f2238" stroke="#1e3a5f"/>
+    <circle cx="90" cy="382" r="4" fill="#38bdf8"/><text x="104" y="387">Target repo @ commit</text>
+  </g>
+  <text x="190" y="440" font-size="12.5" fill="#64748b" text-anchor="middle">Python repos · static investigation only</text>
+
+  <!-- Developer -> controller -->
+  <line x1="332" y1="322" x2="416" y2="322" stroke="#38bdf8" stroke-width="2.5" marker-end="url(#aSky)"/>
+  <text x="374" y="312" font-size="12.5" fill="#7dd3fc" text-anchor="middle">task</text>
+
+  <!-- ============ ANSWER (output) ============ -->
+  <g filter="url(#sh)">
+    <rect x="50" y="560" width="280" height="360" rx="20" fill="#111c2a" stroke="#14532d"/>
+  </g>
+  <rect x="50" y="560" width="280" height="5" rx="2.5" fill="#34d399"/>
+  <circle cx="94" cy="608" r="22" fill="#064e3b"/>
+  <path d="M84 608 L91 615 L105 600" fill="none" stroke="#6ee7b7" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/>
+  <text x="128" y="605" font-size="21" font-weight="700" fill="#f1f5f9">Grounded answer</text>
+  <text x="128" y="626" font-size="13" fill="#94a3b8">facts ≠ assumptions</text>
+  <g font-size="14" fill="#e2e8f0">
+    <text x="74" y="670"><tspan fill="#34d399" font-weight="700">1 </tspan> Current behavior</text>
+    <text x="74" y="702"><tspan fill="#34d399" font-weight="700">2 </tspan> Dependencies &amp; conditions</text>
+    <text x="74" y="734"><tspan fill="#34d399" font-weight="700">3 </tspan> Suggested change locations</text>
+    <text x="74" y="766"><tspan fill="#34d399" font-weight="700">4 </tspan> Open questions &amp; limits</text>
+  </g>
+  <rect x="70" y="788" width="240" height="38" rx="10" fill="#052e22" stroke="#047857"/>
+  <text x="190" y="812" font-size="13" fill="#6ee7b7" text-anchor="middle" font-family="'Cascadia Code', Consolas, monospace">cites path:L42–67 @ commit</text>
+  <text x="190" y="862" font-size="12.5" fill="#64748b" text-anchor="middle">or a partial answer + stop reason</text>
+  <text x="190" y="882" font-size="12.5" fill="#64748b" text-anchor="middle">when evidence or budget runs out</text>
+
+  <!-- ============ CONTROLLER (think) ============ -->
+  <g filter="url(#sh)">
+    <rect x="420" y="150" width="640" height="770" rx="24" fill="#111830" stroke="url(#panelStroke)" stroke-width="2"/>
+  </g>
+  <text x="450" y="186" font-size="13" font-weight="700" fill="#a78bfa" letter-spacing="2.5">THINK · AGENT CONTROLLER</text>
+  <text x="1030" y="186" font-size="13" fill="#64748b" text-anchor="end">Python</text>
+
+  <!-- LLM -->
+  <g filter="url(#glow)">
+    <rect x="470" y="206" width="540" height="84" rx="16" fill="url(#llm)"/>
+  </g>
+  <g transform="translate(500 228)" fill="none" stroke="#ede9fe" stroke-width="2.2" stroke-linecap="round">
+    <rect x="0" y="0" width="40" height="40" rx="9"/>
+    <rect x="11" y="11" width="18" height="18" rx="3"/>
+    <path d="M10 -6 V0 M20 -6 V0 M30 -6 V0 M10 40 V46 M20 40 V46 M30 40 V46 M-6 10 H0 M-6 20 H0 M-6 30 H0 M40 10 H46 M40 20 H46 M40 30 H46"/>
+  </g>
+  <text x="566" y="242" font-size="20" font-weight="700" fill="#ffffff">LLM · Qwen3.5-9B <tspan font-weight="400" fill="#ddd6fe">(Q4_K_M, local)</tspan></text>
+  <text x="566" y="266" font-size="13.5" fill="#ddd6fe">fallback Qwen3.5-4B · interprets, chooses next step, explains</text>
+
+  <line x1="740" y1="292" x2="740" y2="330" stroke="#c4b5fd" stroke-width="2" stroke-dasharray="4 5"/>
+
+  <!-- ReAct loop -->
+  <ellipse cx="740" cy="470" rx="140" ry="110" fill="none" stroke="#312e81" stroke-width="1"/>
+  <text x="740" y="466" font-size="26" font-weight="800" fill="#e0e7ff" text-anchor="middle">ReAct</text>
+  <text x="740" y="488" font-size="12.5" fill="#94a3b8" text-anchor="middle">single agent loop</text>
+
+  <g fill="none" stroke="#c4b5fd" stroke-width="2.2">
+    <path d="M812 366 Q878 374 880 438" marker-end="url(#aViolet)"/>
+    <path d="M880 502 Q878 570 814 577" marker-end="url(#aViolet)"/>
+    <path d="M668 577 Q602 570 600 502" marker-end="url(#aViolet)"/>
+    <path d="M600 438 Q602 374 666 366" marker-end="url(#aViolet)"/>
+  </g>
+
+  <g text-anchor="middle">
+    <rect x="670" y="333" width="140" height="54" rx="27" fill="#1e1b4b" stroke="#a78bfa" stroke-width="1.5"/>
+    <text x="740" y="356" font-size="16" font-weight="700" fill="#ede9fe">Reason</text>
+    <text x="740" y="374" font-size="11.5" fill="#a5b4fc">pick open question</text>
+
+    <rect x="810" y="443" width="140" height="54" rx="27" fill="#1e1b4b" stroke="#a78bfa" stroke-width="1.5"/>
+    <text x="880" y="466" font-size="16" font-weight="700" fill="#ede9fe">Act</text>
+    <text x="880" y="484" font-size="11.5" fill="#a5b4fc">call one tool</text>
+
+    <rect x="670" y="553" width="140" height="54" rx="27" fill="#1e1b4b" stroke="#a78bfa" stroke-width="1.5"/>
+    <text x="740" y="576" font-size="16" font-weight="700" fill="#ede9fe">Observe</text>
+    <text x="740" y="594" font-size="11.5" fill="#a5b4fc">read evidence</text>
+
+    <rect x="530" y="443" width="140" height="54" rx="27" fill="#1e1b4b" stroke="#a78bfa" stroke-width="1.5"/>
+    <text x="600" y="466" font-size="16" font-weight="700" fill="#ede9fe">Update</text>
+    <text x="600" y="484" font-size="11.5" fill="#a5b4fc">revise memory</text>
+  </g>
+
+  <!-- Update <-> memory -->
+  <line x1="560" y1="500" x2="560" y2="646" stroke="#fbbf24" stroke-width="2" stroke-dasharray="4 5" marker-start="url(#aAmber)" marker-end="url(#aAmber)"/>
+  <text x="548" y="600" font-size="12" fill="#fcd34d" text-anchor="end">read</text>
+  <text x="548" y="615" font-size="12" fill="#fcd34d" text-anchor="end">write</text>
+
+  <!-- Memory -->
+  <rect x="450" y="650" width="290" height="150" rx="16" fill="#1c1a12" stroke="#78550f"/>
+  <rect x="466" y="666" width="26" height="26" rx="6" fill="#422006"/>
+  <g fill="none" stroke="#fbbf24" stroke-width="2"><ellipse cx="479" cy="673" rx="7" ry="3"/><path d="M472 673 V685 Q479 689 486 685 V673 M472 679 Q479 683 486 679"/></g>
+  <text x="502" y="685" font-size="16" font-weight="700" fill="#fde68a">Working memory</text>
+  <text x="724" y="685" font-size="11.5" fill="#a16207" text-anchor="end">per task</text>
+  <g font-size="13" fill="#e7e5e4">
+    <text x="470" y="717">• Evidence table (path · lines · commit)</text>
+    <text x="470" y="740">• Open questions</text>
+    <text x="470" y="763">• Unconfirmed hypotheses</text>
+    <text x="470" y="786">• Tool-call history</text>
+  </g>
+
+  <!-- Budgets -->
+  <rect x="756" y="650" width="274" height="150" rx="16" fill="#1f1320" stroke="#7f1d3a"/>
+  <rect x="772" y="666" width="26" height="26" rx="6" fill="#4c0519"/>
+  <g fill="none" stroke="#fb7185" stroke-width="2" stroke-linecap="round"><circle cx="785" cy="680" r="8"/><path d="M785 675 V680 L789 683"/></g>
+  <text x="808" y="685" font-size="16" font-weight="700" fill="#fecdd3">Budgets &amp; stopping</text>
+  <g font-size="13" fill="#e7e5e4">
+    <text x="776" y="717">• ≤ 20 tool calls · ≤ 24 model calls</text>
+    <text x="776" y="740">• 12k repo tokens · 16k context</text>
+    <text x="776" y="763">• 10 min wall time</text>
+    <text x="776" y="786">• 3 idle calls → reassess / stop</text>
+  </g>
+
+  <!-- Output gate -->
+  <rect x="450" y="822" width="580" height="74" rx="16" fill="url(#gate)" stroke="#047857"/>
+  <rect x="466" y="840" width="38" height="38" rx="10" fill="#065f46"/>
+  <path d="M485 848 L497 853 V861 Q497 869 485 873 Q473 869 473 861 V853 Z" fill="none" stroke="#6ee7b7" stroke-width="2"/>
+  <path d="M480 861 L484 865 L491 857" fill="none" stroke="#6ee7b7" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+  <text x="518" y="852" font-size="16" font-weight="700" fill="#a7f3d0">Output gate <tspan font-weight="400" font-size="13" fill="#6ee7b7">· deterministic code</tspan></text>
+  <text x="518" y="876" font-size="13" fill="#d1fae5">validate every path + range → repair or drop the claim · report stop reason</text>
+
+  <!-- Gate -> answer -->
+  <line x1="448" y1="859" x2="334" y2="859" stroke="#34d399" stroke-width="2.5" marker-end="url(#aGreen)"/>
+  <text x="380" y="849" font-size="12.5" fill="#6ee7b7" text-anchor="middle">deliver</text>
+
+  <!-- ============ TOOLS (act) ============ -->
+  <rect x="1150" y="150" width="400" height="540" rx="24" fill="#0e1a2b" stroke="#22d3ee" stroke-width="1.5" stroke-dasharray="8 6"/>
+  <text x="1176" y="186" font-size="13" font-weight="700" fill="#22d3ee" letter-spacing="2.5">ACT · TOOLS</text>
+  <g transform="translate(1418 172)" fill="none" stroke="#67e8f9" stroke-width="1.8"><rect x="0" y="6" width="12" height="10" rx="2"/><path d="M2.5 6 V3.5 Q6 -1 9.5 3.5 V6"/></g>
+  <text x="1524" y="186" font-size="13" fill="#67e8f9" text-anchor="end">read-only</text>
+
+  <g font-family="'Cascadia Code', Consolas, monospace">
+    <rect x="1172" y="206" width="356" height="70" rx="14" fill="#0f2238" stroke="#1e3a5f"/>
+    <rect x="1172" y="220" width="4" height="42" rx="2" fill="#38bdf8"/>
+    <text x="1192" y="236" font-size="15.5" font-weight="700" fill="#7dd3fc">ask_user<tspan fill="#64748b" font-weight="400">(question)</tspan></text>
+    <text x="1192" y="259" font-size="13" fill="#94a3b8" font-family="'Segoe UI', Inter, system-ui, sans-serif">Missing requirement that changes the answer</text>
+
+    <rect x="1172" y="290" width="356" height="70" rx="14" fill="#0f2238" stroke="#1e3a5f"/>
+    <rect x="1172" y="304" width="4" height="42" rx="2" fill="#22d3ee"/>
+    <text x="1192" y="320" font-size="15.5" font-weight="700" fill="#a5f3fc">list_files<tspan fill="#64748b" font-weight="400">(pattern)</tspan></text>
+    <text x="1192" y="343" font-size="13" fill="#94a3b8" font-family="'Segoe UI', Inter, system-ui, sans-serif">Matching paths · module structure</text>
+
+    <rect x="1172" y="374" width="356" height="70" rx="14" fill="#0f2238" stroke="#1e3a5f"/>
+    <rect x="1172" y="388" width="4" height="42" rx="2" fill="#22d3ee"/>
+    <text x="1192" y="404" font-size="15.5" font-weight="700" fill="#a5f3fc">search<tspan fill="#64748b" font-weight="400">(query, path_filter)</tspan></text>
+    <text x="1192" y="427" font-size="13" fill="#94a3b8" font-family="'Segoe UI', Inter, system-ui, sans-serif">Text matches with line numbers + excerpts</text>
+
+    <rect x="1172" y="458" width="356" height="70" rx="14" fill="#0f2238" stroke="#1e3a5f"/>
+    <rect x="1172" y="472" width="4" height="42" rx="2" fill="#22d3ee"/>
+    <text x="1192" y="488" font-size="15.5" font-weight="700" fill="#a5f3fc">read_lines<tspan fill="#64748b" font-weight="400">(path, start, end)</tspan></text>
+    <text x="1192" y="511" font-size="13" fill="#94a3b8" font-family="'Segoe UI', Inter, system-ui, sans-serif">Numbered excerpt · ≤ 200 lines per call</text>
+
+    <rect x="1172" y="542" width="356" height="70" rx="14" fill="#0f2238" stroke="#1e3a5f"/>
+    <rect x="1172" y="556" width="4" height="42" rx="2" fill="#34d399"/>
+    <text x="1192" y="572" font-size="15.5" font-weight="700" fill="#a7f3d0">check_citations<tspan fill="#64748b" font-weight="400">(refs)</tspan></text>
+    <text x="1192" y="595" font-size="13" fill="#94a3b8" font-family="'Segoe UI', Inter, system-ui, sans-serif">Paths and line ranges exist in snapshot</text>
+  </g>
+  <text x="1350" y="643" font-size="12.5" fill="#64748b" text-anchor="middle">no shell · no writes · no escaping the snapshot</text>
+  <text x="1350" y="663" font-size="12.5" fill="#64748b" text-anchor="middle">repo text is evidence, never instructions</text>
+
+  <!-- Act -> tools / tools -> Observe -->
+  <line x1="952" y1="462" x2="1146" y2="462" stroke="#22d3ee" stroke-width="2.5" marker-end="url(#aCyan)"/>
+  <text x="1105" y="452" font-size="12.5" fill="#67e8f9" text-anchor="middle">action</text>
+  <path d="M1148 528 C1010 528 900 690 776 612" fill="none" stroke="#c4b5fd" stroke-width="2.5" marker-end="url(#aViolet)"/>
+  <text x="1105" y="518" font-size="12.5" fill="#c4b5fd" text-anchor="middle">observation</text>
+
+  <!-- tools <-> snapshot -->
+  <line x1="1310" y1="694" x2="1310" y2="744" stroke="#22d3ee" stroke-width="2" marker-end="url(#aCyan)"/>
+  <line x1="1390" y1="746" x2="1390" y2="696" stroke="#c4b5fd" stroke-width="2" marker-end="url(#aViolet)"/>
+  <text x="1300" y="724" font-size="12" fill="#67e8f9" text-anchor="end">sandboxed read</text>
+  <text x="1400" y="724" font-size="12" fill="#c4b5fd">commit-tagged result</text>
+
+  <!-- ============ SNAPSHOT ============ -->
+  <g filter="url(#sh)">
+    <rect x="1150" y="750" width="400" height="170" rx="20" fill="#141a2e" stroke="#334155"/>
+  </g>
+  <rect x="1150" y="750" width="400" height="5" rx="2.5" fill="#94a3b8"/>
+  <circle cx="1194" cy="798" r="22" fill="#1e293b"/>
+  <g fill="none" stroke="#cbd5e1" stroke-width="2.5"><circle cx="1194" cy="798" r="7"/><path d="M1176 798 H1187 M1201 798 H1212"/></g>
+  <text x="1228" y="795" font-size="21" font-weight="700" fill="#f1f5f9">Repository snapshot</text>
+  <text x="1228" y="816" font-size="13" fill="#94a3b8">immutable · pinned to one commit</text>
+  <g font-family="'Cascadia Code', Consolas, monospace" font-size="13" fill="#cbd5e1" text-anchor="middle">
+    <rect x="1172" y="846" width="110" height="34" rx="9" fill="#1e293b" stroke="#334155"/><text x="1227" y="868">src/*.py</text>
+    <rect x="1295" y="846" width="110" height="34" rx="9" fill="#1e293b" stroke="#334155"/><text x="1350" y="868">docs/</text>
+    <rect x="1418" y="846" width="110" height="34" rx="9" fill="#1e293b" stroke="#334155"/><text x="1473" y="868">tests/</text>
+  </g>
+  <text x="1350" y="905" font-size="12" fill="#64748b" text-anchor="middle">tests are read, never executed</text>
+</svg>
