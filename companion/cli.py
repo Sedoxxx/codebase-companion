@@ -1,0 +1,127 @@
+"""Command line entry point: `python -m companion <command>` (or `companion <command>`)."""
+
+import argparse
+import sys
+import time
+from pathlib import Path
+
+from .config import RESULTS_DIR, Settings
+from .runner import SYSTEMS, run_system, scripted_user
+from .trace import format_trace, load_trace
+
+
+def _settings(args) -> Settings:
+    s = Settings()
+    if getattr(args, "model", None):
+        s.model = args.model
+    if getattr(args, "effort", None):
+        s.reasoning_effort = args.effort
+    if getattr(args, "judge_model", None):
+        s.judge_model = args.judge_model
+    return s
+
+
+def _default_trace(name: str) -> Path:
+    return RESULTS_DIR / "runs" / f"{time.strftime('%Y%m%d-%H%M%S')}_{name}.jsonl"
+
+
+def _print_result(result: dict, trace_path: Path) -> None:
+    t = result["totals"]
+    print(result["answer"] or "(no answer)")
+    print("\n---")
+    print(f"status={result['status']}  stop_reason={result['stop_reason']}")
+    print(f"model calls={t['model_calls']}  tool calls={t['tool_calls']}  "
+          f"tokens in/out={t['input_tokens']}/{t['output_tokens']}  cost=${t['cost_usd']:.4f}  time={t['latency_s']}s")
+    print(f"trace: {trace_path}")
+
+
+def cmd_ask(args) -> None:
+    def ask_user(question: str) -> str:
+        print(f"\n[agent asks] {question}")
+        return input("your answer> ").strip() or "No preference, use your best judgement."
+
+    trace = Path(args.trace) if args.trace else _default_trace(f"ask_{args.repo}")
+    result, _ = run_system(args.system, args.question, args.repo, _settings(args), trace,
+                           ask_user=ask_user if sys.stdin.isatty() else None)
+    _print_result(result, trace)
+
+
+def cmd_run(args) -> None:
+    from .tasks import get_task
+
+    task = get_task(args.task_id)
+    trace = Path(args.trace) if args.trace else _default_trace(f"{args.system}_{task['id']}")
+    result, _ = run_system(args.system, task["ticket"], task["repo"], _settings(args), trace,
+                           ask_user=scripted_user(task), task_id=task["id"])
+    _print_result(result, trace)
+
+
+def cmd_eval(args) -> None:
+    from .evaluate import evaluate
+
+    evaluate(Path(args.out), _settings(args), systems=args.systems, runs=args.runs, task_set=args.tasks,
+             workers=args.workers, only=args.only.split(",") if args.only else None, judge=not args.no_judge)
+
+
+def cmd_report(args) -> None:
+    from .report import write_report
+
+    print(write_report(Path(args.out)))
+
+
+def cmd_show(args) -> None:
+    print(format_trace(load_trace(Path(args.trace)), full=args.full))
+
+
+def main(argv=None) -> None:
+    p = argparse.ArgumentParser(prog="companion", description="Codebase Companion: read-only codebase agent")
+    sub = p.add_subparsers(dest="command", required=True)
+
+    def model_opts(sp):
+        sp.add_argument("--model", help="override the agent model (default gpt-6-luna)")
+        sp.add_argument("--effort", choices=["none", "low", "medium", "high"], help="reasoning effort")
+
+    a = sub.add_parser("ask", help="investigate your own question on a snapshot")
+    a.add_argument("question")
+    a.add_argument("--repo", default="requests", choices=["requests", "flask"])
+    a.add_argument("--system", default="agent", choices=SYSTEMS)
+    a.add_argument("--trace", help="where to write the JSONL trace")
+    model_opts(a)
+    a.set_defaults(func=cmd_ask)
+
+    r = sub.add_parser("run", help="run one task from data/tasks by id (e.g. R01)")
+    r.add_argument("task_id")
+    r.add_argument("--system", default="agent", choices=SYSTEMS)
+    r.add_argument("--trace")
+    model_opts(r)
+    r.set_defaults(func=cmd_run)
+
+    e = sub.add_parser("eval", help="run the evaluation on the frozen task sample")
+    e.add_argument("--out", default=str(RESULTS_DIR / "m2-eval"))
+    e.add_argument("--systems", nargs="+", default=list(SYSTEMS), choices=SYSTEMS)
+    e.add_argument("--runs", type=int, default=1, help="repetitions per task and system")
+    e.add_argument("--tasks", default="eval", choices=["eval", "dev"])
+    e.add_argument("--only", help="comma separated task ids")
+    e.add_argument("--workers", type=int, default=4)
+    e.add_argument("--no-judge", action="store_true", help="skip the LLM judge")
+    e.add_argument("--judge-model")
+    model_opts(e)
+    e.set_defaults(func=cmd_eval)
+
+    rp = sub.add_parser("report", help="rebuild summary.md from an eval folder")
+    rp.add_argument("--out", default=str(RESULTS_DIR / "m2-eval"))
+    rp.set_defaults(func=cmd_report)
+
+    s = sub.add_parser("show", help="pretty-print a trace file")
+    s.add_argument("trace")
+    s.add_argument("--full", action="store_true", help="do not shorten long fields")
+    s.set_defaults(func=cmd_show)
+
+    args = p.parse_args(argv)
+    if hasattr(sys.stdout, "reconfigure"):
+        sys.stdout.reconfigure(encoding="utf-8")  # Windows consoles default to cp1252
+    args.func(args)
+
+
+if __name__ == "__main__":
+    main()

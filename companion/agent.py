@@ -1,0 +1,228 @@
+"""The agent: a single ReAct loop where the model picks every tool call and decides when to stop."""
+
+import json
+import time
+from typing import Callable
+
+from .citations import check_answer
+from .config import Settings
+from .llm import LLMError, call_model
+from .prompts import AGENT_SYSTEM, PROMPT_VERSION, task_prompt
+from .tools import REPO_TOOLS, TOOL_SCHEMAS, Snapshot, ToolError
+from .trace import Tracer
+
+DEFAULT_USER_REPLY = ("No further information is available. Proceed with your best interpretation "
+                      "and state your assumption in the answer.")
+
+
+class Budget:
+    def __init__(self, settings: Settings):
+        self.s = settings
+        self.start = time.perf_counter()
+        self.model_calls = 0
+        self.tool_calls = 0
+        self.repo_chars = 0
+
+    def elapsed(self) -> float:
+        return time.perf_counter() - self.start
+
+    def exhausted(self) -> str | None:
+        """Return a reason if the agent must stop exploring now."""
+        if self.model_calls >= self.s.max_model_calls - 1:  # keep one call for the final answer
+            return "model_call_budget"
+        if self.tool_calls >= self.s.max_tool_calls:
+            return "tool_call_budget"
+        if self.repo_chars >= self.s.max_repo_chars:
+            return "repo_text_budget"
+        if self.elapsed() >= self.s.max_wall_seconds:
+            return "wall_time"
+        return None
+
+    def status_line(self) -> str:
+        return (f"[budget: tool calls {self.tool_calls}/{self.s.max_tool_calls}, model calls "
+                f"{self.model_calls}/{self.s.max_model_calls}, repo text ~{self.repo_chars // 4}/"
+                f"{self.s.max_repo_tokens} tokens]")
+
+
+def _new_lines(evidence: list, seen: set) -> int:
+    """Count lines in `evidence` the agent has not seen before, and mark them seen."""
+    new = 0
+    for path, start, end in evidence:
+        for i in range(start, end + 1):
+            if (path, i) not in seen:
+                seen.add((path, i))
+                new += 1
+    return new
+
+
+def run_agent(
+    ticket: str,
+    snapshot: Snapshot,
+    settings: Settings,
+    tracer: Tracer,
+    ask_user: Callable[[str], str] | None = None,
+    task_id: str | None = None,
+) -> dict:
+    ask_user = ask_user or (lambda q: DEFAULT_USER_REPLY)
+    budget = Budget(settings)
+    totals = {"input_tokens": 0, "cached_tokens": 0, "output_tokens": 0, "reasoning_tokens": 0, "cost_usd": 0.0}
+
+    tracer.log("run_start", system="agent", task_id=task_id, snapshot=snapshot.label, model=settings.model,
+               reasoning_effort=settings.reasoning_effort, prompt_version=PROMPT_VERSION,
+               settings=settings.to_dict(), ticket=ticket, system_prompt=AGENT_SYSTEM)
+
+    items: list[dict] = [{"role": "user", "content": task_prompt(snapshot, ticket)}]
+    evidence: list[tuple[str, int, int]] = []
+    seen_lines: set = set()
+    seen_calls: set = set()
+    no_progress = 0
+    nudges = 0
+    gate_repairs = 0
+    tool_choice: str | dict = "auto"
+    forced_why = None
+    final = None
+    stop_reason = None
+    step = 0
+
+    while final is None:
+        step += 1
+        reason = budget.exhausted()
+        if reason and tool_choice == "auto":
+            # Out of budget: the next call must be finish.
+            tool_choice = {"type": "function", "name": "finish"}
+            forced_why = reason
+            items.append({"role": "user", "content": f"Budget exhausted ({reason}). Call finish now with what "
+                                                     "you have, status 'partial' if evidence is missing."})
+            tracer.log("controller", step=step, action="force_finish", why=reason)
+        if budget.model_calls >= settings.max_model_calls:
+            stop_reason = "model_call_budget_hard"
+            break
+
+        try:
+            resp = call_model(settings, AGENT_SYSTEM, items, tools=TOOL_SCHEMAS, tool_choice=tool_choice)
+        except LLMError as e:
+            tracer.log("controller", step=step, action="api_error_stop", error=str(e)[:500])
+            stop_reason = "api_error"
+            break
+        budget.model_calls += 1
+        for k in ("input_tokens", "cached_tokens", "output_tokens", "reasoning_tokens"):
+            totals[k] += resp.usage[k]
+        totals["cost_usd"] += resp.cost_usd
+        for ev in resp.events:
+            tracer.log("controller", step=step, **ev)
+
+        decisions = []
+        for c in resp.tool_calls:
+            try:
+                args = c.parsed_args()
+            except json.JSONDecodeError:
+                args = {"_raw": c.arguments}
+            decisions.append({"tool": c.name, "args": {k: v for k, v in args.items() if k != "reason"},
+                              "reason": args.get("reason")})
+        tracer.log("model_call", step=step, model_call=budget.model_calls, input_items=len(items),
+                   usage=resp.usage, cost_usd=round(resp.cost_usd, 6), latency_s=resp.latency_s,
+                   text=resp.text, decisions=decisions)
+        items.extend(resp.output_items)
+
+        if not resp.tool_calls:
+            # The model answered in plain text instead of calling a tool.
+            if nudges == 0 and resp.text:
+                nudges += 1
+                items.append({"role": "user", "content": "Use a tool to continue, or call finish to deliver "
+                                                         "your answer. Do not answer in plain text."})
+                tracer.log("controller", step=step, action="nudge_no_tool_call")
+                continue
+            final = {"answer": resp.text, "status": "partial", "reason": "model replied without calling finish"}
+            stop_reason = "no_finish_call"
+            break
+
+        for call in resp.tool_calls:
+            try:
+                args = call.parsed_args()
+            except json.JSONDecodeError:
+                obs, ok, kind = "ERROR: arguments were not valid JSON, call the tool again.", False, "bad_json"
+                tracer.log("tool_result", step=step, tool=call.name, ok=ok, error_kind=kind,
+                           observation=obs, chars=len(obs), new_evidence=False)
+                items.append({"type": "function_call_output", "call_id": call.call_id, "output": obs})
+                continue
+
+            if call.name == "finish":
+                gate = check_answer(snapshot, args.get("answer", ""), evidence)
+                if gate["invalid"] and gate_repairs < settings.max_gate_repairs and \
+                        budget.model_calls < settings.max_model_calls - 1:
+                    gate_repairs += 1
+                    bad = "; ".join(f"{g['citation']} ({g['why']})" for g in gate["invalid"])
+                    obs = (f"Answer rejected by the citation check: {bad}. Fix or remove these citations "
+                           "(read the code again if needed) and call finish again.")
+                    tracer.log("gate", step=step, action="repair_requested", **gate)
+                    items.append({"type": "function_call_output", "call_id": call.call_id, "output": obs})
+                    break
+                answer = args.get("answer", "")
+                action = "pass"
+                if gate["invalid"]:
+                    # Second failure: keep the answer but mark the bad citations instead of hiding them.
+                    for g in gate["invalid"]:
+                        answer = answer.replace(g["citation"], f"{g['citation']} [invalid citation]")
+                    answer += "\n\n_Citation check: some citations could not be verified and are marked._"
+                    action = "annotated"
+                tracer.log("gate", step=step, action=action, **gate)
+                final = {"answer": answer, "status": args.get("status", "complete"), "reason": args.get("reason")}
+                stop_reason = "finish" if forced_why is None else f"forced_finish:{forced_why}"
+                break
+
+            budget.tool_calls += 1
+            key = (call.name, json.dumps({k: v for k, v in args.items() if k != "reason"}, sort_keys=True))
+            repeated = key in seen_calls
+            seen_calls.add(key)
+            tracer.log("tool_call", step=step, tool=call.name, args={k: v for k, v in args.items() if k != "reason"},
+                       reason=args.get("reason"), repeated=repeated)
+
+            ok, kind, new, ev = True, None, 0, []
+            if call.name == "ask_user":
+                reply = ask_user(args.get("question", ""))
+                obs = f"Developer reply: {reply}"
+                new = 1  # a clarification counts as progress
+            elif call.name in REPO_TOOLS:
+                fn_args = {k: v for k, v in args.items() if k != "reason"}
+                try:
+                    obs, ev = REPO_TOOLS[call.name](snapshot, settings, **fn_args)
+                    evidence.extend(ev)
+                    new = _new_lines(ev, seen_lines)
+                    if obs.startswith("No ") and not ev:
+                        kind = "empty_result"
+                except ToolError as e:
+                    ok, kind, obs = False, e.kind, f"ERROR: {e}"
+                except TypeError as e:
+                    ok, kind, obs = False, "bad_args", f"ERROR: bad arguments for {call.name}: {e}"
+            else:
+                ok, kind, obs = False, "unknown_tool", f"ERROR: unknown tool {call.name!r}"
+
+            budget.repo_chars += len(obs) if call.name in REPO_TOOLS else 0
+            no_progress = 0 if new else no_progress + 1
+            obs_full = f"{snapshot.label} | {obs}\n{budget.status_line()}"
+            tracer.log("tool_result", step=step, tool=call.name, ok=ok, error_kind=kind, observation=obs_full,
+                       chars=len(obs), new_evidence=bool(new), new_lines=new, no_progress_streak=no_progress,
+                       evidence=ev)
+            items.append({"type": "function_call_output", "call_id": call.call_id, "output": obs_full})
+
+        if final is None and no_progress >= settings.no_progress_limit and tool_choice == "auto":
+            items.append({"role": "user", "content": (
+                f"The last {no_progress} actions added no new evidence. Reassess: either try a clearly different "
+                "search, or call finish (status 'partial' if something is still unknown).")})
+            tracer.log("controller", step=step, action="no_progress_reassess", streak=no_progress)
+            if no_progress >= 2 * settings.no_progress_limit:
+                tool_choice = {"type": "function", "name": "finish"}
+                forced_why = "no_progress"
+                tracer.log("controller", step=step, action="force_finish", why="no_progress")
+
+    if final is None:
+        final = {"answer": "", "status": "partial", "reason": stop_reason}
+
+    tracer.log("final", answer=final["answer"], status=final["status"], stop_reason=stop_reason,
+               model_reason=final.get("reason"))
+    result_totals = {**totals, "cost_usd": round(totals["cost_usd"], 6), "model_calls": budget.model_calls,
+                     "tool_calls": budget.tool_calls, "steps": step, "repo_tokens": budget.repo_chars // 4,
+                     "latency_s": round(budget.elapsed(), 2)}
+    tracer.log("run_end", stop_reason=stop_reason, totals=result_totals)
+    return {"answer": final["answer"], "status": final["status"], "stop_reason": stop_reason,
+            "evidence": evidence, "totals": result_totals}

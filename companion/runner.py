@@ -1,0 +1,33 @@
+"""One place that runs any system (agent or baseline) on one ticket and writes its trace."""
+
+from pathlib import Path
+from typing import Callable
+
+from .agent import DEFAULT_USER_REPLY, run_agent
+from .baseline import run_closed_book, run_retrieval_baseline
+from .config import Settings
+from .tools import Snapshot
+from .trace import Tracer
+
+SYSTEMS = ("agent", "retrieval", "closed_book")
+
+
+def scripted_user(task: dict) -> Callable[[str], str]:
+    """In evaluation the developer is simulated: ambiguous tasks have a fixed reply."""
+    reply = task.get("clarification") or DEFAULT_USER_REPLY
+    return lambda question: reply
+
+
+def run_system(system: str, ticket: str, repo: str, settings: Settings, trace_path: Path | None,
+               ask_user: Callable[[str], str] | None = None, task_id: str | None = None) -> tuple[dict, Tracer]:
+    snapshot = Snapshot.load(repo)
+    tracer = Tracer(trace_path)
+    if system == "agent":
+        result = run_agent(ticket, snapshot, settings, tracer, ask_user=ask_user, task_id=task_id)
+    elif system == "retrieval":
+        result = run_retrieval_baseline(ticket, snapshot, settings, tracer, task_id=task_id)
+    elif system == "closed_book":
+        result = run_closed_book(ticket, snapshot, settings, tracer, task_id=task_id)
+    else:
+        raise ValueError(f"unknown system {system!r}, choose from {SYSTEMS}")
+    return result, tracer

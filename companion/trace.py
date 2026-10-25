@@ -1,0 +1,72 @@
+"""Structured JSONL trace: one JSON object per line, one line per event."""
+
+import json
+import time
+import uuid
+from pathlib import Path
+
+
+class Tracer:
+    def __init__(self, path: Path | None, run_id: str | None = None):
+        self.path = Path(path) if path else None
+        self.run_id = run_id or uuid.uuid4().hex[:12]
+        self.seq = 0
+        self.events: list[dict] = []
+        if self.path:
+            self.path.parent.mkdir(parents=True, exist_ok=True)
+            self.path.write_text("", encoding="utf-8")
+
+    def log(self, event: str, **data) -> dict:
+        self.seq += 1
+        rec = {"seq": self.seq, "ts": round(time.time(), 3), "run_id": self.run_id, "event": event, **data}
+        self.events.append(rec)
+        if self.path:
+            with self.path.open("a", encoding="utf-8") as f:
+                f.write(json.dumps(rec, ensure_ascii=False) + "\n")
+        return rec
+
+
+def load_trace(path: Path) -> list[dict]:
+    with Path(path).open(encoding="utf-8") as f:
+        return [json.loads(line) for line in f if line.strip()]
+
+
+def format_trace(events: list[dict], full: bool = False) -> str:
+    """Human-readable view of a trace, used by `companion show`."""
+    out = []
+    for e in events:
+        kind = e["event"]
+        if kind == "run_start":
+            out.append(f"== run {e['run_id']}  system={e['system']}  task={e.get('task_id')}  "
+                       f"snapshot={e['snapshot']}  model={e['model']}")
+            out.append(f"ticket: {e['ticket']}")
+        elif kind == "model_call":
+            u = e["usage"]
+            out.append(f"\n[step {e['step']}] model call #{e['model_call']}  "
+                       f"in={u['input_tokens']} (cached {u['cached_tokens']}) out={u['output_tokens']}  "
+                       f"{e['latency_s']}s  ${e['cost_usd']:.5f}")
+            for d in e.get("decisions", []):
+                out.append(f"  decision: {d['tool']}({_short(d['args'], full)})")
+                if d.get("reason"):
+                    out.append(f"    reason: {d['reason']}")
+            if e.get("text"):
+                out.append(f"  text: {_short(e['text'], full)}")
+        elif kind == "tool_result":
+            status = "ok" if e["ok"] else f"ERROR[{e['error_kind']}]"
+            out.append(f"  -> {e['tool']} {status}, {e['chars']} chars, new_evidence={e['new_evidence']}")
+            out.append("     " + _short(e["observation"], full).replace("\n", "\n     "))
+        elif kind in ("controller", "gate"):
+            details = {k: v for k, v in e.items() if k not in ("seq", "ts", "run_id", "event")}
+            out.append(f"  [{kind}] {json.dumps(details, ensure_ascii=False)}")
+        elif kind == "final":
+            out.append(f"\n== final (status={e['status']}, stop_reason={e['stop_reason']})\n{e['answer']}")
+        elif kind == "run_end":
+            t = e["totals"]
+            out.append(f"\n== end: {t['model_calls']} model calls, {t['tool_calls']} tool calls, "
+                       f"{t['input_tokens']}+{t['output_tokens']} tokens, ${t['cost_usd']:.4f}, {t['latency_s']}s")
+    return "\n".join(out)
+
+
+def _short(value, full: bool, limit: int = 300) -> str:
+    s = value if isinstance(value, str) else json.dumps(value, ensure_ascii=False)
+    return s if full or len(s) <= limit else s[:limit] + " ..."
