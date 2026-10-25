@@ -1,0 +1,29 @@
+{
+  "settings": {
+    "model": "gpt-6-luna",
+    "reasoning_effort": "low",
+    "judge_model": "gpt-6.1-sol",
+    "max_tool_calls": 20,
+    "max_model_calls": 24,
+    "max_repo_tokens": 12000,
+    "max_wall_seconds": 600,
+    "no_progress_limit": 3,
+    "max_read_lines": 200,
+    "max_search_hits": 30,
+    "search_timeout_s": 5.0,
+    "max_gate_repairs": 1,
+    "api_retries": 3,
+    "api_timeout_s": 120.0,
+    "extra": {}
+  },
+  "systems": [
+    "agent",
+    "retrieval",
+    "closed_book"
+  ],
+  "runs": 3,
+  "task_set": "eval",
+  "task_file_sha256": "a8a11aaf690f2a9a8d70dc267983004e33d5704afe3c4f2fa00e42cd69e4ee98",
+  "n_tasks": 24,
+  "git_commit": "82c31739fe086218f693fdae4a159900291c4116"
+}
