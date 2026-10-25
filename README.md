@@ -1,13 +1,153 @@
-# [codebase-companion]
+# Codebase Companion
 
-Codebase companion agent.
-Answers developer questions about the codebase: locates implementations,
-explains behavior, cites file paths and line ranges.
+A read-only agent that helps a developer investigate a ticket in an existing Python
+codebase. It searches and reads a frozen repository snapshot, follows the calls and
+settings that matter, and answers with an explanation, the relevant code, suggested
+change locations and open questions. Every claim cites `path:start-end`.
 
-## Status
-Kickoff — Assignment #1. Milestone 1 (task definition, architecture,
-failure map, eval plan) due 12.10.2026.
+- **M1** (plan): [docs/M1.md](docs/M1.md)
+- **M2** (working agent, tracing, first evaluation, failure analysis): [docs/M2.md](docs/M2.md)
+
+![architecture](docs/architecture-m2.png)
+
+## How it works (short)
+
+One ReAct loop ([companion/agent.py](companion/agent.py)): the model (`gpt-6-luna`) picks
+one tool per step (`list_files`, `search`, `read_lines`, `check_citations`, `ask_user`) and
+decides when to stop by calling `finish`. Code only enforces budgets, turns tool errors
+into observations, checks citations before the answer is delivered, and writes a JSONL
+trace of every step. Details and results are in [docs/M2.md](docs/M2.md).
+
+## Setup
+
+Requires Python 3.11+ and an OpenAI API key.
+
+```bash
+python -m venv .venv
+source .venv/bin/activate        # Windows: .venv\Scripts\activate
+pip install -r requirements-dev.txt
+pip install -e . --no-deps
+cp .env.example .env             # Windows: copy .env.example .env
+```
+
+Then put your key into `.env`:
+
+```
+OPENAI_API_KEY=sk-...
+```
+
+`.env` is git-ignored. The key is only read from the environment (the code also looks
+for a `.env` in the current directory or its parents).
+
+## Run the agent
+
+One documented entry point: `python -m companion` (same as the `companion` command).
+
+```bash
+# a task from the frozen eval sample (scripted developer replies)
+python -m companion run R05
+
+# your own question on one of the two snapshots (requests, flask)
+python -m companion ask "How does requests decide when to strip the Authorization header?" --repo requests
+
+# the two baselines on the same task
+python -m companion run R05 --system retrieval
+python -m companion run R05 --system closed_book
+
+# read a trace step by step
+python -m companion show results/m2-eval/traces/agent/R05__r1.jsonl
+```
+
+Expected output of `run` (shortened):
+
+```
+## Current behavior
+
+Requests’ default session does **not** retry failed connections: it mounts ordinary `HTTPAdapter()`
+instances for HTTP and HTTPS, and the adapter’s default retry policy is `Retry(0, read=False)` (zero
+retries). ... [src/requests/sessions.py:446-449] [src/requests/adapters.py:175-183] [src/requests/adapters.py:202-212]
+...
+## Suggested change locations
+...
+## Open questions and limits
+...
+
+---
+status=complete  stop_reason=finish
+model calls=9  tool calls=8  tokens in/out=24089/1116  cost=$0.0013  time=21.61s
+trace: results/runs/20261025-181500_agent_R05.jsonl
+```
+
+(This is run 2 of R05 from the committed evaluation, `results/m2-eval/traces/agent/R05__r2.jsonl`.)
+
+Each run writes a JSONL trace (one event per line: model call with its decision and
+reason, tool call, observation, controller actions, citation gate, final answer, totals).
+Exact numbers vary between runs because the model is not deterministic.
+
+## Run the evaluation
+
+```bash
+# everything: 24 tasks x 3 systems x 3 runs, then the LLM judge
+# (took ~1.5 h with 6 workers; cost $0.26 for the runs + $2.05 for the judge)
+python -m companion eval --out results/my-eval --runs 3 --workers 6
+
+# a quick check: 2 tasks, agent only, 1 run, no judge (~1 min, < $0.01)
+python -m companion eval --out results/quick --systems agent --only R01,F04 --no-judge
+
+# rebuild the summary from an eval folder
+python -m companion report --out results/m2-eval
+```
+
+The run writes `runs.jsonl`, `judgments.jsonl`, `summary.md`, `per_task.csv` and one trace
+per run under `traces/<system>/`. If it is interrupted, the same command resumes.
+The committed results are in [results/m2-eval/](results/m2-eval/summary.md).
+
+## Docker
+
+```bash
+docker build -t codebase-companion .
+docker run --rm --env-file .env codebase-companion run R05
+docker run --rm --env-file .env -v "$(pwd)/results:/app/results" codebase-companion eval --out results/docker-eval --only R01 --systems agent --no-judge
+```
+
+## Tests
+
+```bash
+pytest
+```
+
+The tests cover the tools (path safety, empty results, timeouts, line ranges), citation
+parsing and the task file. They do not call the API.
+
+## Repository layout
+
+```
+companion/           the agent package
+  agent.py           ReAct loop, budgets, error handling, citation gate
+  tools.py           read-only tools over a snapshot + JSON schemas
+  baseline.py        Stage 0 baselines: one-stage retrieval and closed-book
+  llm.py             OpenAI Responses API wrapper (retries, usage, cost)
+  trace.py           JSONL tracer and pretty printer
+  evaluate.py        eval runner (threads, resume)
+  metrics.py         deterministic task- and path-level metrics
+  judge.py           checklist-based LLM judge
+  report.py          summary tables
+  cli.py             entry point
+data/
+  snapshots/         frozen copies of requests 2.32.3 and flask 3.0.3 (see snapshots.json)
+  tasks/             eval_tasks.json (24 frozen tasks), dev_tasks.json (3 tuning tasks)
+results/m2-eval/     committed M2 evaluation: traces, scores, summary
+docs/                M1 and M2 reports, architecture figure
+tests/               unit tests (no API calls)
+```
+
+## Third-party code and data
+
+- `data/snapshots/requests`: [psf/requests](https://github.com/psf/requests) v2.32.3, Apache-2.0 (license and NOTICE kept in the folder).
+- `data/snapshots/flask`: [pallets/flask](https://github.com/pallets/flask) 3.0.3, BSD-3-Clause (license kept in the folder).
+- Test certificates (`requests/tests/certs`) and a fixture `.env` were removed from the snapshots so no key material is committed.
 
 ## Team
+
 - Mohamed Aymen Daassi <mdaassi@constructor.university>
 - Danil Konev <dkonev@constructor.university>
