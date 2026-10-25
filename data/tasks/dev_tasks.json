@@ -1,0 +1,34 @@
+[
+  {
+    "id": "D01",
+    "repo": "requests",
+    "category": "explain",
+    "ticket": "Where does the default User-Agent header come from, and how would we change it for every request made through one session?",
+    "checklist": [
+      {"id": "a", "fact": "default_user_agent returns 'python-requests/<version>'.", "symbol": "src/requests/utils.py::default_user_agent", "primary": true},
+      {"id": "b", "fact": "default_headers builds the default headers, including User-Agent.", "symbol": "src/requests/utils.py::default_headers", "primary": true},
+      {"id": "c", "fact": "Session.__init__ sets self.headers = default_headers(), so session.headers['User-Agent'] can be overridden.", "symbol": "src/requests/sessions.py::Session.__init__"}
+    ]
+  },
+  {
+    "id": "D02",
+    "repo": "flask",
+    "category": "explain",
+    "ticket": "How does `app.config.from_pyfile` load settings, and which variables from the file end up in the config?",
+    "checklist": [
+      {"id": "a", "fact": "from_pyfile executes the file into a module object and calls from_object on it.", "symbol": "src/flask/config.py::Config.from_pyfile", "primary": true},
+      {"id": "b", "fact": "from_object only copies uppercase attributes.", "symbol": "src/flask/config.py::Config.from_object", "primary": true}
+    ]
+  },
+  {
+    "id": "D03",
+    "repo": "flask",
+    "category": "multi_hop",
+    "ticket": "How does `flask.abort(404)` turn into an HTTP response?",
+    "checklist": [
+      {"id": "a", "fact": "helpers.abort uses current_app.aborter when an app context exists, else Werkzeug's abort.", "symbol": "src/flask/helpers.py::abort", "primary": true},
+      {"id": "b", "fact": "The aborter is created by App.make_aborter.", "symbol": "src/flask/sansio/app.py::App.make_aborter"},
+      {"id": "c", "fact": "The raised HTTPException is handled by handle_http_exception / error handlers.", "symbol": "src/flask/app.py::Flask.handle_http_exception", "primary": true}
+    ]
+  }
+]

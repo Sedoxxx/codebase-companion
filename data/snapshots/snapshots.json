@@ -1,0 +1,18 @@
+{
+  "requests": {
+    "path": "requests",
+    "source": "https://github.com/psf/requests",
+    "tag": "v2.32.3",
+    "commit": "0e322af87745eff34caffe4df68456ebc20d9068",
+    "license": "Apache-2.0 (see requests/LICENSE and requests/NOTICE)",
+    "included": ["src/", "tests/ (without tests/certs)", "README.md", "LICENSE", "NOTICE", "pyproject.toml"]
+  },
+  "flask": {
+    "path": "flask",
+    "source": "https://github.com/pallets/flask",
+    "tag": "3.0.3",
+    "commit": "c12a5d874c5a014495eb2db8a73f40037bc813ac",
+    "license": "BSD-3-Clause (see flask/LICENSE.txt)",
+    "included": ["src/", "tests/ (without tests/test_apps/.env)", "README.md", "LICENSE.txt", "pyproject.toml"]
+  }
+}

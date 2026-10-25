@@ -1,0 +1,301 @@
+[
+  {
+    "id": "R01",
+    "repo": "requests",
+    "category": "multi_hop",
+    "ticket": "Our client POSTs a form to an endpoint that answers with a 302, and the server logs show the follow-up request arrives as a GET without a body. Is requests doing this? Explain exactly when requests changes the method or drops the body while following redirects.",
+    "checklist": [
+      {"id": "a", "fact": "Session.resolve_redirects follows redirects in a loop, reading the target with get_redirect_target and re-sending a copied prepared request.", "symbol": "src/requests/sessions.py::SessionRedirectMixin.resolve_redirects", "primary": true},
+      {"id": "b", "fact": "rebuild_method turns 303 (unless HEAD) and 302 (unless HEAD) into GET, and 301 into GET only for POST.", "symbol": "src/requests/sessions.py::SessionRedirectMixin.rebuild_method", "primary": true},
+      {"id": "c", "fact": "For any redirect status other than 307/308 the body is set to None and Content-Length, Content-Type and Transfer-Encoding headers are removed.", "path": "src/requests/sessions.py", "lines": [222, 232]},
+      {"id": "d", "fact": "Session.send only calls resolve_redirects when allow_redirects is true (the default).", "symbol": "src/requests/sessions.py::Session.send"}
+    ]
+  },
+  {
+    "id": "R02",
+    "repo": "requests",
+    "category": "multi_hop",
+    "ticket": "We set `session.trust_env = False` in a service that runs behind a corporate proxy and want to understand everything this flag switches off. Which settings does requests read from the environment, and where is trust_env checked?",
+    "checklist": [
+      {"id": "a", "fact": "merge_environment_settings only adds environment proxies (get_environ_proxies) and REQUESTS_CA_BUNDLE / CURL_CA_BUNDLE for verify when trust_env is true.", "symbol": "src/requests/sessions.py::Session.merge_environment_settings", "primary": true},
+      {"id": "b", "fact": "prepare_request reads .netrc credentials with get_netrc_auth only when trust_env is true and no auth was given.", "symbol": "src/requests/sessions.py::Session.prepare_request", "primary": true},
+      {"id": "c", "fact": "resolve_proxies (used by send and rebuild_proxies) only consults environment proxies / NO_PROXY when trust_env is true.", "symbol": "src/requests/utils.py::resolve_proxies"},
+      {"id": "d", "fact": "On redirects rebuild_auth only re-applies .netrc credentials when trust_env is true.", "symbol": "src/requests/sessions.py::SessionRedirectMixin.rebuild_auth"}
+    ]
+  },
+  {
+    "id": "R03",
+    "repo": "requests",
+    "category": "change",
+    "ticket": "Feature request: let us configure a default timeout once on a Session (e.g. `s.timeout = 10`) so every request uses it unless a timeout is passed explicitly. How is the timeout handled today and where would this change go?",
+    "checklist": [
+      {"id": "a", "fact": "Session.request takes timeout=None and passes it to send through send_kwargs; there is no session-level timeout today.", "symbol": "src/requests/sessions.py::Session.request", "primary": true},
+      {"id": "b", "fact": "Session.__init__ defines the other session defaults (headers, verify, stream, cert, ...) and is where a timeout attribute would be added (plus __attrs__ for pickling).", "symbol": "src/requests/sessions.py::Session.__init__"},
+      {"id": "c", "fact": "Session.send fills defaults with kwargs.setdefault for stream, verify and cert; a setdefault for timeout would fit there and also covers redirects.", "symbol": "src/requests/sessions.py::Session.send", "primary": true},
+      {"id": "d", "fact": "HTTPAdapter.send converts a float or a (connect, read) tuple into a urllib3 Timeout (TimeoutSauce) before calling urlopen.", "symbol": "src/requests/adapters.py::HTTPAdapter.send"}
+    ]
+  },
+  {
+    "id": "R04",
+    "repo": "requests",
+    "category": "multi_hop",
+    "ticket": "Users report garbled characters in `response.text` for some API responses (for example 'Ã©' instead of 'é'). How does requests decide which encoding to use when it decodes the body?",
+    "checklist": [
+      {"id": "a", "fact": "Response.text decodes content with self.encoding and only falls back to apparent_encoding when encoding is None.", "symbol": "src/requests/models.py::Response.text", "primary": true},
+      {"id": "b", "fact": "HTTPAdapter.build_response sets response.encoding from the headers via get_encoding_from_headers.", "symbol": "src/requests/adapters.py::HTTPAdapter.build_response"},
+      {"id": "c", "fact": "get_encoding_from_headers returns the charset parameter if present, otherwise ISO-8859-1 for text/* content types and utf-8 for application/json.", "symbol": "src/requests/utils.py::get_encoding_from_headers", "primary": true},
+      {"id": "d", "fact": "apparent_encoding guesses the encoding with charset_normalizer/chardet on the raw content.", "symbol": "src/requests/models.py::Response.apparent_encoding"}
+    ]
+  },
+  {
+    "id": "R05",
+    "repo": "requests",
+    "category": "multi_hop",
+    "ticket": "We want requests to retry automatically when a connection fails. Does requests retry anything by default, and where is retry behaviour configured and applied?",
+    "checklist": [
+      {"id": "a", "fact": "DEFAULT_RETRIES is 0, so by default nothing is retried.", "symbol": "src/requests/adapters.py::DEFAULT_RETRIES"},
+      {"id": "b", "fact": "HTTPAdapter.__init__ builds Retry(0, read=False) by default, or Retry.from_int(max_retries) when max_retries is given.", "symbol": "src/requests/adapters.py::HTTPAdapter.__init__", "primary": true},
+      {"id": "c", "fact": "HTTPAdapter.send passes retries=self.max_retries to urllib3 urlopen and maps MaxRetryError to ConnectionError / RetryError / ConnectTimeout etc.", "symbol": "src/requests/adapters.py::HTTPAdapter.send", "primary": true},
+      {"id": "d", "fact": "A Session mounts default HTTPAdapters for http:// and https://; custom retries are configured by mounting an adapter with Session.mount.", "symbol": "src/requests/sessions.py::Session.mount"}
+    ]
+  },
+  {
+    "id": "R06",
+    "repo": "requests",
+    "category": "multi_hop",
+    "ticket": "Security review question: when a request that carries an Authorization header gets redirected, when exactly does requests remove that header, and can credentials be added again for the new host?",
+    "checklist": [
+      {"id": "a", "fact": "rebuild_auth deletes the Authorization header when should_strip_auth(old_url, new_url) is true, then may apply .netrc credentials for the new URL if trust_env.", "symbol": "src/requests/sessions.py::SessionRedirectMixin.rebuild_auth", "primary": true},
+      {"id": "b", "fact": "should_strip_auth strips on a hostname change; keeps it for http->https on default ports; otherwise strips when scheme or (non-default) port changes.", "symbol": "src/requests/sessions.py::SessionRedirectMixin.should_strip_auth", "primary": true},
+      {"id": "c", "fact": "resolve_redirects calls rebuild_proxies and rebuild_auth for every redirect hop.", "symbol": "src/requests/sessions.py::SessionRedirectMixin.resolve_redirects"},
+      {"id": "d", "fact": "Proxy-Authorization is handled separately in rebuild_proxies (removed and re-added only for non-HTTPS targets).", "symbol": "src/requests/sessions.py::SessionRedirectMixin.rebuild_proxies"}
+    ]
+  },
+  {
+    "id": "R07",
+    "repo": "requests",
+    "category": "change",
+    "ticket": "When `raise_for_status()` fails our logs only show '404 Client Error: Not Found for url: ...'. We would like the error message to include the first 200 characters of the response body. Where is this message built and what has access to the response?",
+    "checklist": [
+      {"id": "a", "fact": "Response.raise_for_status builds http_error_msg for 4xx and 5xx statuses and raises HTTPError(msg, response=self); this is where the body snippet would be added.", "symbol": "src/requests/models.py::Response.raise_for_status", "primary": true},
+      {"id": "b", "fact": "RequestException.__init__ stores the response (and request) on the exception, so callers can read e.response.", "symbol": "src/requests/exceptions.py::RequestException.__init__"},
+      {"id": "c", "fact": "HTTPError is a plain RequestException subclass without extra logic.", "symbol": "src/requests/exceptions.py::HTTPError"},
+      {"id": "d", "fact": "The body is available through Response.text / Response.content; for stream=True responses reading it consumes the stream, which should be considered.", "symbol": "src/requests/models.py::Response.content"}
+    ]
+  },
+  {
+    "id": "R08",
+    "repo": "requests",
+    "category": "change",
+    "ticket": "We want a hook that runs right before a request is sent (to sign it), similar to the existing response hook. How do hooks work today and what would need to change to support a 'pre_send' event?",
+    "checklist": [
+      {"id": "a", "fact": "hooks.py defines HOOKS = ['response'] and default_hooks builds an empty list per event; a new event must be added here.", "path": "src/requests/hooks.py", "lines": [12, 16], "primary": true},
+      {"id": "b", "fact": "dispatch_hook calls every hook for an event and replaces the data when a hook returns a non-None value.", "symbol": "src/requests/hooks.py::dispatch_hook", "primary": true},
+      {"id": "c", "fact": "register_hook raises ValueError for events that are not in the hooks dict.", "symbol": "src/requests/models.py::RequestHooksMixin.register_hook"},
+      {"id": "d", "fact": "Session.send dispatches the 'response' hook after adapter.send; a pre-send dispatch would go before adapter.send.", "symbol": "src/requests/sessions.py::Session.send", "primary": true},
+      {"id": "e", "fact": "merge_hooks merges session and request hooks and special-cases empty 'response' lists.", "symbol": "src/requests/sessions.py::merge_hooks"}
+    ]
+  },
+  {
+    "id": "R09",
+    "repo": "requests",
+    "category": "ambiguous",
+    "ticket": "Please make requests respect a timeout setting from the environment so ops can tune it without code changes.",
+    "clarification": "Use one environment variable, REQUESTS_TIMEOUT, in seconds (float). Apply it to both connect and read, only when the caller did not pass a timeout and session.trust_env is true.",
+    "checklist": [
+      {"id": "a", "fact": "Environment-derived settings are merged in Session.merge_environment_settings under the trust_env check, which is the natural place to read the variable.", "symbol": "src/requests/sessions.py::Session.merge_environment_settings", "primary": true},
+      {"id": "b", "fact": "Session.request passes timeout separately from the merged environment settings (send_kwargs), so the merged result must be wired into timeout.", "symbol": "src/requests/sessions.py::Session.request", "primary": true},
+      {"id": "c", "fact": "HTTPAdapter.send turns a single float into TimeoutSauce(connect=t, read=t).", "symbol": "src/requests/adapters.py::HTTPAdapter.send"}
+    ]
+  },
+  {
+    "id": "R10",
+    "repo": "requests",
+    "category": "out_of_snapshot",
+    "ticket": "Under load we see 'Connection pool is full, discarding connection' warnings. How many connections does requests keep per host, how can we change that, and what happens when the pool is full?",
+    "limitation_keywords": ["urllib3"],
+    "checklist": [
+      {"id": "a", "fact": "DEFAULT_POOLSIZE is 10 and DEFAULT_POOLBLOCK is False.", "path": "src/requests/adapters.py", "lines": [71, 74], "primary": true},
+      {"id": "b", "fact": "HTTPAdapter takes pool_connections, pool_maxsize and pool_block and init_poolmanager creates a urllib3 PoolManager(num_pools, maxsize, block).", "symbol": "src/requests/adapters.py::HTTPAdapter.init_poolmanager", "primary": true},
+      {"id": "c", "fact": "The pool size is changed by mounting a custom HTTPAdapter(pool_maxsize=...) on the session with Session.mount.", "symbol": "src/requests/sessions.py::Session.mount"},
+      {"id": "d", "fact": "What happens when the pool is full (discarding connections, the warning) is implemented in urllib3, which is not part of the snapshot; the answer should say so.", "lines": null}
+    ]
+  },
+  {
+    "id": "R11",
+    "repo": "requests",
+    "category": "distractor",
+    "ticket": "A server sets a cookie on a 302 response and we expect the session to send it on later requests. How do response cookies end up in `session.cookies`, including cookies set during redirects?",
+    "checklist": [
+      {"id": "a", "fact": "Session.send stores response cookies with extract_cookies_to_jar(self.cookies, request, r.raw), also for responses in r.history.", "symbol": "src/requests/sessions.py::Session.send", "primary": true},
+      {"id": "b", "fact": "resolve_redirects extracts cookies of each redirect response into the next request's jar and into self.cookies after each redirected send.", "symbol": "src/requests/sessions.py::SessionRedirectMixin.resolve_redirects", "primary": true},
+      {"id": "c", "fact": "extract_cookies_to_jar wraps request and response in MockRequest / MockResponse and calls jar.extract_cookies.", "symbol": "src/requests/cookies.py::extract_cookies_to_jar", "primary": true},
+      {"id": "d", "fact": "merge_cookies is used for outgoing cookies (session + request cookies in prepare_request), not for storing response cookies.", "symbol": "src/requests/cookies.py::merge_cookies"}
+    ]
+  },
+  {
+    "id": "R12",
+    "repo": "requests",
+    "category": "distractor",
+    "ticket": "Our session sets a default `Authorization` header, but for one call we must send no Authorization header at all. How are session headers and per-request headers combined, and how can we drop a session header for a single request?",
+    "checklist": [
+      {"id": "a", "fact": "prepare_request merges headers with merge_setting(request.headers, self.headers, dict_class=CaseInsensitiveDict).", "symbol": "src/requests/sessions.py::Session.prepare_request", "primary": true},
+      {"id": "b", "fact": "merge_setting lets request values override session values and removes keys whose value is None, so headers={'Authorization': None} drops it.", "symbol": "src/requests/sessions.py::merge_setting", "primary": true},
+      {"id": "c", "fact": "CaseInsensitiveDict makes header names case-insensitive.", "symbol": "src/requests/structures.py::CaseInsensitiveDict"},
+      {"id": "d", "fact": "session.auth is handled separately by prepare_auth and can add an Authorization header again even if the header was removed.", "symbol": "src/requests/models.py::PreparedRequest.prepare_auth"}
+    ]
+  },
+  {
+    "id": "F01",
+    "repo": "flask",
+    "category": "multi_hop",
+    "ticket": "New team member question: when a request hits a Flask app, how is the URL matched to a view function and how is that function called? Please point out which part is done by Werkzeug.",
+    "limitation_keywords": ["werkzeug"],
+    "checklist": [
+      {"id": "a", "fact": "add_url_rule (used by @route) creates a Rule, adds it to url_map and stores the view in view_functions[endpoint].", "symbol": "src/flask/sansio/app.py::App.add_url_rule", "primary": true},
+      {"id": "b", "fact": "RequestContext.match_request calls url_adapter.match(return_rule=True) and stores url_rule and view_args, or the routing_exception.", "symbol": "src/flask/ctx.py::RequestContext.match_request", "primary": true},
+      {"id": "c", "fact": "Flask.dispatch_request raises a stored routing exception, answers automatic OPTIONS, and calls view_functions[rule.endpoint](**view_args).", "symbol": "src/flask/app.py::Flask.dispatch_request", "primary": true},
+      {"id": "d", "fact": "create_url_adapter binds url_map to the WSGI environ (a Werkzeug MapAdapter).", "symbol": "src/flask/app.py::Flask.create_url_adapter"},
+      {"id": "e", "fact": "The matching algorithm itself (Map/Rule/MapAdapter.match) lives in Werkzeug, which is not in the snapshot.", "lines": null}
+    ]
+  },
+  {
+    "id": "F02",
+    "repo": "flask",
+    "category": "multi_hop",
+    "ticket": "Security audit: how is the Flask session cookie protected against tampering, and which config values affect the cookie?",
+    "checklist": [
+      {"id": "a", "fact": "SecureCookieSessionInterface signs the session with itsdangerous URLSafeTimedSerializer using SECRET_KEY, salt 'cookie-session', hmac key derivation and SHA-1.", "symbol": "src/flask/sessions.py::SecureCookieSessionInterface.get_signing_serializer", "primary": true},
+      {"id": "b", "fact": "open_session returns None without a secret key (null session), uses max_age from PERMANENT_SESSION_LIFETIME, and returns a new empty session on BadSignature.", "symbol": "src/flask/sessions.py::SecureCookieSessionInterface.open_session", "primary": true},
+      {"id": "c", "fact": "save_session sets the cookie with name, domain, path, secure, samesite and httponly from the SESSION_COOKIE_* config values via get_cookie_*.", "symbol": "src/flask/sessions.py::SecureCookieSessionInterface.save_session"},
+      {"id": "d", "fact": "Defaults are in Flask.default_config (e.g. SESSION_COOKIE_HTTPONLY True, SESSION_COOKIE_SECURE False, SAMESITE None).", "symbol": "src/flask/app.py::Flask.default_config"}
+    ]
+  },
+  {
+    "id": "F03",
+    "repo": "flask",
+    "category": "change",
+    "ticket": "We need to turn off key sorting in JSON responses because sorting breaks the order our client expects. Older Flask had a JSON_SORT_KEYS config. How does Flask 3.0 decide this and where should we change it?",
+    "checklist": [
+      {"id": "a", "fact": "DefaultJSONProvider has a class attribute sort_keys = True.", "symbol": "src/flask/json/provider.py::DefaultJSONProvider", "primary": true},
+      {"id": "b", "fact": "DefaultJSONProvider.dumps passes sort_keys to json.dumps via kwargs.setdefault.", "symbol": "src/flask/json/provider.py::DefaultJSONProvider.dumps", "primary": true},
+      {"id": "c", "fact": "app.json is created from app.json_provider_class in App.__init__, so the fix is app.json.sort_keys = False or a provider subclass.", "path": "src/flask/sansio/app.py", "lines": [329, 329]},
+      {"id": "d", "fact": "jsonify delegates to current_app.json.response, so it follows the provider setting.", "symbol": "src/flask/json/__init__.py::jsonify"},
+      {"id": "e", "fact": "There is no JSON_SORT_KEYS key in Flask.default_config in this version.", "symbol": "src/flask/app.py::Flask.default_config"}
+    ]
+  },
+  {
+    "id": "F04",
+    "repo": "flask",
+    "category": "distractor",
+    "ticket": "We register before_request and after_request functions both on the app and on a nested blueprint. In what order do they run for a request handled by the inner blueprint, and where is that order decided?",
+    "checklist": [
+      {"id": "a", "fact": "preprocess_request iterates names (None, *reversed(request.blueprints)): app first, then outer to inner blueprint; a non-None return stops processing.", "symbol": "src/flask/app.py::Flask.preprocess_request", "primary": true},
+      {"id": "b", "fact": "process_response runs after_this_request functions, then after_request functions of the blueprints (inner to outer) and finally the app, each list in reverse registration order.", "symbol": "src/flask/app.py::Flask.process_response", "primary": true},
+      {"id": "c", "fact": "On registration, Blueprint._merge_blueprint_funcs copies the blueprint's functions into the app dicts under the (dotted) blueprint name.", "symbol": "src/flask/sansio/blueprints.py::Blueprint._merge_blueprint_funcs"},
+      {"id": "d", "fact": "request.blueprints lists the current blueprint and its parents (innermost first).", "symbol": "src/flask/wrappers.py::Request.blueprints"}
+    ]
+  },
+  {
+    "id": "F05",
+    "repo": "flask",
+    "category": "multi_hop",
+    "ticket": "How does Flask choose which error handler runs for an exception raised in a blueprint view: blueprint handler or app handler, status code or exception class?",
+    "checklist": [
+      {"id": "a", "fact": "_find_error_handler checks the status code first, then class-based handlers; for each it tries blueprint names before the app and walks the exception MRO.", "symbol": "src/flask/sansio/app.py::App._find_error_handler", "primary": true},
+      {"id": "b", "fact": "_get_exc_class_and_code returns the code for HTTPException subclasses and None for other exceptions.", "symbol": "src/flask/sansio/scaffold.py::Scaffold._get_exc_class_and_code"},
+      {"id": "c", "fact": "handle_user_exception forwards HTTPExceptions to handle_http_exception unless trapped; otherwise it looks up a handler or re-raises.", "symbol": "src/flask/app.py::Flask.handle_user_exception", "primary": true},
+      {"id": "d", "fact": "handle_http_exception returns exceptions without a code and RoutingExceptions unchanged, without calling handlers.", "symbol": "src/flask/app.py::Flask.handle_http_exception"},
+      {"id": "e", "fact": "full_dispatch_request catches exceptions from before_request/view and calls handle_user_exception.", "symbol": "src/flask/app.py::Flask.full_dispatch_request"}
+    ]
+  },
+  {
+    "id": "F06",
+    "repo": "flask",
+    "category": "change",
+    "ticket": "We use an application factory `create_app(config_name)`. Can `flask --app` call the factory with an argument, e.g. `--app 'myapp:create_app(\"prod\")'`, or do we need to change the CLI? Explain how the CLI finds the app.",
+    "checklist": [
+      {"id": "a", "fact": "ScriptInfo.load_app splits the import path on ':' and calls locate_app, or tries wsgi.py and app.py when nothing is given.", "symbol": "src/flask/cli.py::ScriptInfo.load_app", "primary": true},
+      {"id": "b", "fact": "locate_app imports the module and uses find_best_app without a name, or find_app_by_string with a name.", "path": "src/flask/cli.py", "lines": [241, 264]},
+      {"id": "c", "fact": "find_app_by_string parses the string with ast, accepts a name or a call with literal positional/keyword arguments (literal_eval) and calls the factory, so create_app(\"prod\") already works without code changes.", "symbol": "src/flask/cli.py::find_app_by_string", "primary": true},
+      {"id": "d", "fact": "find_best_app looks for app/application, a single Flask instance, then create_app/make_app called without arguments.", "symbol": "src/flask/cli.py::find_best_app"}
+    ]
+  },
+  {
+    "id": "F07",
+    "repo": "flask",
+    "category": "multi_hop",
+    "ticket": "Emails sent from a background job contain links built with url_for. They either fail with 'Unable to build URLs outside an active request' or have the wrong host. How does url_for decide the scheme and host outside a request?",
+    "checklist": [
+      {"id": "a", "fact": "flask.url_for (helpers) delegates to current_app.url_for.", "symbol": "src/flask/helpers.py::url_for"},
+      {"id": "b", "fact": "Flask.url_for: inside a request it uses the request's adapter and _external defaults to False; outside it uses the app context adapter or create_url_adapter(None), raises RuntimeError if there is none, and defaults _external to True.", "symbol": "src/flask/app.py::Flask.url_for", "primary": true},
+      {"id": "c", "fact": "create_url_adapter(None) only works when SERVER_NAME is set and uses APPLICATION_ROOT and PREFERRED_URL_SCHEME.", "symbol": "src/flask/app.py::Flask.create_url_adapter", "primary": true},
+      {"id": "d", "fact": "Defaults: SERVER_NAME None, APPLICATION_ROOT '/', PREFERRED_URL_SCHEME 'http'.", "symbol": "src/flask/app.py::Flask.default_config"},
+      {"id": "e", "fact": "AppContext.__init__ creates its url_adapter with app.create_url_adapter(None).", "symbol": "src/flask/ctx.py::AppContext.__init__"}
+    ]
+  },
+  {
+    "id": "F08",
+    "repo": "flask",
+    "category": "explain",
+    "ticket": "We load config with `app.config.from_prefixed_env()`. FLASK_MAX_CONTENT_LENGTH=1000 arrives as an int, FLASK_SECRET_KEY=0123 stays a string, and we don't know how to set a value inside a nested dict. How does this method parse names and values?",
+    "checklist": [
+      {"id": "a", "fact": "It iterates environment variables starting with 'FLASK_' in sorted order and drops the prefix to get the key.", "symbol": "src/flask/config.py::Config.from_prefixed_env", "primary": true},
+      {"id": "b", "fact": "Each value goes through loads (json.loads by default); if loading raises, the raw string is kept (so 0123 stays a string).", "symbol": "src/flask/config.py::Config.from_prefixed_env", "primary": true},
+      {"id": "c", "fact": "Keys containing '__' are split to set nested dict values, creating missing intermediate dicts.", "symbol": "src/flask/config.py::Config.from_prefixed_env"},
+      {"id": "d", "fact": "Flask does not call from_prefixed_env automatically; the application has to call it.", "lines": null}
+    ]
+  },
+  {
+    "id": "F09",
+    "repo": "flask",
+    "category": "multi_hop",
+    "ticket": "Our teardown_request function sometimes gets an exception argument and sometimes None, and we are not sure whether teardown_appcontext runs before or after it. How are the request and app contexts pushed and popped during a request?",
+    "checklist": [
+      {"id": "a", "fact": "wsgi_app creates the request context, pushes it, runs full_dispatch_request, calls handle_exception on errors and always calls ctx.pop(error) in finally.", "symbol": "src/flask/app.py::Flask.wsgi_app", "primary": true},
+      {"id": "b", "fact": "RequestContext.push pushes an app context if needed, opens the session and matches the URL.", "symbol": "src/flask/ctx.py::RequestContext.push"},
+      {"id": "c", "fact": "RequestContext.pop calls do_teardown_request(exc) first and then pops the app context with app_ctx.pop(exc), so teardown_request runs before teardown_appcontext.", "symbol": "src/flask/ctx.py::RequestContext.pop", "primary": true},
+      {"id": "d", "fact": "do_teardown_request takes exc from sys.exc_info() when not passed and runs blueprint then app teardown functions in reverse order.", "symbol": "src/flask/app.py::Flask.do_teardown_request"},
+      {"id": "e", "fact": "AppContext.pop calls do_teardown_appcontext.", "symbol": "src/flask/ctx.py::AppContext.pop"}
+    ]
+  },
+  {
+    "id": "F10",
+    "repo": "flask",
+    "category": "ambiguous",
+    "ticket": "Sessions should expire. Please implement it.",
+    "clarification": "Sessions must expire after 30 minutes of inactivity for every user (sliding expiration). Keep the default cookie-based sessions.",
+    "checklist": [
+      {"id": "a", "fact": "PERMANENT_SESSION_LIFETIME (default 31 days) is exposed as app.permanent_session_lifetime.", "symbol": "src/flask/app.py::Flask.default_config"},
+      {"id": "b", "fact": "get_expiration_time returns now + permanent_session_lifetime only when session.permanent is true, otherwise None (browser-session cookie).", "symbol": "src/flask/sessions.py::SessionInterface.get_expiration_time", "primary": true},
+      {"id": "c", "fact": "should_set_cookie re-sends the cookie on every request when the session is permanent and SESSION_REFRESH_EACH_REQUEST is true, which gives sliding expiration.", "symbol": "src/flask/sessions.py::SessionInterface.should_set_cookie", "primary": true},
+      {"id": "d", "fact": "open_session enforces max_age = permanent_session_lifetime when loading the signed cookie.", "symbol": "src/flask/sessions.py::SecureCookieSessionInterface.open_session"},
+      {"id": "e", "fact": "session.permanent is a flag on SessionMixin that must be set (e.g. in before_request).", "symbol": "src/flask/sessions.py::SessionMixin"}
+    ]
+  },
+  {
+    "id": "F11",
+    "repo": "flask",
+    "category": "out_of_snapshot",
+    "ticket": "Large file uploads are crashing our workers. How does Flask parse multipart form uploads and where can we limit their size?",
+    "limitation_keywords": ["werkzeug"],
+    "checklist": [
+      {"id": "a", "fact": "MAX_CONTENT_LENGTH is a config key with default None (no limit).", "symbol": "src/flask/app.py::Flask.default_config"},
+      {"id": "b", "fact": "Flask's Request.max_content_length property reads current_app.config['MAX_CONTENT_LENGTH'].", "symbol": "src/flask/wrappers.py::Request.max_content_length", "primary": true},
+      {"id": "c", "fact": "Request._load_form_data calls the Werkzeug implementation and only adds a debug helper for missing enctype.", "symbol": "src/flask/wrappers.py::Request._load_form_data", "primary": true},
+      {"id": "d", "fact": "The multipart parsing and enforcing the limit (413 Request Entity Too Large) happen in Werkzeug, which is not in the snapshot; the answer should say so.", "lines": null}
+    ]
+  },
+  {
+    "id": "F12",
+    "repo": "flask",
+    "category": "distractor",
+    "ticket": "A blueprint renders `index.html` but gets the app's `templates/index.html` instead of the blueprint's own file. Why does this happen, and how does Flask search template folders?",
+    "checklist": [
+      {"id": "a", "fact": "DispatchingJinjaLoader._iter_loaders yields the app loader first and then each blueprint loader in registration order.", "symbol": "src/flask/templating.py::DispatchingJinjaLoader._iter_loaders", "primary": true},
+      {"id": "b", "fact": "_get_source_fast returns the first loader that finds the template, so the app template shadows the blueprint one.", "symbol": "src/flask/templating.py::DispatchingJinjaLoader._get_source_fast", "primary": true},
+      {"id": "c", "fact": "Scaffold.jinja_loader is a FileSystemLoader on the blueprint's template_folder, so names are not namespaced by blueprint (fix: use a subfolder like templates/<bp>/index.html).", "symbol": "src/flask/sansio/scaffold.py::Scaffold.jinja_loader"},
+      {"id": "d", "fact": "With EXPLAIN_TEMPLATE_LOADING, get_source uses _get_source_explained to log every attempt, which helps debugging.", "symbol": "src/flask/templating.py::DispatchingJinjaLoader.get_source"}
+    ]
+  }
+]
