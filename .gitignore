@@ -1,0 +1,26 @@
+# Python
+__pycache__/
+*.py[cod]
+*.egg-info/
+build/
+dist/
+.pytest_cache/
+
+# Virtual environments
+.venv/
+venv/
+
+# Secrets: never commit real keys
+.env
+.env.*
+!.env.example
+
+# Local run output; only the frozen M2 evaluation is committed
+results/*
+!results/m2-eval/
+
+# Editors / OS
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db

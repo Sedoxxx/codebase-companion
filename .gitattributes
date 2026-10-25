@@ -1,0 +1,3 @@
+# Keep line endings stable so snapshot line numbers never shift between OSes
+* text=auto eol=lf
+*.png binary
