@@ -1,0 +1,41 @@
+{
+  "settings": {
+    "model": "gpt-6-luna",
+    "reasoning_effort": "low",
+    "judge_model": "gpt-6.1-sol",
+    "max_tool_calls": 20,
+    "max_model_calls": 24,
+    "max_repo_tokens": 12000,
+    "max_wall_seconds": 600,
+    "no_progress_limit": 3,
+    "max_read_lines": 200,
+    "max_search_hits": 30,
+    "search_timeout_s": 5.0,
+    "max_gate_repairs": 1,
+    "api_retries": 3,
+    "api_timeout_s": 120.0,
+    "max_output_tokens": 4096,
+    "max_observation_chars": 16000,
+    "max_file_bytes": 2000000,
+    "extra": {}
+  },
+  "systems": [
+    "agent"
+  ],
+  "runs": 1,
+  "task_set": "eval",
+  "task_ids": [
+    "R05"
+  ],
+  "task_file_sha256": "4ee6c6e96dbecb3446302960ccdcc75de3aa7b301b57b65561374a587e6cf3b0",
+  "prompt_version": "m2-v2",
+  "source_sha256": "202cd8c3d7c7a908c852a84d1301e3e274582634f55900a082eabe35aad57338",
+  "data_sha256": "ff82dbc4b0866481224fa31ecb65b372254792ff8602d233964b2ff19ad11e4f",
+  "schema_version": 2,
+  "fingerprint": "dd055d6a7afeb4dc1f51efc38c4d248a79b26c0a63b73a2baf5c9297b4f3df88",
+  "n_tasks": 1,
+  "task_categories": {
+    "R05": "multi_hop"
+  },
+  "git_commit": "c5142a1103191f74489d62a13e2ee2a6b83f27d9"
+}

@@ -7,6 +7,8 @@ change locations and open questions. Every claim cites `path:start-end`.
 
 - **M1** (plan): [docs/M1.md](docs/M1.md)
 - **M2** (working agent, tracing, first evaluation, failure analysis): [docs/M2.md](docs/M2.md)
+- **Try it yourself:** [docs/TRY_AGENT.md](docs/TRY_AGENT.md)
+- **Review fixes and deterministic rescore:** [docs/M2-rescore.md](docs/M2-rescore.md)
 
 ![architecture](docs/architecture-m2.png)
 
@@ -80,6 +82,15 @@ trace: results/runs/20261025-181500_agent_R05.jsonl
 
 (This is run 2 of R05 from the committed evaluation, `results/m2-eval/traces/agent/R05__r2.jsonl`.)
 
+To investigate this repository's tracked working-tree text:
+
+```bash
+python -m companion ask "How does evaluation resume safely?" --repo-path .
+```
+
+Eligible source excerpts are sent to the model API. The file policy and a manual
+answer-validation checklist are in [docs/TRY_AGENT.md](docs/TRY_AGENT.md).
+
 Each run writes a JSONL trace (one event per line: model call with its decision and
 reason, tool call, observation, controller actions, citation gate, final answer, totals).
 Exact numbers vary between runs because the model is not deterministic.
@@ -99,7 +110,12 @@ python -m companion report --out results/m2-eval
 ```
 
 The run writes `runs.jsonl`, `judgments.jsonl`, `summary.md`, `per_task.csv` and one trace
-per run under `traces/<system>/`. If it is interrupted, the same command resumes.
+per run under `traces/<system>/`. The same command resumes compatible experiments. Configuration, task content,
+source/data, and prompt fingerprints must match; use a new directory after changes.
+Transient API failures can be retried on resume; permanent failures stay visible.
+The committed M2 directory predates these fingerprints and is archival: do not resume
+it with the updated runner. Use `rescore --source results/m2-eval --out results/my-rescore`
+for an offline copy with updated deterministic metrics.
 The committed results are in [results/m2-eval/](results/m2-eval/summary.md).
 
 ## Docker
@@ -146,6 +162,13 @@ tests/               unit tests (no API calls)
 - `data/snapshots/requests`: [psf/requests](https://github.com/psf/requests) v2.32.3, Apache-2.0 (license and NOTICE kept in the folder).
 - `data/snapshots/flask`: [pallets/flask](https://github.com/pallets/flask) 3.0.3, BSD-3-Clause (license kept in the folder).
 - Test certificates (`requests/tests/certs`) and a fixture `.env` were removed from the snapshots so no key material is committed.
+
+## Contributing
+
+All changes to `main` go through a pull request. Direct pushes, force pushes, and
+protection bypass are prohibited; see [CONTRIBUTING.md](CONTRIBUTING.md) and
+[AGENTS.md](AGENTS.md). Server-side enforcement must be configured by a repository
+administrator.
 
 ## Team
 

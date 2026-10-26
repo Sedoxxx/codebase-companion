@@ -1,0 +1,94 @@
+# Try the agent and check its answer
+
+Start at the repository root with Python 3.11 or newer:
+
+```bash
+python -m venv .venv
+source .venv/bin/activate
+python -m pip install -r requirements-dev.txt
+python -m pip install -e . --no-deps
+```
+
+On Windows use `.venv\Scripts\activate`. Store your API key in the ignored `.env`
+file (`OPENAI_API_KEY=...`); do not paste it into a ticket, trace, or Git commit.
+Live commands below contact the model API and incur usage charges. Offline commands
+do not need a key. Prices printed by the application are estimates from its price table.
+
+## First inspect Ayman's saved experiment, without an API call
+
+```bash
+python -m companion show results/m2-eval/traces/agent/R05__r2.jsonl
+python -m companion show results/m2-eval/traces/agent/R05__r2.jsonl --full
+```
+
+R05 asks about Requests retry configuration. The saved answer says that default
+sessions mount `HTTPAdapter()` instances, the adapter initializes zero retries,
+and its send path delegates retry behavior to urllib3. Check those claims against:
+
+- `data/snapshots/requests/src/requests/sessions.py:446-449`: default adapters.
+- `data/snapshots/requests/src/requests/adapters.py:202-212`: retry initialization.
+- `data/snapshots/requests/src/requests/adapters.py:666-700`: delegation and error translation.
+
+This answer identifies the right configuration points and states that urllib3's
+implementation is outside the snapshot. Its summary of error translation is not
+exhaustive: inspect the exception branches before using it as an implementation plan.
+The saved R05 run-2 answer has fully observed citations under the strict metric.
+That verifies what it read, not whether every conclusion follows from the cited code.
+
+## Reproduce a live run of that task
+
+```bash
+python -m companion run R05
+python -m companion eval --out results/r05-reproduction --systems agent --only R05 --runs 1 --workers 1 --no-judge
+```
+
+The first command prints an answer and its trace path. The second saves deterministic
+metrics and a report for one fresh run. They are separate model runs and may differ.
+To collect a model judgment too, repeat the exact second command without `--no-judge`;
+the completed investigation is reused and only its missing judgment is requested.
+Do not reuse the output directory after changing model, task selection, prompts,
+budgets, or source. The runner now rejects incompatible resumes.
+
+## Ask about this repository
+
+```bash
+python -m companion ask "How does evaluation decide which runs to skip on resume, and what prevents results from different models being mixed?" --repo-path .
+```
+
+`--repo-path` takes the root of a local Git repository. It freezes eligible tracked
+working-tree text in memory; it neither executes repository code nor writes source
+files. It includes local edits to tracked files. Untracked files, hidden paths,
+common credential/secret filenames, symlinks, oversized files, saved results, and
+the bundled upstream snapshots are excluded. This is an explicit file selection
+policy, not a guarantee that arbitrary tracked source contains no sensitive data.
+Source excerpts selected during the investigation are sent to the configured model.
+The trace identifies the exact captured content with a digest.
+
+For this question, look for these points in the answer:
+
+1. `experiment.py` constructs an identity from settings, task content/selection,
+   prompt version, and source/data hashes, then validates it before writing results.
+2. `evaluate.py` reuses completed slots and retries transient failures; permanent
+   failures remain visible rather than disappearing from the report.
+3. Each attempt gets its own trace and provenance. The experiment directory has an
+   OS lock, so two evaluator processes cannot write it simultaneously.
+4. It should distinguish the original M2 archival configuration from new evaluations:
+   the former has no fingerprint and must not be resumed with the new runner.
+
+Check each cited range in your checkout. Follow one call chain yourself. Treat
+an answer as useful only if it names the right functions, explains the conditions,
+and separates observed behavior from proposals or uncertainty. `status=partial`
+or a marked citation is a reason to inspect missing evidence, not to assume correctness.
+When attached to a terminal the agent can ask a clarification question. Time spent
+waiting for your reply counts against its investigation budget.
+
+## Repeat the deterministic M2 rescore, without an API call
+
+```bash
+python -m companion rescore --source results/m2-eval --out results/my-m2-rescore
+```
+
+The destination must be new and outside the source directory. Original traces and
+judgments are preserved; deterministic metrics are recomputed in the copy. This
+does not regenerate model answers or validate the model judge's semantic conclusions.
+See [M2-rescore.md](M2-rescore.md) for the measured comparison.

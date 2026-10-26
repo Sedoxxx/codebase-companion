@@ -1,0 +1,2 @@
+task_id,category,agent_passes,agent_runs,agent_coverage,agent_cost_usd
+R05,multi_hop,1,1,0.75,0.00182
