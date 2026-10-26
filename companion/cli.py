@@ -3,6 +3,7 @@
 import argparse
 import sys
 import time
+import uuid
 from pathlib import Path
 
 from .config import RESULTS_DIR, Settings
@@ -22,7 +23,7 @@ def _settings(args) -> Settings:
 
 
 def _default_trace(name: str) -> Path:
-    return RESULTS_DIR / "runs" / f"{time.strftime('%Y%m%d-%H%M%S')}_{name}.jsonl"
+    return RESULTS_DIR / "runs" / f"{time.strftime('%Y%m%d-%H%M%S')}_{name}_{uuid.uuid4().hex}.jsonl"
 
 
 def _print_result(result: dict, trace_path: Path) -> None:
@@ -42,7 +43,8 @@ def cmd_ask(args) -> None:
 
     trace = Path(args.trace) if args.trace else _default_trace(f"ask_{args.repo}")
     result, _ = run_system(args.system, args.question, args.repo, _settings(args), trace,
-                           ask_user=ask_user if sys.stdin.isatty() else None)
+                           ask_user=ask_user if sys.stdin.isatty() else None,
+                           repo_path=Path(args.repo_path) if args.repo_path else None)
     _print_result(result, trace)
 
 
@@ -73,6 +75,12 @@ def cmd_show(args) -> None:
     print(format_trace(load_trace(Path(args.trace)), full=args.full))
 
 
+def cmd_rescore(args) -> None:
+    from .evaluate import rescore
+
+    print(rescore(Path(args.source), Path(args.out)))
+
+
 def main(argv=None) -> None:
     p = argparse.ArgumentParser(prog="companion", description="Codebase Companion: read-only codebase agent")
     sub = p.add_subparsers(dest="command", required=True)
@@ -84,6 +92,7 @@ def main(argv=None) -> None:
     a = sub.add_parser("ask", help="investigate your own question on a snapshot")
     a.add_argument("question")
     a.add_argument("--repo", default="requests", choices=["requests", "flask"])
+    a.add_argument("--repo-path", help="Git repository root: read a frozen copy of tracked working-tree text")
     a.add_argument("--system", default="agent", choices=SYSTEMS)
     a.add_argument("--trace", help="where to write the JSONL trace")
     model_opts(a)
@@ -111,6 +120,11 @@ def main(argv=None) -> None:
     rp = sub.add_parser("report", help="rebuild summary.md from an eval folder")
     rp.add_argument("--out", default=str(RESULTS_DIR / "m2-eval"))
     rp.set_defaults(func=cmd_report)
+
+    rs = sub.add_parser('rescore', help='recompute deterministic metrics into a new folder; no API calls')
+    rs.add_argument('--source', required=True, help='saved evaluation folder')
+    rs.add_argument('--out', required=True, help='new destination folder; must not already exist')
+    rs.set_defaults(func=cmd_rescore)
 
     s = sub.add_parser("show", help="pretty-print a trace file")
     s.add_argument("trace")

@@ -2,11 +2,12 @@
 
 import json
 import time
+from dataclasses import replace
 from typing import Callable
 
-from .citations import check_answer
+from .citations import annotate_citations, check_answer
 from .config import Settings
-from .llm import LLMError, call_model
+from .llm import DeadlineExceeded, LLMError, ToolArgumentsError, call_model
 from .prompts import AGENT_SYSTEM, PROMPT_VERSION, task_prompt
 from .tools import REPO_TOOLS, TOOL_SCHEMAS, Snapshot, ToolError
 from .trace import Tracer
@@ -86,6 +87,9 @@ def run_agent(
 
     while final is None:
         step += 1
+        if budget.elapsed() >= settings.max_wall_seconds:
+            stop_reason = "wall_time"
+            break
         reason = budget.exhausted()
         if reason and tool_choice == "auto":
             # Out of budget: the next call must be finish.
@@ -99,10 +103,13 @@ def run_agent(
             break
 
         try:
-            resp = call_model(settings, AGENT_SYSTEM, items, tools=TOOL_SCHEMAS, tool_choice=tool_choice)
+            resp = call_model(settings, AGENT_SYSTEM, items, tools=TOOL_SCHEMAS, tool_choice=tool_choice,
+                              deadline=budget.start + settings.max_wall_seconds)
         except LLMError as e:
-            tracer.log("controller", step=step, action="api_error_stop", error=str(e)[:500])
-            stop_reason = "api_error"
+            for ev in e.events:
+                tracer.log("controller", step=step, **ev)
+            tracer.log("controller", step=step, action="api_error_stop", error=str(e), retryable=e.retryable)
+            stop_reason = "wall_time" if isinstance(e, DeadlineExceeded) else "api_error"
             break
         budget.model_calls += 1
         for k in ("input_tokens", "cached_tokens", "output_tokens", "reasoning_tokens"):
@@ -115,7 +122,7 @@ def run_agent(
         for c in resp.tool_calls:
             try:
                 args = c.parsed_args()
-            except json.JSONDecodeError:
+            except ToolArgumentsError:
                 args = {"_raw": c.arguments}
             decisions.append({"tool": c.name, "args": {k: v for k, v in args.items() if k != "reason"},
                               "reason": args.get("reason")})
@@ -139,8 +146,8 @@ def run_agent(
         for call in resp.tool_calls:
             try:
                 args = call.parsed_args()
-            except json.JSONDecodeError:
-                obs, ok, kind = "ERROR: arguments were not valid JSON, call the tool again.", False, "bad_json"
+            except ToolArgumentsError:
+                obs, ok, kind = "ERROR: arguments must match the tool schema; correct them and retry.", False, "bad_args"
                 tracer.log("tool_result", step=step, tool=call.name, ok=ok, error_kind=kind,
                            observation=obs, chars=len(obs), new_evidence=False)
                 items.append({"type": "function_call_output", "call_id": call.call_id, "output": obs})
@@ -148,10 +155,11 @@ def run_agent(
 
             if call.name == "finish":
                 gate = check_answer(snapshot, args.get("answer", ""), evidence)
-                if gate["invalid"] and gate_repairs < settings.max_gate_repairs and \
+                problems = gate["invalid"] + [{"citation": c, "why": "lines not fully observed"} for c in gate["unobserved"]]
+                if problems and gate_repairs < settings.max_gate_repairs and \
                         budget.model_calls < settings.max_model_calls - 1:
                     gate_repairs += 1
-                    bad = "; ".join(f"{g['citation']} ({g['why']})" for g in gate["invalid"])
+                    bad = "; ".join(f"{g['citation']} ({g['why']})" for g in problems)
                     obs = (f"Answer rejected by the citation check: {bad}. Fix or remove these citations "
                            "(read the code again if needed) and call finish again.")
                     tracer.log("gate", step=step, action="repair_requested", **gate)
@@ -159,14 +167,11 @@ def run_agent(
                     break
                 answer = args.get("answer", "")
                 action = "pass"
-                if gate["invalid"]:
-                    # Second failure: keep the answer but mark the bad citations instead of hiding them.
-                    for g in gate["invalid"]:
-                        answer = answer.replace(g["citation"], f"{g['citation']} [invalid citation]")
-                    answer += "\n\n_Citation check: some citations could not be verified and are marked._"
+                if problems:
+                    answer = annotate_citations(answer, gate)
                     action = "annotated"
                 tracer.log("gate", step=step, action=action, **gate)
-                final = {"answer": answer, "status": args.get("status", "complete"), "reason": args.get("reason")}
+                final = {"answer": answer, "status": "partial" if problems else args["status"], "reason": args.get("reason")}
                 stop_reason = "finish" if forced_why is None else f"forced_finish:{forced_why}"
                 break
 
@@ -183,9 +188,13 @@ def run_agent(
                 obs = f"Developer reply: {reply}"
                 new = 1  # a clarification counts as progress
             elif call.name in REPO_TOOLS:
+                if budget.repo_chars >= settings.max_repo_chars:
+                    break
+                tool_settings = replace(settings, max_observation_chars=max(1, min(
+                    settings.max_observation_chars, settings.max_repo_chars - budget.repo_chars)))
                 fn_args = {k: v for k, v in args.items() if k != "reason"}
                 try:
-                    obs, ev = REPO_TOOLS[call.name](snapshot, settings, **fn_args)
+                    obs, ev = REPO_TOOLS[call.name](snapshot, tool_settings, **fn_args)
                     evidence.extend(ev)
                     new = _new_lines(ev, seen_lines)
                     if obs.startswith("No ") and not ev:
@@ -218,6 +227,10 @@ def run_agent(
     if final is None:
         final = {"answer": "", "status": "partial", "reason": stop_reason}
 
+    if stop_reason == "no_finish_call":
+        gate = check_answer(snapshot, final["answer"], evidence)
+        final["answer"] = annotate_citations(final["answer"], gate)
+        tracer.log("gate", step=step, action="annotated", **gate)
     tracer.log("final", answer=final["answer"], status=final["status"], stop_reason=stop_reason,
                model_reason=final.get("reason"))
     result_totals = {**totals, "cost_usd": round(totals["cost_usd"], 6), "model_calls": budget.model_calls,

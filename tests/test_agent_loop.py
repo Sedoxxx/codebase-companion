@@ -64,6 +64,7 @@ def test_happy_path(run):
 def test_tool_error_becomes_observation(run):
     result, events, _ = run([
         reply(call("read_lines", path="../secret.txt", start=1, end=5)),
+        reply(call("read_lines", path="src/requests/hooks.py", start=12, end=12)),
         reply(call("finish", answer=GOOD_ANSWER, status="complete")),
     ])
     res = events_of(events, "tool_result")[0]
@@ -75,6 +76,7 @@ def test_tool_error_becomes_observation(run):
 def test_invalid_citation_triggers_one_repair(run):
     bad = "See `src/requests/hooks.py:500-510`."
     result, events, _ = run([
+        reply(call("read_lines", path="src/requests/hooks.py", start=12, end=12)),
         reply(call("finish", answer=bad, status="complete")),
         reply(call("finish", answer=GOOD_ANSWER, status="complete")),
     ])
@@ -94,6 +96,7 @@ def test_invalid_citation_annotated_after_failed_repair(run):
 def test_plain_text_gets_one_nudge(run):
     result, events, _ = run([
         reply(text="here is my answer"),
+        reply(call("read_lines", path="src/requests/hooks.py", start=12, end=12)),
         reply(call("finish", answer=GOOD_ANSWER, status="complete")),
     ])
     assert any(e.get("action") == "nudge_no_tool_call" for e in events_of(events, "controller"))
@@ -113,7 +116,7 @@ def test_tool_budget_forces_finish(run):
 
 def test_no_progress_reassess(run):
     s = Settings(no_progress_limit=2)
-    same = call("read_lines", path="src/requests/hooks.py", start=1, end=5)
+    same = call("read_lines", path="src/requests/hooks.py", start=1, end=20)
     result, events, _ = run([reply(same), reply(same), reply(same),
                              reply(call("finish", answer=GOOD_ANSWER, status="partial"))], settings=s)
     assert any(e.get("action") == "no_progress_reassess" for e in events_of(events, "controller"))
@@ -128,8 +131,35 @@ def test_api_failure_stops_cleanly(run):
 
 def test_api_retry_is_logged(run):
     # regression test: logging a retry used to crash the run (found in the M2 eval, F06 run 3)
-    first = reply(call("finish", answer=GOOD_ANSWER, status="complete"))
+    first = reply(call("read_lines", path="src/requests/hooks.py", start=12, end=12))
     first.events = [{"action": "api_retry", "attempt": 1, "error": "RateLimitError: 429", "wait_s": 2}]
-    result, events, _ = run([first])
+    result, events, _ = run([first, reply(call("finish", answer=GOOD_ANSWER, status="complete"))])
     assert result["stop_reason"] == "finish"
     assert any(e.get("action") == "api_retry" for e in events_of(events, "controller"))
+
+
+@pytest.mark.parametrize("arguments", ['[]', 'null', '1', '{"query": 12}', '{'])
+def test_bad_argument_shapes_are_recoverable(run, arguments):
+    result, events, _ = run([
+        reply(ToolCall('bad', 'search', arguments)),
+        reply(call('finish', answer='Insufficient evidence.', status='partial')),
+    ])
+    assert events_of(events, 'tool_result')[0]['error_kind'] == 'bad_args'
+    assert result['status'] == 'partial'
+
+
+def test_unobserved_citation_requests_read_then_repairs(run):
+    result, events, _ = run([
+        reply(call('finish', answer=GOOD_ANSWER, status='complete')),
+        reply(call('read_lines', path='src/requests/hooks.py', start=12, end=12)),
+        reply(call('finish', answer=GOOD_ANSWER, status='complete')),
+    ])
+    assert [e['action'] for e in events_of(events, 'gate')] == ['repair_requested', 'pass']
+    assert result['status'] == 'complete'
+
+
+def test_unobserved_citation_downgrades_and_marks(run):
+    result, _, _ = run([reply(call('finish', answer=GOOD_ANSWER, status='complete'))],
+                        settings=Settings(max_gate_repairs=0))
+    assert result['status'] == 'partial'
+    assert '[unobserved citation]' in result['answer']

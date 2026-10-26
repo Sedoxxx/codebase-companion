@@ -7,6 +7,8 @@ instead of the run crashing.
 
 import fnmatch
 import json
+import hashlib
+import subprocess
 import time
 from dataclasses import dataclass, field
 from pathlib import Path
@@ -14,7 +16,7 @@ from pathlib import Path
 from .citations import parse_citations
 from .config import SNAPSHOT_DIR, Settings
 
-TEXT_SUFFIXES = {".py", ".md", ".rst", ".txt", ".toml", ".cfg", ".ini", ".html", ".json", ".css", ".flaskenv"}
+TEXT_SUFFIXES = {".py", ".md", ".rst", ".txt", ".toml", ".cfg", ".ini", ".html", ".json", ".css", ".flaskenv", ".yaml", ".yml"}
 
 
 class ToolError(Exception):
@@ -30,6 +32,39 @@ class Snapshot:
     commit: str
     tag: str
     _lines: dict = field(default_factory=dict, repr=False)
+    _files: tuple[str, ...] | None = field(default=None, repr=False)
+    max_file_bytes: int = 2_000_000
+
+    @classmethod
+    def from_path(cls, root: Path, *, max_file_bytes: int = 2_000_000) -> "Snapshot":
+        """Freeze tracked working-tree text in memory; never execute repository code."""
+        root = root.resolve()
+        top = subprocess.run(['git', '-C', str(root), 'rev-parse', '--show-toplevel'],
+                             capture_output=True, text=True, check=True).stdout.strip()
+        if Path(top).resolve() != root:
+            raise ValueError('--repo-path must point to the Git repository root')
+        raw = subprocess.run(['git', '-C', str(root), 'ls-files', '-z'],
+                             capture_output=True, check=True).stdout
+        snapshot = cls(root.name, root, '', 'local working tree', max_file_bytes=max_file_bytes)
+        digest = hashlib.sha256()
+        for name in sorted(set(raw.decode().split('\0')) - {''}):
+            path = Path(name)
+            if (path.suffix not in TEXT_SUFFIXES or name.startswith(('results/', 'data/snapshots/')) or
+                    any(part.startswith('.') or part.lower() in {'credentials', 'secrets'} for part in path.parts) or
+                    any(word in path.stem.lower() for word in ('credential', 'secret', 'private_key'))):
+                continue
+            try:
+                resolved = snapshot.resolve(name)
+                if resolved.stat().st_size > snapshot.max_file_bytes:
+                    continue
+                text = resolved.read_text(encoding='utf-8')
+            except (ToolError, OSError, UnicodeError):
+                continue
+            snapshot._lines[name] = text.splitlines()
+            digest.update(name.encode() + b'\0' + text.encode() + b'\0')
+        snapshot._files = tuple(sorted(snapshot._lines))
+        snapshot.commit = digest.hexdigest()
+        return snapshot
 
     @classmethod
     def load(cls, name: str) -> "Snapshot":
@@ -44,11 +79,17 @@ class Snapshot:
         return f"{self.name}@{self.commit[:7]}"
 
     def files(self) -> list[str]:
-        out = []
-        for p in sorted(self.root.rglob("*")):
-            if p.is_file() and not p.is_symlink() and (p.suffix in TEXT_SUFFIXES or p.name in {"LICENSE", "NOTICE"}):
-                out.append(p.relative_to(self.root).as_posix())
-        return out
+        if self._files is None:
+            out = []
+            for p in sorted(self.root.rglob("*")):
+                if p.is_file() and not p.is_symlink() and (p.suffix in TEXT_SUFFIXES or p.name in {"LICENSE", "NOTICE"}):
+                    try:
+                        self.resolve(p.relative_to(self.root).as_posix())
+                    except ToolError:
+                        continue
+                    out.append(p.relative_to(self.root).as_posix())
+            self._files = tuple(out)
+        return list(self._files)
 
     def resolve(self, rel_path: str) -> Path:
         """Map a repo-relative path to a file inside the snapshot, or raise."""
@@ -58,20 +99,30 @@ class Snapshot:
         if not rel_path:
             raise ToolError("empty path", "bad_path")
         p = (self.root / rel_path)
-        if p.is_symlink():
+        if p.is_symlink() or any(parent.is_symlink() for parent in p.parents if parent != self.root):
             raise ToolError(f"{rel_path} is a symlink, which is not allowed", "bad_path")
         p = p.resolve()
         if self.root not in p.parents:
             raise ToolError(f"{rel_path} is outside the snapshot", "bad_path")
+        if self._files is not None and p.relative_to(self.root).as_posix() not in self._files:
+            raise ToolError("path is not in this snapshot's allowed file set", "bad_path")
         if not p.is_file():
             raise ToolError(f"file not found: {rel_path}. Use list_files to see valid paths.", "not_found")
         return p
 
     def lines(self, rel_path: str) -> list[str]:
+        key = str(rel_path).removeprefix('./').replace('\\', '/')
+        if key in self._lines:
+            return self._lines[key]
         p = self.resolve(rel_path)
         key = p.relative_to(self.root).as_posix()
         if key not in self._lines:
-            self._lines[key] = p.read_text(encoding="utf-8", errors="replace").splitlines()
+            try:
+                if p.stat().st_size > self.max_file_bytes:
+                    raise ToolError("file exceeds snapshot size limit", "too_large")
+                self._lines[key] = p.read_text(encoding="utf-8", errors="replace").splitlines()
+            except OSError as e:
+                raise ToolError(f"cannot read {rel_path}: {type(e).__name__}", "read_error") from e
         return self._lines[key]
 
     def check_ref(self, path: str, start: int, end: int) -> tuple[bool, str]:
@@ -99,7 +150,7 @@ def list_files(snap: Snapshot, settings: Settings, pattern: str) -> tuple[str, l
     shown = hits[:100]
     rows = [f"{f} ({len(snap.lines(f))} lines)" for f in shown]
     more = f"\n... {len(hits) - len(shown)} more, narrow the pattern" if len(hits) > len(shown) else ""
-    return f"{len(hits)} file(s) match {pattern!r}:\n" + "\n".join(rows) + more, []
+    return (f"{len(hits)} file(s) match {pattern!r}:\n" + "\n".join(rows) + more)[:settings.max_observation_chars], []
 
 
 def search(snap: Snapshot, settings: Settings, query: str, path_filter: str | None = None) -> tuple[str, list]:
@@ -129,8 +180,18 @@ def search(snap: Snapshot, settings: Settings, query: str, path_filter: str | No
                 "try a shorter identifier or a different word."), []
     rows = [f"{f}:{i}: {text}" for f, i, text in hits]
     more = f"\n... {total - len(hits)} more matches not shown, refine the query or path_filter" if total > len(hits) else ""
-    evidence = [(f, i, i) for f, i, _ in hits]
-    return f"{total} match(es) for {query!r}:\n" + "\n".join(rows) + more, evidence
+    header = f"{total} match(es) for {query!r}:\n"
+    selected, evidence = [], []
+    used = len(header)
+    for (f, i, text), row in zip(hits, rows):
+        if used + len(row) + 1 > settings.max_observation_chars:
+            break
+        selected.append(row)
+        used += len(row) + 1
+        if len(snap.lines(f)[i - 1].strip()) <= 160:
+            evidence.append((f, i, i))
+    result = header + "\n".join(selected)
+    return (result + more)[:settings.max_observation_chars], evidence
 
 
 def read_lines(snap: Snapshot, settings: Settings, path: str, start: int, end: int) -> tuple[str, list]:
@@ -151,8 +212,21 @@ def read_lines(snap: Snapshot, settings: Settings, path: str, start: int, end: i
         end = start + settings.max_read_lines - 1
         note = f"\n[truncated to {settings.max_read_lines} lines per call]"
     end = min(end, n)
-    body = "\n".join(f"{i:>5}| {lines[i - 1]}" for i in range(start, end + 1))
-    return f"{path} lines {start}-{end} of {n}:\n{body}{note}", [(path, start, end)]
+    # Keep complete lines only, so evidence cannot include unseen trailing text.
+    rows, used = [], len(path) + 200
+    actual_end = start - 1
+    for i in range(start, end + 1):
+        row = f"{i:>5}| {lines[i - 1]}"
+        if used + len(row) + 1 > settings.max_observation_chars:
+            break
+        rows.append(row)
+        actual_end, used = i, used + len(row) + 1
+    if not rows:
+        raise ToolError("line exceeds remaining observation budget", "too_large")
+    if actual_end < end:
+        note += "\n[truncated to observation character limit]"
+    body = "\n".join(rows)
+    return f"{path} lines {start}-{actual_end} of {n}:\n{body}{note}", [(path, start, actual_end)]
 
 
 def check_citations(snap: Snapshot, settings: Settings, references: list[str]) -> tuple[str, list]:
