@@ -1,6 +1,6 @@
 """Deterministic metrics computed from the task's gold spans and the run trace."""
 
-from .citations import parse_citations
+from .citations import fully_observed, parse_citations
 
 TOLERANCE = 3  # lines of slack when matching a citation to a gold span
 
@@ -15,7 +15,7 @@ def compute_metrics(task: dict, result: dict, events: list[dict], snapshot) -> d
     cites = parse_citations(answer)
     valid = [c for c in cites if snapshot.check_ref(c.path, c.start, c.end)[0]]
     evidence = [tuple(e) for e in result.get("evidence", [])]
-    observed = [c for c in valid if any(_overlaps(c.path, c.start, c.end, e) for e in evidence)]
+    observed = [c for c in valid if fully_observed(c, evidence)]
 
     items = [i for i in task["checklist"] if i.get("span")]
     primary = [i for i in items if i.get("primary")]

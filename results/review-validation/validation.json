@@ -1,0 +1,26 @@
+{
+  "scope": "Two fresh agent investigations; only R05 was model-judged",
+  "r05": {
+    "model_calls": 13,
+    "tool_calls": 12,
+    "cost_usd": 0.001817,
+    "latency_s": 26.44,
+    "status": "complete",
+    "citation_validity": 1.0,
+    "grounded_citation_rate": 1.0
+  },
+  "local_repo": {
+    "snapshot": "codebase-companion@e33c58e",
+    "status": "complete",
+    "input_tokens": 26876,
+    "cached_tokens": 17930,
+    "output_tokens": 1210,
+    "reasoning_tokens": 0,
+    "cost_usd": 0.001679,
+    "model_calls": 6,
+    "tool_calls": 5,
+    "steps": 6,
+    "repo_tokens": 5527,
+    "latency_s": 18.65
+  }
+}

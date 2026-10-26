@@ -24,7 +24,11 @@ dev = ["pytest>=8"]
 companion = "companion.cli:main"
 
 [tool.setuptools]
-packages = ["companion"]
+packages = ["companion", "companion_data"]
+package-dir = {companion_data = "data"}
+
+[tool.setuptools.package-data]
+companion_data = ["snapshots/**/*", "tasks/*.json"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]

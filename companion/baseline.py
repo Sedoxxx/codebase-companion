@@ -10,9 +10,9 @@ import re
 import time
 from collections import defaultdict
 
-from .citations import check_answer
+from .citations import annotate_citations, check_answer
 from .config import Settings
-from .llm import LLMError, call_model
+from .llm import DeadlineExceeded, LLMError, call_model
 from .prompts import (BASELINE_ANSWER_SYSTEM, BASELINE_QUERY_SYSTEM, CLOSED_BOOK_SYSTEM, PROMPT_VERSION,
                       task_prompt)
 from .tools import Snapshot, ToolError, search
@@ -45,7 +45,8 @@ class _Run:
         self.repo_chars = 0
 
     def call(self, step: int, instructions: str, items: list, **kw):
-        resp = call_model(self.settings, instructions, items, **kw)
+        resp = call_model(self.settings, instructions, items,
+                          deadline=self.start + self.settings.max_wall_seconds, **kw)
         self.model_calls += 1
         for k in ("input_tokens", "cached_tokens", "output_tokens", "reasoning_tokens"):
             self.totals[k] += resp.usage[k]
@@ -57,19 +58,21 @@ class _Run:
                         text=resp.text, decisions=[])
         return resp
 
-    def finish(self, answer: str, stop_reason: str, evidence: list, snapshot: Snapshot, steps: int) -> dict:
+    def finish(self, answer: str, stop_reason: str, evidence: list, snapshot: Snapshot, steps: int, require_observed: bool = True) -> dict:
         gate = check_answer(snapshot, answer, evidence)
-        for g in gate["invalid"]:
-            answer = answer.replace(g["citation"], f"{g['citation']} [invalid citation]")
-        self.tracer.log("gate", step=steps, action="annotated" if gate["invalid"] else "pass", **gate)
-        self.tracer.log("final", answer=answer, status="complete" if answer else "partial",
-                        stop_reason=stop_reason, model_reason=None)
+        if not require_observed:
+            gate['unobserved'] = []  # Closed-book intentionally has no repository observations.
+        problems = gate['invalid'] or gate['unobserved']
+        answer = annotate_citations(answer, gate)
+        status = "complete" if answer and not problems else "partial"
+        self.tracer.log("gate", step=steps, action="annotated" if problems else "pass", **gate)
+        self.tracer.log("final", answer=answer, status=status, stop_reason=stop_reason, model_reason=None)
         totals = {**self.totals, "cost_usd": round(self.totals["cost_usd"], 6), "model_calls": self.model_calls,
                   "tool_calls": self.tool_calls, "steps": steps,
                   "repo_tokens": self.repo_chars // 4,
                   "latency_s": round(time.perf_counter() - self.start, 2)}
         self.tracer.log("run_end", stop_reason=stop_reason, totals=totals)
-        return {"answer": answer, "status": "complete" if answer else "partial", "stop_reason": stop_reason,
+        return {"answer": answer, "status": status, "stop_reason": stop_reason,
                 "evidence": evidence, "totals": totals}
 
 
@@ -102,7 +105,7 @@ def retrieve(snapshot: Snapshot, settings: Settings, queries: list[str]) -> tupl
         s, e = max(1, line - WINDOW), min(n, line + WINDOW)
         cost = sum(len(snapshot.lines(p)[i - 1]) + 8 for i in range(s, e + 1))
         if used + cost > settings.max_repo_chars:
-            break
+            continue
         windows[p].append([s, e])
         used += cost
 
@@ -152,8 +155,10 @@ def run_retrieval_baseline(ticket: str, snapshot: Snapshot, settings: Settings, 
         r2 = run.call(3, BASELINE_ANSWER_SYSTEM, [{"role": "user", "content": content}])
         return run.finish(r2.text, "single_pass", evidence, snapshot, steps=3)
     except LLMError as e:
-        tracer.log("controller", step=0, action="api_error_stop", error=str(e)[:500])
-        return run.finish("", "api_error", [], snapshot, steps=0)
+        for ev in e.events:
+            tracer.log("controller", step=0, **ev)
+        tracer.log("controller", step=0, action="api_error_stop", error=str(e), retryable=e.retryable)
+        return run.finish("", "wall_time" if isinstance(e, DeadlineExceeded) else "api_error", [], snapshot, steps=0)
 
 
 def run_closed_book(ticket: str, snapshot: Snapshot, settings: Settings, tracer: Tracer,
@@ -164,7 +169,9 @@ def run_closed_book(ticket: str, snapshot: Snapshot, settings: Settings, tracer:
     run = _Run(settings, tracer)
     try:
         r = run.call(1, CLOSED_BOOK_SYSTEM, [{"role": "user", "content": task_prompt(snapshot, ticket)}])
-        return run.finish(r.text, "single_pass", [], snapshot, steps=1)
+        return run.finish(r.text, "single_pass", [], snapshot, steps=1, require_observed=False)
     except LLMError as e:
-        tracer.log("controller", step=0, action="api_error_stop", error=str(e)[:500])
-        return run.finish("", "api_error", [], snapshot, steps=0)
+        for ev in e.events:
+            tracer.log("controller", step=0, **ev)
+        tracer.log("controller", step=0, action="api_error_stop", error=str(e), retryable=e.retryable)
+        return run.finish("", "wall_time" if isinstance(e, DeadlineExceeded) else "api_error", [], snapshot, steps=0)

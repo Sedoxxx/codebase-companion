@@ -2,12 +2,15 @@
 
 from dataclasses import asdict, dataclass, field
 from pathlib import Path
+from importlib.resources import files
 
 ROOT = Path(__file__).resolve().parent.parent
 DATA_DIR = ROOT / "data"
+if not DATA_DIR.is_dir():
+    DATA_DIR = Path(str(files("companion_data")))
 SNAPSHOT_DIR = DATA_DIR / "snapshots"
 TASK_DIR = DATA_DIR / "tasks"
-RESULTS_DIR = ROOT / "results"
+RESULTS_DIR = Path.cwd() / "results"
 
 # USD per 1M tokens (input, cached input, output), standard tier.
 # Source: https://developers.openai.com/api/docs/pricing (checked 2026-10-25)
@@ -40,6 +43,18 @@ class Settings:
     # API retries for rate limits / timeouts / 5xx
     api_retries: int = 3
     api_timeout_s: float = 120.0
+    max_output_tokens: int = 4096
+    max_observation_chars: int = 16_000
+    max_file_bytes: int = 2_000_000
+
+    def __post_init__(self):
+        for name in ("max_tool_calls", "max_model_calls", "max_repo_tokens", "max_wall_seconds",
+                     "no_progress_limit", "max_read_lines", "max_search_hits", "api_timeout_s",
+                     "max_output_tokens", "max_observation_chars", "max_file_bytes"):
+            if getattr(self, name) <= 0:
+                raise ValueError(f"{name} must be positive")
+        if self.api_retries < 0 or self.max_gate_repairs < 0:
+            raise ValueError("retry counts must be nonnegative")
 
     extra: dict = field(default_factory=dict)
 

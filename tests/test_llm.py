@@ -1,0 +1,86 @@
+from unittest.mock import Mock
+
+import httpx2 as httpx
+import pytest
+from openai import APIConnectionError, AuthenticationError, BadRequestError, RateLimitError
+
+from companion import llm
+from companion.config import Settings
+
+
+def fake_client(monkeypatch, side_effect):
+    client = Mock()
+    client.responses.create.side_effect = side_effect
+    monkeypatch.setattr(llm, 'get_client', lambda settings: client)
+    return client
+
+
+def test_deadline_stops_before_creating_client(monkeypatch):
+    factory = Mock()
+    monkeypatch.setattr(llm, 'get_client', factory)
+    monkeypatch.setattr(llm.time, 'perf_counter', lambda: 10)
+    with pytest.raises(llm.DeadlineExceeded):
+        llm.call_model(Settings(), 't', [], deadline=9)
+    factory.assert_not_called()
+
+
+def test_retry_will_not_sleep_past_deadline(monkeypatch):
+    client = fake_client(monkeypatch, APIConnectionError(request=httpx.Request('GET', 'https://example.org')))
+    sleep = Mock()
+    monkeypatch.setattr(llm.time, 'sleep', sleep)
+    monkeypatch.setattr(llm.time, 'perf_counter', lambda: 0)
+    with pytest.raises(llm.DeadlineExceeded):
+        llm.call_model(Settings(), 't', [], deadline=1)
+    assert client.responses.create.call_args.kwargs['timeout'] == 1
+    sleep.assert_not_called()
+    client.close.assert_called_once()
+
+
+@pytest.mark.parametrize('error_cls,status', [(AuthenticationError, 401), (BadRequestError, 400)])
+def test_permanent_api_errors_are_safe_typed_and_closed(monkeypatch, error_cls, status):
+    response = httpx.Response(status, request=httpx.Request('POST', 'https://example.org'))
+    client = fake_client(monkeypatch, error_cls('sensitive detail', response=response, body=None))
+    with pytest.raises(llm.LLMError) as caught:
+        llm.call_model(Settings(), 't', [])
+    assert not caught.value.retryable
+    assert 'sensitive' not in str(caught.value)
+    assert client.responses.create.call_count == 1
+    client.close.assert_called_once()
+
+
+def test_session_reuses_client_and_closes_on_error(monkeypatch):
+    response = Mock(output=[], usage=None)
+    factory = Mock(return_value=Mock())
+    factory.return_value.responses.create.return_value = response
+    monkeypatch.setattr(llm, 'get_client', factory)
+    with pytest.raises(RuntimeError):
+        with llm.client_session(Settings()):
+            llm.call_model(Settings(api_timeout_s=3), 't', [])
+            llm.call_model(Settings(api_timeout_s=7), 't', [])
+            assert [c.kwargs['timeout'] for c in factory.return_value.responses.create.call_args_list] == [3, 7]
+            raise RuntimeError('caller failed')
+    factory.assert_called_once()
+    factory.return_value.close.assert_called_once()
+
+
+def test_server_retry_after_beyond_deadline_is_not_retried_early(monkeypatch):
+    response = httpx.Response(429, headers={'retry-after': '60'},
+                              request=httpx.Request('POST', 'https://example.org'))
+    client = fake_client(monkeypatch, RateLimitError('throttled', response=response, body=None))
+    sleep = Mock()
+    monkeypatch.setattr(llm.time, 'perf_counter', lambda: 0)
+    monkeypatch.setattr(llm.time, 'sleep', sleep)
+    with pytest.raises(llm.DeadlineExceeded):
+        llm.call_model(Settings(), 't', [], deadline=30)
+    sleep.assert_not_called()
+    assert client.responses.create.call_count == 1
+
+
+def test_quota_error_is_not_retried(monkeypatch):
+    response = httpx.Response(429, request=httpx.Request('POST', 'https://example.org'))
+    client = fake_client(monkeypatch, RateLimitError('quota', response=response,
+                                                    body={'code': 'insufficient_quota'}))
+    with pytest.raises(llm.LLMError) as caught:
+        llm.call_model(Settings(), 't', [])
+    assert not caught.value.retryable
+    assert client.responses.create.call_count == 1

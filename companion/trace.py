@@ -14,7 +14,9 @@ class Tracer:
         self.events: list[dict] = []
         if self.path:
             self.path.parent.mkdir(parents=True, exist_ok=True)
-            self.path.write_text("", encoding="utf-8")
+            # Explicit paths are exclusive too: never silently erase an earlier attempt.
+            with self.path.open("x", encoding="utf-8"):
+                pass
 
     def log(self, event: str, **data) -> dict:
         self.seq += 1

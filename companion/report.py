@@ -3,8 +3,9 @@
 import csv
 import json
 import statistics
-from collections import defaultdict
 from pathlib import Path
+
+from .experiment import experiment_lock
 
 PASS_COVERAGE = 0.75
 
@@ -12,8 +13,7 @@ PASS_COVERAGE = 0.75
 def _latest(rows: list[dict]) -> dict:
     out = {}
     for r in rows:
-        if not r.get("error"):
-            out[(r["system"], r["task_id"], r["run"])] = r
+        out[(r["system"], r["task_id"], r["run"])] = r
     return out
 
 
@@ -25,6 +25,8 @@ def _read(path: Path) -> list[dict]:
 
 def passed(r: dict) -> bool | None:
     """Task-level success: enough checklist coverage, right component, valid citations, nothing misleading."""
+    if r.get("error"):
+        return False
     if "coverage" not in r:
         return None
     return (r["coverage"] >= PASS_COVERAGE and r["localization"] == 1 and not r["critical_error"]
@@ -36,11 +38,11 @@ def _mean(values) -> float | None:
     return sum(values) / len(values) if values else None
 
 
-def _fmt(v, pct=False, digits=2) -> str:
+def _fmt(v, pct=False, digits=2, pct_digits=0) -> str:
     if v is None:
         return "–"
     if pct:
-        return f"{100 * v:.0f}%"
+        return f"{100 * v:.{pct_digits}f}%"
     if isinstance(v, float):
         return f"{v:.{digits}f}"
     return str(v)
@@ -49,9 +51,26 @@ def _fmt(v, pct=False, digits=2) -> str:
 def merged_rows(out: Path) -> list[dict]:
     runs = _latest(_read(out / "runs.jsonl"))
     judg = _latest(_read(out / "judgments.jsonl"))
+    config_path = out / 'config.json'
+    config = json.loads(config_path.read_text()) if config_path.exists() else {}
+    for system in config.get('systems', []):
+        for tid in config.get('task_ids', []):
+            for k in range(1, config.get('runs', 0) + 1):
+                runs.setdefault((system, tid, k), {'system': system, 'task_id': tid, 'run': k,
+                    'category': config.get('task_categories', {}).get(tid, 'unknown'), 'error': 'not_run'})
     rows = []
-    for key, r in sorted(runs.items()):
+    for key, original in sorted(runs.items()):
+        r = dict(original)
+        for field in ('n_citations', 'citation_validity', 'localization', 'evidence_recall', 'retrieval_recall',
+                      'tool_errors', 'empty_results', 'repeated_calls', 'nudges', 'cost_usd', 'steps',
+                      'model_calls', 'tool_calls', 'input_tokens', 'cached_tokens', 'output_tokens'):
+            r.setdefault(field, 0)
+        for field in ('forced_finish', 'asked_user', 'clarification_ok'):
+            r.setdefault(field, False)
+        r.setdefault('latency_s', None)
         j = judg.get(key, {})
+        if (j.get('error') or r.get('error') or j.get('attempt_id') != r.get('attempt_id')):
+            j = {}
         row = {**r, **{k: j[k] for k in ("coverage", "grounded_claim_precision", "recommendation",
                                          "critical_error", "judge_cost_usd", "items", "comment") if k in j}}
         row["pass"] = passed(row)
@@ -59,7 +78,14 @@ def merged_rows(out: Path) -> list[dict]:
     return rows
 
 
-def write_report(out: Path) -> str:
+def write_report(out: Path, *, locked: bool = False) -> str:
+    if locked:
+        return _write_report(out)
+    with experiment_lock(out):
+        return _write_report(out)
+
+
+def _write_report(out: Path) -> str:
     rows = merged_rows(out)
     if not rows:
         return "no runs yet"
@@ -75,15 +101,26 @@ def write_report(out: Path) -> str:
     L.append(f"Pass = judge coverage >= {PASS_COVERAGE}, localization = 1, no critical error, "
              "at least one citation and all citations valid.\n")
 
-    L.append("## Quality (mean over all runs)\n")
-    L.append("| system | runs | pass rate | coverage | grounded claim precision | citation validity | "
+    L.append("## Completion and failures\n")
+    L.append("| system | expected slots | completed | failed | not run | missing judgments |")
+    L.append("|---|---|---|---|---|---|")
+    for sy, rs in by_sys.items():
+        L.append(f"| {sy} | {len(rs)} | {sum(not r.get('error') for r in rs)} | "
+                 f"{sum(bool(r.get('error')) and r['error'] != 'not_run' for r in rs)} | "
+                 f"{sum(r.get('error') == 'not_run' for r in rs)} | "
+                 f"{sum(not r.get('error') and 'coverage' not in r for r in rs)} |")
+    L.append("\nPass rate counts failed/unrun slots as failures. Coverage/claim scores average available "
+             "judgments only. Missing judgments remain ungraded; cost totals contain recorded spend only.\n")
+    L.append("## Quality\n")
+    L.append("| system | runs | pass rate | coverage | grounded claim precision | grounded citation rate | citation validity | "
              "localization | evidence recall | recommendation (0-2) | critical errors |")
-    L.append("|---|---|---|---|---|---|---|---|---|---|")
+    L.append("|---|---|---|---|---|---|---|---|---|---|---|")
     for sy in systems:
         rs = by_sys[sy]
-        L.append(f"| {sy} | {len(rs)} | {_fmt(_mean([r['pass'] for r in rs]), True)} | "
+        L.append(f"| {sy} | {len(rs)} | {_fmt(sum(r['pass'] is True for r in rs) / len(rs) if rs else None, True)} | "
                  f"{_fmt(_mean([r.get('coverage') for r in rs]), True)} | "
                  f"{_fmt(_mean([r.get('grounded_claim_precision') for r in rs]), True)} | "
+                 f"{_fmt(_mean([r.get('grounded_citation_rate') for r in rs]), True, pct_digits=2)} | "
                  f"{_fmt(_mean([r['citation_validity'] for r in rs]), True)} | "
                  f"{_fmt(_mean([r['localization'] for r in rs]), True)} | "
                  f"{_fmt(_mean([r['evidence_recall'] for r in rs]), True)} | "
@@ -96,15 +133,16 @@ def write_report(out: Path) -> str:
     L.append("|---|---|---|---|---|---|---|---|---|")
     for sy in systems:
         rs = by_sys[sy]
-        lat = [r["latency_s"] for r in rs]
+        lat = [r["latency_s"] for r in rs if r.get("latency_s") is not None]
         L.append(f"| {sy} | {_fmt(_mean([r['steps'] for r in rs]), digits=1)} | "
                  f"{_fmt(_mean([r['model_calls'] for r in rs]), digits=1)} | "
                  f"{_fmt(_mean([r['tool_calls'] for r in rs]), digits=1)} | "
                  f"{_mean([r['input_tokens'] for r in rs]):.0f} | {_mean([r['cached_tokens'] for r in rs]):.0f} | "
                  f"{_mean([r['output_tokens'] for r in rs]):.0f} | ${_mean([r['cost_usd'] for r in rs]):.4f} | "
-                 f"{_mean(lat):.1f} / {statistics.median(lat):.1f} / {max(lat):.1f} |")
-    judge_cost = sum(r.get("judge_cost_usd", 0) for r in rows)
-    run_cost = sum(r["cost_usd"] for r in rows)
+                 f"{_fmt(_mean(lat), digits=1)} / {_fmt(statistics.median(lat) if lat else None, digits=1)} / {_fmt(max(lat) if lat else None, digits=1)} |")
+    # Spend includes every recorded attempt, even when a later retry replaces it for scoring.
+    judge_cost = sum(r.get("judge_cost_usd", 0) for r in _read(out / 'judgments.jsonl'))
+    run_cost = sum(r.get("cost_usd", 0) for r in _read(out / 'runs.jsonl'))
     L.append(f"\nTotal spend: runs ${run_cost:.3f}, judge ${judge_cost:.3f}.\n")
 
     L.append("## Path level\n")
@@ -140,7 +178,7 @@ def write_report(out: Path) -> str:
         cells = []
         for sy in systems:
             rs = [r for r in by_sys[sy] if r["category"] == c]
-            cells.append(f"{_fmt(_mean([r['pass'] for r in rs]), True)} / {_fmt(_mean([r.get('coverage') for r in rs]), True)}")
+            cells.append(f"{_fmt(sum(r['pass'] is True for r in rs) / len(rs) if rs else None, True)} / {_fmt(_mean([r.get('coverage') for r in rs]), True)}")
         n = len({r["task_id"] for r in rows if r["category"] == c})
         L.append(f"| {c} | {n} | " + " | ".join(cells) + " |")
 
@@ -148,7 +186,7 @@ def write_report(out: Path) -> str:
     L.append("| system | " + " | ".join(f"run {k}" for k in sorted({r['run'] for r in rows})) + " |")
     L.append("|---|" + "---|" * len({r['run'] for r in rows}))
     for sy in systems:
-        cells = [_fmt(_mean([r["pass"] for r in by_sys[sy] if r["run"] == k]), True)
+        cells = [_fmt(_mean([r["pass"] is True for r in by_sys[sy] if r["run"] == k]), True)
                  for k in sorted({r["run"] for r in rows})]
         L.append(f"| {sy} | " + " | ".join(cells) + " |")
 
