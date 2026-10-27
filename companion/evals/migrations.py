@@ -1,0 +1,56 @@
+"""Transactional DuckDB bootstrap. Ingestion and conflict handling belong to #27."""
+import hashlib
+
+from .schema import (Attempt, Evidence, Experiment, IngestionReject, JudgeCall,
+                     ModelCall, NativeEvent, Outcome, ToolCall)
+
+TABLES = {
+    'experiment': Experiment, 'attempt': Attempt, 'model_call': ModelCall,
+    'tool_call': ToolCall, 'evidence': Evidence, 'outcome': Outcome,
+    'judge_call': JudgeCall, 'ingestion_reject': IngestionReject,
+    'native_event': NativeEvent,
+}
+
+
+def _sql_type(prop):
+    if 'anyOf' in prop:
+        prop = next(p for p in prop['anyOf'] if p.get('type') != 'null')
+    return {'string': 'VARCHAR', 'integer': 'BIGINT', 'number': 'DOUBLE',
+            'boolean': 'BOOLEAN'}.get(prop.get('type'), 'JSON')
+
+
+def ddl() -> str:
+    statements = []
+    for table, model in TABLES.items():
+        schema = model.model_json_schema()
+        required = set(schema.get('required', []))
+        columns = []
+        for name, prop in schema['properties'].items():
+            constraint = ' NOT NULL' if name in required else ''
+            if name == 'id' or table == 'native_event' and name == 'event_id':
+                constraint += ' PRIMARY KEY'
+            columns.append(f'"{name}" {_sql_type(prop)}{constraint}')
+        statements.append(f'CREATE TABLE "{table}" ({", ".join(columns)});')
+    return '\n'.join(statements)
+
+
+DDL_V1 = ddl()
+CHECKSUM_V1 = hashlib.sha256(DDL_V1.encode()).hexdigest()
+
+
+def migrate(connection) -> None:
+    """Require caller's DuckDB connection; reject unknown/drifted versions."""
+    connection.execute('BEGIN TRANSACTION')
+    try:
+        connection.execute('CREATE TABLE IF NOT EXISTS eval_schema_migration '
+                           '(version INTEGER PRIMARY KEY, checksum VARCHAR NOT NULL)')
+        versions = connection.execute('SELECT version, checksum FROM eval_schema_migration ORDER BY version').fetchall()
+        if versions and versions != [(1, CHECKSUM_V1)]:
+            raise ValueError('unsupported or modified evaluation schema')
+        if not versions:
+            connection.execute(DDL_V1)
+            connection.execute('INSERT INTO eval_schema_migration VALUES (1, ?)', [CHECKSUM_V1])
+        connection.execute('COMMIT')
+    except BaseException:
+        connection.execute('ROLLBACK')
+        raise
