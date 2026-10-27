@@ -8,7 +8,7 @@ from pathlib import PurePosixPath
 REDACTED = '[REDACTED]'
 _KEYS = re.compile(r'-----BEGIN [A-Z ]*PRIVATE KEY-----.*?-----END [A-Z ]*PRIVATE KEY-----', re.S)
 _TOKENS = re.compile(r'\b(?:sk-[A-Za-z0-9_-]{16,}|gh[pousr]_[A-Za-z0-9]{20,}|github_pat_[A-Za-z0-9_]{20,}|AKIA[A-Z0-9]{16})\b')
-_ASSIGN = re.compile(r'''(?im)(\b(?:api[_-]?key|access[_-]?token|auth[_-]?token|password|passwd|client[_-]?secret)\b["']?\s*[:=]\s*["']?)([^\s"',;#]+)''')
+_ASSIGN = re.compile(r'''(?im)(\b(?:api[_-]?key|access[_-]?token|auth[_-]?token|password|passwd|client[_-]?secret)\b["']?\s*[:=]\s*)(?:"(?:\\.|[^"\\])*"|'(?:\\.|[^'\\])*'|[^\s"',;#]+)''')
 
 @dataclass(frozen=True)
 class PrivacyPolicy:
@@ -29,7 +29,11 @@ class PrivacyPolicy:
     def sanitize_text(self, text: str) -> str:
         text = _KEYS.sub(lambda m: REDACTED + '\n' * m.group().count('\n'), text)
         text = _TOKENS.sub(REDACTED, text)
-        return _ASSIGN.sub(lambda m: m[1] + REDACTED, text)
+        def redact_assignment(match):
+            value = match[0][len(match[1]):]
+            quote = value[0] if value.startswith(('"', "'")) else ''
+            return match[1] + quote + REDACTED + '\n' * value.count('\n') + quote
+        return _ASSIGN.sub(redact_assignment, text)
 
     def sanitize_value(self, value):
         if isinstance(value, str):

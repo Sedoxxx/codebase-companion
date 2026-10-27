@@ -113,3 +113,33 @@ def test_hosted_boundary_redacts_before_sdk_submission(monkeypatch):
 def test_json_credential_fields_are_redacted():
     assert PrivacyPolicy().sanitize_value({'password': 'synthetic', 'nested': [{'api_key': 'synthetic'}]}) == {
         'password': REDACTED, 'nested': [{'api_key': REDACTED}]}
+
+
+@pytest.mark.parametrize('value', ['synthetic multi word password', 'synthetic \\"quoted\\" password'])
+def test_multiword_credentials_redacted_in_source_sdk_and_trace(tmp_path, monkeypatch, value):
+    from unittest.mock import Mock
+    from companion import llm
+    body = json.dumps({'password': value})
+    (tmp_path / 'app.json').write_text(body + '\nEND\n')
+    source = Snapshot('t', tmp_path, 'hash', 'test').lines('app.json')
+    assert source == ['{"password": "[REDACTED]"}', 'END']
+    client = Mock()
+    client.responses.create.return_value = Mock(output=[], usage=None)
+    monkeypatch.setattr(llm, 'get_client', lambda settings: client)
+    llm.call_model(Settings(), 'instructions', [{'role': 'user', 'content': body}])
+    assert client.responses.create.call_args.kwargs['input'][0]['content'] == '{"password": "[REDACTED]"}'
+    trace = Tracer(tmp_path / 'trace.jsonl')
+    trace.log('model_call', decisions=[{'args': {'_raw': body}}])
+    assert trace.events[0]['decisions'][0]['args']['_raw'] == '{"password": "[REDACTED]"}'
+    assert 'synthetic' not in (tmp_path / 'trace.jsonl').read_text()
+
+
+def test_metadata_trace_formats_without_payload_fields(tmp_path):
+    from companion.trace import format_trace, load_trace
+    tracer = Tracer(tmp_path / 'metadata.jsonl', retention='metadata')
+    tracer.log('run_start', system='agent', ticket='hidden')
+    tracer.log('tool_result', tool='read_lines', ok=True, observation='hidden', chars=6)
+    tracer.log('final', answer='hidden', status='partial', stop_reason='finish')
+    rendered = format_trace(load_trace(tmp_path / 'metadata.jsonl'))
+    assert '(metadata)' in rendered and 'run_start' in rendered
+    assert 'hidden' not in rendered

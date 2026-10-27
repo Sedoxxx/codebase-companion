@@ -44,3 +44,8 @@ checks establish deterministic boundaries, not universal resistance to semantic
 prompt injection; the model can still be influenced within its allowed tools.
 
 Validation uses synthetic credential markers and mocked API clients only.
+
+Quoted assignment values are redacted as complete values, including spaces and
+escaped quote characters. Metadata records identify their retention mode so the
+standard `companion show` formatter can display counters without requiring hidden
+payload fields.

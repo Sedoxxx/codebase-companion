@@ -26,12 +26,12 @@ class Tracer:
 
     def log(self, event: str, **data) -> dict:
         self.seq += 1
-        rec = {"seq": self.seq, "ts": round(time.time(), 3), "run_id": self.run_id, "event": event, **data}
+        rec = {"seq": self.seq, "ts": round(time.time(), 3), "run_id": self.run_id, "event": event, "retention": self.retention, **data}
         if self.retention == "off":
             return {k: rec[k] for k in ("seq", "ts", "run_id", "event")}
         rec = DEFAULT_POLICY.sanitize_value(rec)
         if self.retention == "metadata":
-            rec = {k: v for k, v in rec.items() if k in {"seq", "ts", "run_id", "event", "step", "tool", "ok", "error_kind", "chars", "new_evidence", "new_lines", "no_progress_streak", "model_call", "input_items", "usage", "cost_usd", "latency_s", "status", "stop_reason", "totals"}}
+            rec = {k: v for k, v in rec.items() if k in {"seq", "ts", "run_id", "event", "retention", "step", "tool", "ok", "error_kind", "chars", "new_evidence", "new_lines", "no_progress_streak", "model_call", "input_items", "usage", "cost_usd", "latency_s", "status", "stop_reason", "totals"}}
         self.events.append(rec)
         if self.path:
             with self.path.open("a", encoding="utf-8") as f:
@@ -49,6 +49,10 @@ def format_trace(events: list[dict], full: bool = False) -> str:
     out = []
     for e in events:
         kind = e["event"]
+        if e.get("retention") == "metadata":
+            details = {k: v for k, v in e.items() if k not in {"event", "retention"}}
+            out.append(f"[{kind}] (metadata) {json.dumps(details, ensure_ascii=False)}")
+            continue
         if kind == "run_start":
             out.append(f"== run {e['run_id']}  system={e['system']}  task={e.get('task_id')}  "
                        f"snapshot={e['snapshot']}  model={e['model']}")
