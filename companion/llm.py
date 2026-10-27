@@ -22,6 +22,7 @@ from openai import (
 )
 
 from .config import Settings, cost_usd
+from .privacy import DEFAULT_POLICY, sanitize_api_items
 
 RETRYABLE = (RateLimitError, APITimeoutError, APIConnectionError, InternalServerError)
 
@@ -152,8 +153,8 @@ def call_model(
     kwargs = dict(
         max_output_tokens=settings.max_output_tokens,
         model=model,
-        instructions=instructions,
-        input=input_items,
+        instructions=DEFAULT_POLICY.sanitize_text(instructions),
+        input=sanitize_api_items(input_items),
         reasoning={"effort": settings.reasoning_effort},
         store=False,
         include=["reasoning.encrypted_content"],
