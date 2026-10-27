@@ -1,5 +1,7 @@
 """Settings shared by the agent, the baselines and the evaluation."""
 
+import math
+
 from dataclasses import asdict, dataclass, field
 from pathlib import Path
 from importlib.resources import files
@@ -51,7 +53,7 @@ class Settings:
         for name in ("max_tool_calls", "max_model_calls", "max_repo_tokens", "max_wall_seconds",
                      "no_progress_limit", "max_read_lines", "max_search_hits", "api_timeout_s",
                      "max_output_tokens", "max_observation_chars", "max_file_bytes"):
-            if getattr(self, name) <= 0:
+            if not math.isfinite(getattr(self, name)) or getattr(self, name) <= 0:
                 raise ValueError(f"{name} must be positive")
         if self.api_retries < 0 or self.max_gate_repairs < 0:
             raise ValueError("retry counts must be nonnegative")

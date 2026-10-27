@@ -10,9 +10,10 @@ from .privacy import DEFAULT_POLICY
 
 
 class Tracer:
-    def __init__(self, path: Path | None, run_id: str | None = None, *, retention: str = "redacted"):
+    def __init__(self, path: Path | None, run_id: str | None = None, *, retention: str = "redacted", event_sink=None):
         if retention not in {"redacted", "metadata", "off"}:
             raise ValueError("unknown trace retention mode")
+        self.event_sink = event_sink
         self.retention = retention
         self.path = Path(path) if path and retention != "off" else None
         self.run_id = run_id or uuid.uuid4().hex[:12]
@@ -33,15 +34,23 @@ class Tracer:
         if self.retention == "metadata":
             rec = {k: v for k, v in rec.items() if k in {"seq", "ts", "run_id", "event", "retention", "step", "tool", "ok", "error_kind", "chars", "new_evidence", "new_lines", "no_progress_streak", "model_call", "input_items", "usage", "cost_usd", "latency_s", "status", "stop_reason", "totals"}}
         self.events.append(rec)
+        if self.event_sink is not None:
+            self.event_sink(rec)
         if self.path:
             with self.path.open("a", encoding="utf-8") as f:
                 f.write(json.dumps(rec, ensure_ascii=False) + "\n")
         return rec
 
 
-def load_trace(path: Path) -> list[dict]:
-    with Path(path).open(encoding="utf-8") as f:
-        return [json.loads(line) for line in f if line.strip()]
+def load_trace(path: Path, *, allow_partial: bool = False) -> list[dict]:
+    """Read a snapshot; live readers may ignore an unfinished final JSONL line.
+
+    Malformed newline-terminated records still fail instead of hiding corruption.
+    """
+    lines = Path(path).read_bytes().splitlines(keepends=True)
+    if allow_partial and lines and not lines[-1].endswith(b'\n'):
+        lines.pop()
+    return [json.loads(line) for line in lines if line.strip()]
 
 
 def format_trace(events: list[dict], full: bool = False) -> str:
