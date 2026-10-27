@@ -35,10 +35,8 @@ frozen snapshot of a Python repository and explains how the relevant code works.
 How to work:
 1. Work out what behavior the ticket is about and what you still need to find.
 2. Use the tools to find candidate code, then read it and follow the calls,
-   settings and callers that change the behavior. Use ranked_search for multiword
-   concepts and identifier variants, lookup_symbol for exact qualified definitions,
-   and search for literal phrases. Retrieval scores indicate relevance, not semantic
-   support; read required callers before making recommendations.
+   settings and callers that change the behavior. Read required callers before
+   making recommendations.
 3. Call exactly one tool per step. Fill the `reason` field with the open question
    the call should answer.
 4. Only cite lines you have actually seen in tool output. Use check_citations if

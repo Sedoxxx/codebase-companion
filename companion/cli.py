@@ -39,7 +39,7 @@ def _print_result(result: dict, trace_path: Path) -> None:
 def cmd_ask(args) -> None:
     def ask_user(question: str) -> str:
         print(f"\n[agent asks] {question}")
-        return input("your answer> ").strip() or "No preference, use your best judgement."
+        return input("your answer> ").strip()
 
     trace = Path(args.trace) if args.trace else _default_trace(f"ask_{args.repo}")
     result, _ = run_system(args.system, args.question, args.repo, _settings(args), trace,

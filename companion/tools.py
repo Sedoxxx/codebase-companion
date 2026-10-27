@@ -273,11 +273,12 @@ TOOL_SCHEMAS = [
         {"path": {"type": "string"}, "start": {"type": "integer"}, "end": {"type": "integer"}, "reason": REASON}),
     _fn("check_citations", "Check that citations like 'src/x.py:10-20' point to existing files and line ranges.",
         {"references": {"type": "array", "items": {"type": "string"}}, "reason": REASON}),
-    _fn("ask_user", "Ask the developer one question when a missing requirement would change the recommendation.",
+    _fn("ask_user", "Ask at most one targeted question per investigation, only when its reply changes the recommendation.",
         {"question": {"type": "string"}, "reason": REASON}),
     _fn("finish", "Deliver the final answer and stop the investigation.",
         {"answer": {"type": "string", "description": "Final answer in the required markdown format with citations."},
-         "status": {"type": "string", "enum": ["complete", "partial", "needs_clarification"]},
+         "status": {"type": "string", "enum": ["complete", "partial", "needs_clarification"],
+                    "description": "complete: answerable; partial: insufficient evidence; needs_clarification: an unresolved requirement changes the recommendation."},
          "reason": {"type": "string", "description": "Why you are stopping now."}}),
 ]
 

@@ -1,10 +1,12 @@
 """Offline contract checks; scripted responses do not establish model quality."""
 
 import json
+from argparse import Namespace
 
 import pytest
 
 from companion import agent
+from companion import cli
 from companion.citations import check_answer
 from companion.config import Settings
 from companion.llm import LLMResponse, ToolCall
@@ -72,6 +74,25 @@ def test_empty_reply_preserves_uncertainty(monkeypatch):
                           response('finish', answer='Unknown environment.', status='complete')],
                           ask_user=lambda question: '  ')
     assert result['status'] == 'needs_clarification'
+
+
+def test_empty_interactive_reply_stays_unresolved(monkeypatch, capsys):
+    script = iter([
+        response('ask_user', question='Which environment changes the configuration?'),
+        response('finish', answer='Conditional proposal.', status='complete'),
+    ])
+    monkeypatch.setattr(agent, 'call_model', lambda *a, **kw: next(script))
+    monkeypatch.setattr(cli.sys.stdin, 'isatty', lambda: True)
+    monkeypatch.setattr('builtins.input', lambda prompt: '  ')
+
+    def local_run(system, ticket, repo, settings, path, *, ask_user, repo_path):
+        tracer = Tracer(None)
+        return agent.run_agent(ticket, Snapshot.load(repo), settings, tracer, ask_user=ask_user), tracer
+
+    monkeypatch.setattr(cli, 'run_system', local_run)
+    cli.cmd_ask(Namespace(trace=None, repo='requests', question='Question',
+                          system='agent', repo_path=None))
+    assert 'status=needs_clarification' in capsys.readouterr().out
 
 
 def test_r05_citation_gate_does_not_establish_caller_completeness(monkeypatch):
