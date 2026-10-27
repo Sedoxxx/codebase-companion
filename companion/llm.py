@@ -2,6 +2,8 @@
 
 import json
 import math
+import os
+import sqlite3
 import random
 import time
 from datetime import datetime, timezone
@@ -21,7 +23,8 @@ from openai import (
     RateLimitError,
 )
 
-from .config import Settings, cost_usd
+from .config import Settings
+from .budget import BudgetError, Ledger, report
 
 RETRYABLE = (RateLimitError, APITimeoutError, APIConnectionError, InternalServerError)
 
@@ -92,6 +95,8 @@ _session_client: ContextVar = ContextVar("model_client", default=None)
 
 def get_client(settings: Settings) -> OpenAI:
     load_dotenv(find_dotenv(usecwd=True))
+    if os.environ.get('OPENAI_BASE_URL', 'https://api.openai.com/v1').rstrip('/') != 'https://api.openai.com/v1':
+        raise LLMError('Custom/regional endpoints require verified budget pricing', retryable=False)
     return OpenAI(timeout=settings.api_timeout_s, max_retries=0)
 
 
@@ -110,15 +115,27 @@ def client_session(settings: Settings):
 
 def _usage_dict(usage) -> dict:
     if usage is None:
-        return {"input_tokens": 0, "cached_tokens": 0, "output_tokens": 0, "reasoning_tokens": 0}
-    in_details = getattr(usage, "input_tokens_details", None)
-    out_details = getattr(usage, "output_tokens_details", None)
-    return {
-        "input_tokens": usage.input_tokens or 0,
-        "cached_tokens": getattr(in_details, "cached_tokens", 0) or 0,
-        "output_tokens": usage.output_tokens or 0,
-        "reasoning_tokens": getattr(out_details, "reasoning_tokens", 0) or 0,
+        raise BudgetError('missing usage; charge remains reserved')
+    details = getattr(usage, 'input_tokens_details', None)
+    output = getattr(usage, 'output_tokens_details', None)
+    values = {
+        'input_tokens': getattr(usage, 'input_tokens', None),
+        'cached_tokens': getattr(details, 'cached_tokens', None),
+        'cache_write_tokens': getattr(details, 'cache_write_tokens', None),
+        'output_tokens': getattr(usage, 'output_tokens', None),
+        'reasoning_tokens': getattr(output, 'reasoning_tokens', None),
     }
+    total = getattr(usage, 'total_tokens', None)
+    if any(type(v) is not int or v < 0 for v in values.values()):
+        raise BudgetError('incomplete usage; charge remains reserved')
+    if type(total) is not int or total != values['input_tokens'] + values['output_tokens']:
+        raise BudgetError('inconsistent total usage; charge remains reserved')
+    writes = getattr(details, 'cache_write_tokens_details', None)
+    if values['cache_write_tokens']:
+        if (getattr(writes, 'ttl_30m_tokens', None) != values['cache_write_tokens']
+                or getattr(writes, 'ttl_12h_tokens', None) != 0):
+            raise BudgetError('unverified cache lifetime; charge remains reserved')
+    return values
 
 
 def retry_delay(error: APIError, attempt: int) -> float:
@@ -156,6 +173,8 @@ def call_model(
         input=input_items,
         reasoning={"effort": settings.reasoning_effort},
         store=False,
+        service_tier="default",
+        prompt_cache_options={"ttl": "30m"},
         include=["reasoning.encrypted_content"],
     )
     if tools:
@@ -167,6 +186,8 @@ def call_model(
     start = time.perf_counter()
     owned = False
     client = None
+    ledger = None
+    reservation = None
     try:
         if deadline is not None and time.perf_counter() >= deadline:
             raise DeadlineExceeded("investigation deadline reached", retryable=False)
@@ -177,14 +198,34 @@ def call_model(
             if 'client' not in holder:
                 holder['client'] = get_client(settings)
             client = holder['client']
+        if tools and any(t.get('type') != 'function' for t in tools):
+            raise BudgetError('built-in paid tools are not covered by the budget policy')
+        ledger = Ledger()
+        report(ledger)
         for attempt in range(settings.api_retries + 1):
             remaining = deadline - time.perf_counter() if deadline is not None else settings.api_timeout_s
             if remaining <= 0:
                 raise DeadlineExceeded("investigation deadline reached", retryable=False, events=events)
+            reservation = ledger.reserve(model, settings.max_output_tokens)
             try:
                 resp = client.responses.create(**kwargs, timeout=min(settings.api_timeout_s, remaining))
+                if getattr(resp, 'service_tier', None) != 'default':
+                    raise BudgetError('unverified response service tier; charge remains reserved')
+                usage = _usage_dict(resp.usage)
+                if usage['output_tokens'] > settings.max_output_tokens:
+                    raise BudgetError('usage exceeds request limit; charge remains reserved')
+                cost = ledger.settle(reservation, usage, getattr(resp, 'id', None))
+                events.append({'action': 'budget_settled', 'reservation_id': reservation,
+                               'usage': usage, 'cost_usd': cost,
+                               'pricing_version': ledger.status(details=False)['pricing_version']})
+                reservation = None
+                report(ledger)
                 break
             except APIError as e:
+                # Timeouts/failed requests may have been billed. Never silently refund.
+                ledger.uncertain(reservation)
+                report(ledger)
+                reservation = None
                 status = getattr(e, 'status_code', 0) or 0
                 retryable = isinstance(e, RETRYABLE) or status in {408, 409} or status >= 500
                 if getattr(e, 'code', None) in {'insufficient_quota', 'billing_hard_limit_reached'}:
@@ -201,11 +242,19 @@ def call_model(
                 events.append({"action": "api_retry", "attempt": attempt + 1,
                                "error": message, "wait_s": wait})
                 time.sleep(wait)
+    except (BudgetError, sqlite3.Error, OSError) as e:
+        raise LLMError(f'budget_stop: {type(e).__name__}: {e}', retryable=False, events=events) from e
     except OpenAIError as e:
         raise LLMError(type(e).__name__, retryable=False, events=events) from e
     finally:
-        if owned and client is not None:
-            client.close()
+        try:
+            if reservation is not None and ledger is not None:
+                # A process crash leaves pending, which consumes the same reservation.
+                ledger.uncertain(reservation)
+                report(ledger)
+        finally:
+            if owned and client is not None:
+                client.close()
     latency = time.perf_counter() - start
 
     text_parts, calls, items = [], [], []
@@ -225,8 +274,6 @@ def call_model(
             d = {k: d[k] for k in ("type", "id", "summary", "encrypted_content") if k in d}
         items.append(d)
 
-    usage = _usage_dict(resp.usage)
-    cost = cost_usd(model, usage["input_tokens"], usage["cached_tokens"], usage["output_tokens"])
     return LLMResponse(
         text="".join(text_parts).strip(),
         tool_calls=calls,
@@ -234,6 +281,6 @@ def call_model(
         usage=usage,
         cost_usd=cost,
         latency_s=round(latency, 3),
-        retries=len(events),
+        retries=sum(e.get("action") == "api_retry" for e in events),
         events=events,
     )

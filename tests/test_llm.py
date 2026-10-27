@@ -49,7 +49,8 @@ def test_permanent_api_errors_are_safe_typed_and_closed(monkeypatch, error_cls, 
 
 
 def test_session_reuses_client_and_closes_on_error(monkeypatch):
-    response = Mock(output=[], usage=None)
+    from test_budget import response as budget_response
+    response = budget_response()
     factory = Mock(return_value=Mock())
     factory.return_value.responses.create.return_value = response
     monkeypatch.setattr(llm, 'get_client', factory)
