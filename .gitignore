@@ -18,6 +18,7 @@ venv/
 # Local run output; only archival M2 and selected review validation are committed
 results/*
 !results/m2-eval/
+!results/m3-eval/
 !results/review-validation/
 
 # Editors / OS

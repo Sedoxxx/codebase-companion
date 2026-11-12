@@ -15,3 +15,20 @@
 - After API use, run `python -m companion.budget status` and report this launch's spend plus global spent/reserved/available amounts. Never hand-edit a remaining balance into this file: the ledger is authoritative and updates after each request.
 - Missing usage, unknown pricing, timeout or interrupted work is **not free**. Reservations remain counted until provider billing evidence is available. Use the documented `reconcile` command only with that evidence; never guess zero.
 - No paid API calls in tests or CI. Never commit keys, source-bearing prompts or the ledger. See [docs/BUDGET.md](docs/BUDGET.md) for initialization, limits, pricing and reconciliation.
+
+## Project index
+
+Codebase Companion investigates Python tickets using read-only frozen snapshots and returns evidence-backed change advice. M3 compares the M2 loop with three independent mechanisms; see [docs/M3.md](docs/M3.md) for hypotheses and evaluation gates.
+
+- `companion/agent.py`: shared loop, budgets and citation gate; `prompts.py`/`tools.py`: instructions and bounded snapshot tools.
+- `companion/runner.py` → `agent.py` or `baseline.py` → guarded `llm.py` → `trace.py`; `cli.py` exposes `python -m companion`.
+- `companion/evaluate.py`: frozen tasks → runner → `metrics.py` and `judge.py` → `report.py`; `experiment.py` fingerprints source/data and locks resume directories.
+- `data/`: frozen M2 tasks and licensed snapshots. Never tune gold or replace tasks to improve M3 headline results.
+- `results/m2-eval/`: archival results; never resume or overwrite. `results/m3-eval/`: intended new comparison output.
+- `tests/`: mocked model behavior and temporary ledgers only. `docs/`: milestone reports and budget instructions.
+
+Activate `.venv`; install with `pip install -r requirements-dev.txt` and `pip install -e . --no-deps`. Run `python -m pytest -q`; no separate lint/build check is configured. CLI help: `python -m companion --help`. Offline report: `python -m companion report --out <folder>`.
+
+M3 variants are independent, not stacked: `agent`, `clarify`, `callers`, `verify`; ask/run accept `--variant`, evaluation selects them with `--systems`. All use the same guarded model, scoring, limits and citation gate. Caller matches are lexical candidates, not a resolved call graph. Verification is a single review opportunity, not proof of correctness. API diagnostics retain sanitized provider messages, never full SDK request/body representations.
+
+Hypotheses must be committed before paid evaluation. Fingerprints reject resuming after code/data/settings changes: use a new output folder. Missing judgments are ungraded; never claim a measured winner or human agreement from mocked tests. Paid processes in this workspace must set `COMPANION_BUDGET_DB=/Users/danielkonev/Documents/ChatGPT/agen/work/private-api-budget.sqlite3`; never initialize a second real ledger.
