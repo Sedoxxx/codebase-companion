@@ -2,6 +2,7 @@
 
 import csv
 import json
+import math
 import statistics
 from pathlib import Path
 
@@ -48,6 +49,12 @@ def _fmt(v, pct=False, digits=2, pct_digits=0) -> str:
     return str(v)
 
 
+def _pass_rate(rows: list[dict]) -> float | None:
+    if not rows or any(r["pass"] is None or r.get("error") == "not_run" for r in rows):
+        return None
+    return _mean([r["pass"] for r in rows])
+
+
 def merged_rows(out: Path) -> list[dict]:
     runs = _latest(_read(out / "runs.jsonl"))
     judg = _latest(_read(out / "judgments.jsonl"))
@@ -90,7 +97,7 @@ def _write_report(out: Path) -> str:
     if not rows:
         return "no runs yet"
     config = json.loads((out / "config.json").read_text(encoding="utf-8")) if (out / "config.json").exists() else {}
-    systems = [s for s in ("agent", "retrieval", "closed_book") if any(r["system"] == s for r in rows)]
+    systems = list(dict.fromkeys(config.get("systems", []) + [r["system"] for r in rows]))
     by_sys = {s: [r for r in rows if r["system"] == s] for s in systems}
     L = []
     s = config.get("settings", {})
@@ -109,15 +116,16 @@ def _write_report(out: Path) -> str:
                  f"{sum(bool(r.get('error')) and r['error'] != 'not_run' for r in rs)} | "
                  f"{sum(r.get('error') == 'not_run' for r in rs)} | "
                  f"{sum(not r.get('error') and 'coverage' not in r for r in rs)} |")
-    L.append("\nPass rate counts failed/unrun slots as failures. Coverage/claim scores average available "
-             "judgments only. Missing judgments remain ungraded; cost totals contain recorded spend only.\n")
+    L.append("\nPass rates are ungraded (–) until every included slot has a verdict; failed runs count as failures, "
+             "unrun slots and missing judgments do not establish failure. Coverage/claim scores average available "
+             "judgments only. Cost totals contain recorded spend only.\n")
     L.append("## Quality\n")
     L.append("| system | runs | pass rate | coverage | grounded claim precision | grounded citation rate | citation validity | "
              "localization | evidence recall | recommendation (0-2) | critical errors |")
     L.append("|---|---|---|---|---|---|---|---|---|---|---|")
     for sy in systems:
         rs = by_sys[sy]
-        L.append(f"| {sy} | {len(rs)} | {_fmt(sum(r['pass'] is True for r in rs) / len(rs) if rs else None, True)} | "
+        L.append(f"| {sy} | {len(rs)} | {_fmt(_pass_rate(rs), True)} | "
                  f"{_fmt(_mean([r.get('coverage') for r in rs]), True)} | "
                  f"{_fmt(_mean([r.get('grounded_claim_precision') for r in rs]), True)} | "
                  f"{_fmt(_mean([r.get('grounded_citation_rate') for r in rs]), True, pct_digits=2)} | "
@@ -178,7 +186,7 @@ def _write_report(out: Path) -> str:
         cells = []
         for sy in systems:
             rs = [r for r in by_sys[sy] if r["category"] == c]
-            cells.append(f"{_fmt(sum(r['pass'] is True for r in rs) / len(rs) if rs else None, True)} / {_fmt(_mean([r.get('coverage') for r in rs]), True)}")
+            cells.append(f"{_fmt(_pass_rate(rs), True)} / {_fmt(_mean([r.get('coverage') for r in rs]), True)}")
         n = len({r["task_id"] for r in rows if r["category"] == c})
         L.append(f"| {c} | {n} | " + " | ".join(cells) + " |")
 
@@ -186,9 +194,52 @@ def _write_report(out: Path) -> str:
     L.append("| system | " + " | ".join(f"run {k}" for k in sorted({r['run'] for r in rows})) + " |")
     L.append("|---|" + "---|" * len({r['run'] for r in rows}))
     for sy in systems:
-        cells = [_fmt(_mean([r["pass"] is True for r in by_sys[sy] if r["run"] == k]), True)
+        cells = [_fmt(_pass_rate([r for r in by_sys[sy] if r["run"] == k]), True)
                  for k in sorted({r["run"] for r in rows})]
         L.append(f"| {sy} | " + " | ".join(cells) + " |")
+
+    L.append("\n## Repeated-run reliability (pass^k)\n")
+    L.append("For each fully graded task with n repeated runs and c passes, estimate the probability of "
+             "k independent successes by C(c,k)/C(n,k), then average tasks equally. This assumes independent "
+             "runs under unchanged conditions; it is not pass@k (at least one success). Tasks with missing "
+             "verdicts or fewer than k runs are excluded. With three runs, pass^3 is only an all-three-pass "
+             "frequency and has substantial sampling uncertainty.\n")
+    L.append("| system | k | eligible tasks | pass^k |")
+    L.append("|---|---|---|---|")
+    for sy, rs in by_sys.items():
+        for k in range(1, max(r["run"] for r in rows) + 1):
+            estimates = []
+            for tid in sorted({r["task_id"] for r in rs}):
+                task_rows = [r for r in rs if r["task_id"] == tid]
+                if len(task_rows) >= k and _pass_rate(task_rows) is not None:
+                    c = sum(r["pass"] for r in task_rows)
+                    estimates.append(math.comb(c, k) / math.comb(len(task_rows), k))
+            L.append(f"| {sy} | {k} | {len(estimates)} | {_fmt(_mean(estimates), True)} |")
+
+    if "agent" in by_sys:
+        L.append("\n## Paired comparison to agent\n")
+        L.append("Pair by task and repetition, using only slots with verdicts in both systems; average "
+                 "differences within each task, then across tasks. Positive success differences favor the "
+                 "variant. Incomplete pairs are excluded, so these are descriptive comparisons, not proof "
+                 "of a population improvement. Compare with the repetition table above; no winner is "
+                 "selected automatically.\n")
+        L.append("| system | paired tasks | paired slots | success difference (pp) | cost difference ($/task) |")
+        L.append("|---|---|---|---|---|")
+        baseline = {(r["task_id"], r["run"]): r for r in by_sys["agent"]}
+        for sy, rs in by_sys.items():
+            if sy == "agent":
+                continue
+            pairs = [(r, baseline[(r["task_id"], r["run"])]) for r in rs
+                     if (r["task_id"], r["run"]) in baseline
+                     and _pass_rate([r, baseline[(r["task_id"], r["run"])]]) is not None]
+            task_deltas, cost_deltas = [], []
+            for tid in sorted({r["task_id"] for r, b in pairs}):
+                matched = [(r, b) for r, b in pairs if r["task_id"] == tid]
+                task_deltas.append(_mean([r["pass"] - b["pass"] for r, b in matched]))
+                cost_deltas.append(_mean([r["cost_usd"] - b["cost_usd"] for r, b in matched]))
+            delta = _mean(task_deltas)
+            L.append(f"| {sy} | {len(task_deltas)} | {len(pairs)} | "
+                     f"{_fmt(100 * delta if delta is not None else None)} | {_fmt(_mean(cost_deltas), digits=5)} |")
 
     L.append("\n## Per task (passes / runs, mean coverage)\n")
     L.append("| task | category | " + " | ".join(systems) + " |")
@@ -202,11 +253,15 @@ def _write_report(out: Path) -> str:
             rs = [r for r in by_sys[sy] if r["task_id"] == tid]
             p = sum(1 for r in rs if r["pass"])
             cov = _mean([r.get("coverage") for r in rs])
-            cells.append(f"{p}/{len(rs)}, {_fmt(cov, True)}")
+            cells.append(f"{p}/{len(rs)}, {_fmt(cov, True)}" + (" (ungraded)" if _pass_rate(rs) is None else ""))
             csv_row[f"{sy}_passes"] = p
             csv_row[f"{sy}_runs"] = len(rs)
             csv_row[f"{sy}_coverage"] = round(cov, 3) if cov is not None else ""
-            csv_row[f"{sy}_cost_usd"] = round(_mean([r["cost_usd"] for r in rs]) or 0, 5)
+            csv_row[f"{sy}_pass_rate"] = _pass_rate(rs)
+            for field in ("cost_usd", "steps", "model_calls", "tool_calls", "input_tokens", "cached_tokens",
+                          "output_tokens", "latency_s"):
+                value = _mean([r.get(field) for r in rs])
+                csv_row[f"{sy}_{field}"] = round(value, 5) if value is not None else ""
         L.append(f"| {tid} | {cat} | " + " | ".join(cells) + " |")
         table.append(csv_row)
 

@@ -127,3 +127,44 @@ def test_rescore_preserves_source_and_failed_attempts(tmp_path):
         evaluate.rescore(source, dest)
     with pytest.raises(ValueError):
         evaluate.rescore(source, source / 'nested')
+
+
+def test_m3_report_variants_reliability_pairs_and_per_task_costs(tmp_path):
+    import csv
+
+    runs, judgments = [], []
+    for system, outcomes in [('agent', [True, True, False]), ('verify', [True, True, True])]:
+        for k, success in enumerate(outcomes, 1):
+            runs.append(row(system=system, run=k, localization=1, citation_validity=1,
+                            n_citations=1, steps=4, model_calls=4, tool_calls=3,
+                            input_tokens=100, output_tokens=20, latency_s=2,
+                            cost_usd=.01 if system == 'agent' else .02))
+            judgments.append(row(system=system, run=k, coverage=1 if success else .5,
+                                 critical_error=False))
+    write_rows(tmp_path / 'runs.jsonl', runs)
+    write_rows(tmp_path / 'judgments.jsonl', judgments)
+    (tmp_path / 'config.json').write_text(json.dumps({'systems': ['agent', 'verify'],
+        'task_ids': ['R01'], 'runs': 3, 'task_categories': {'R01': 'multi_hop'}}))
+    text = write_report(tmp_path)
+    assert '| agent | 2 | 1 | 33% |' in text
+    assert '| agent | 3 | 1 | 0% |' in text
+    assert '| verify | 3 | 1 | 100% |' in text
+    assert '| verify | 1 | 3 | 33.33 | 0.01000 |' in text
+    assert 'not pass@k' in text
+    with (tmp_path / 'per_task.csv').open() as f:
+        task = next(csv.DictReader(f))
+    assert task['verify_cost_usd'] == '0.02'
+    assert task['verify_steps'] == '4.0'
+    assert task['verify_model_calls'] == '4.0'
+    assert task['verify_input_tokens'] == '100.0'
+    assert task['verify_latency_s'] == '2.0'
+
+
+def test_m3_report_unjudged_runs_are_not_measured_failures(tmp_path):
+    write_rows(tmp_path / 'runs.jsonl', [row(system='clarify'), row(system='callers', error='api_error')])
+    text = write_report(tmp_path)
+    quality = text.split('## Quality')[1].split('## Cost')[0]
+    assert '| clarify | 1 | – |' in quality
+    assert '| callers | 1 | 0% |' in quality
+    assert '| clarify | 1 | 0 | – |' in text
+    assert '(ungraded)' in text

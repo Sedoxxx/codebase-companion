@@ -54,7 +54,7 @@ def _one_run(out: Path, settings: Settings, system: str, task: dict, k: int) -> 
         result, metrics, error = {"answer": ""}, {}, f"{type(e).__name__}: {e}"
         retryable = False
         traceback.print_exc()
-    return {"system": system, "task_id": task["id"], "run": k, "repo": task["repo"], "category": task["category"],
+    return {"system": system, "variant": system, "task_id": task["id"], "run": k, "repo": task["repo"], "category": task["category"],
             "trace": trace_path.relative_to(out).as_posix(), "error": error, "retryable": retryable, "answer": result.get("answer", ""),
             **metrics}
 
@@ -113,7 +113,7 @@ def _evaluate(out, settings, systems, runs, task_set, workers, only, judge):
         print(f"judging {len(todo)} answers with {settings.judge_model}")
 
         def _judge(row):
-            key = {"system": row["system"], "task_id": row["task_id"], "run": row["run"], "attempt_id": row.get("attempt_id")}
+            key = {"system": row["system"], "variant": row["system"], "task_id": row["task_id"], "run": row["run"], "attempt_id": row.get("attempt_id")}
             try:
                 return {**key, **judge_answer(by_id[row["task_id"]], row["answer"], Snapshot.load(row["repo"]),
                                               settings), "error": None}
