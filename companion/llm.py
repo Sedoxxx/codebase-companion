@@ -5,6 +5,7 @@ import math
 import os
 import sqlite3
 import random
+import re
 import time
 from datetime import datetime, timezone
 from email.utils import parsedate_to_datetime
@@ -155,6 +156,28 @@ def retry_delay(error: APIError, attempt: int) -> float:
     return min(30, 2 ** attempt * 2) * random.uniform(0.5, 1.0)
 
 
+def _api_error_message(error: OpenAIError) -> str:
+    summary = f"{type(error).__name__} (status {getattr(error, 'status_code', None)})"
+    body = getattr(error, 'body', None)
+    if not isinstance(body, dict):
+        return summary
+    detail = body.get('error', body)
+    message = detail.get('message') if isinstance(detail, dict) else None
+    if not isinstance(message, str):
+        return summary
+    # Read only the provider's message, never the SDK's request/body representation.
+    for name, value in os.environ.items():
+        if len(value) >= 4 and re.search(r'KEY|TOKEN|SECRET|PASSWORD|CREDENTIAL|AUTH', name, re.I):
+            message = message.replace(value, '[REDACTED]')
+    message = re.sub(r'\bBearer\s+[^\s\'\"<>,;]+', 'Bearer [REDACTED]', message, flags=re.I)
+    message = re.sub(r'\bsk-[A-Za-z0-9_-]+', '[REDACTED]', message)
+    message = re.sub(
+        r'(\b(?:api[_-]?key|access[_-]?token|refresh[_-]?token|token|password|secret|authorization)'
+        r'[\'\"]?\s*[:=]\s*)(?:\"[^\"]*\"|\'[^\']*\'|[^\s,;}]+)',
+        r'\1[REDACTED]', message, flags=re.I)
+    return f"{summary}: {' '.join(message.split())[:500]}"
+
+
 def call_model(
     settings: Settings,
     instructions: str,
@@ -230,14 +253,13 @@ def call_model(
                 retryable = isinstance(e, RETRYABLE) or status in {408, 409} or status >= 500
                 if getattr(e, 'code', None) in {'insufficient_quota', 'billing_hard_limit_reached'}:
                     retryable = False
-                # SDK exception strings may contain request data or credentials; do not log them.
-                message = f"{type(e).__name__} (status {getattr(e, 'status_code', None)})"
+                message = _api_error_message(e)
                 if not retryable or attempt == settings.api_retries:
                     raise LLMError(message, retryable=retryable, events=events) from e
                 wait = retry_delay(e, attempt)
                 remaining = deadline - time.perf_counter() if deadline is not None else float('inf')
                 if wait >= remaining:
-                    raise DeadlineExceeded("deadline prevents another API retry", retryable=False,
+                    raise DeadlineExceeded(f"deadline prevents another API retry: {message}", retryable=False,
                                            events=events) from e
                 events.append({"action": "api_retry", "attempt": attempt + 1,
                                "error": message, "wait_s": wait})
@@ -245,7 +267,7 @@ def call_model(
     except (BudgetError, sqlite3.Error, OSError) as e:
         raise LLMError(f'budget_stop: {type(e).__name__}: {e}', retryable=False, events=events) from e
     except OpenAIError as e:
-        raise LLMError(type(e).__name__, retryable=False, events=events) from e
+        raise LLMError(_api_error_message(e), retryable=False, events=events) from e
     finally:
         try:
             if reservation is not None and ledger is not None:
