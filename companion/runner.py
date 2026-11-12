@@ -10,7 +10,8 @@ from .llm import client_session
 from .tools import Snapshot
 from .trace import Tracer
 
-SYSTEMS = ("agent", "retrieval", "closed_book")
+VARIANTS = ("agent", "clarify", "callers", "verify")
+SYSTEMS = ("agent", "retrieval", "closed_book", *VARIANTS[1:])
 
 
 def scripted_user(task: dict) -> Callable[[str], str]:
@@ -23,10 +24,10 @@ def run_system(system: str, ticket: str, repo: str, settings: Settings, trace_pa
                ask_user: Callable[[str], str] | None = None, task_id: str | None = None, repo_path: Path | None = None) -> tuple[dict, Tracer]:
     snapshot = Snapshot.from_path(repo_path, max_file_bytes=settings.max_file_bytes) if repo_path is not None else Snapshot.load(repo)
     snapshot.max_file_bytes = settings.max_file_bytes
-    tracer = Tracer(trace_path)
+    tracer = Tracer(trace_path, variant=system)
     with client_session(settings):
-        if system == "agent":
-            result = run_agent(ticket, snapshot, settings, tracer, ask_user=ask_user, task_id=task_id)
+        if system in VARIANTS:
+            result = run_agent(ticket, snapshot, settings, tracer, ask_user=ask_user, task_id=task_id, variant=system)
         elif system == "retrieval":
             result = run_retrieval_baseline(ticket, snapshot, settings, tracer, task_id=task_id)
         elif system == "closed_book":

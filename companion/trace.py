@@ -7,9 +7,10 @@ from pathlib import Path
 
 
 class Tracer:
-    def __init__(self, path: Path | None, run_id: str | None = None):
+    def __init__(self, path: Path | None, run_id: str | None = None, variant: str = "agent"):
         self.path = Path(path) if path else None
         self.run_id = run_id or uuid.uuid4().hex[:12]
+        self.variant = variant
         self.seq = 0
         self.events: list[dict] = []
         if self.path:
@@ -20,7 +21,7 @@ class Tracer:
 
     def log(self, event: str, **data) -> dict:
         self.seq += 1
-        rec = {"seq": self.seq, "ts": round(time.time(), 3), "run_id": self.run_id, "event": event, **data}
+        rec = {"seq": self.seq, "ts": round(time.time(), 3), "run_id": self.run_id, "event": event, **data, "variant": self.variant}
         self.events.append(rec)
         if self.path:
             with self.path.open("a", encoding="utf-8") as f:

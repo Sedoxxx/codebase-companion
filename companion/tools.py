@@ -10,7 +10,7 @@ import json
 import hashlib
 import subprocess
 import time
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, replace
 from pathlib import Path
 
 from .citations import parse_citations
@@ -229,6 +229,18 @@ def read_lines(snap: Snapshot, settings: Settings, path: str, start: int, end: i
     return f"{path} lines {start}-{actual_end} of {n}:\n{body}{note}", [(path, start, actual_end)]
 
 
+def find_callers(snap: Snapshot, settings: Settings, symbol: str) -> tuple[str, list]:
+    if not symbol.isidentifier():
+        raise ToolError("symbol must be a bare Python identifier", "bad_args")
+    header = ("Lexical call candidates (not a runtime call graph; definitions may also match). "
+              "Read enclosing code to identify the caller and dispatch conditions.\n")
+    if len(header) >= settings.max_observation_chars:
+        raise ToolError("remaining observation budget is too small", "too_large")
+    obs, evidence = search(snap, replace(settings, max_observation_chars=settings.max_observation_chars - len(header)),
+                           f"{symbol}(", "*.py")
+    return header + obs, evidence
+
+
 def check_citations(snap: Snapshot, settings: Settings, references: list[str]) -> tuple[str, list]:
     if not references:
         raise ToolError("references must be a non-empty list like ['src/x.py:10-20']", "bad_args")
@@ -282,3 +294,17 @@ TOOL_SCHEMAS = [
 ]
 
 REPO_TOOLS = {"list_files": list_files, "search": search, "read_lines": read_lines, "check_citations": check_citations}
+
+
+VARIANT_TOOL_SCHEMAS = [
+    _fn("assess_ticket", "Before exploring, decide whether a missing requirement changes your recommendation. "
+        "Choose ask with one concrete question, or proceed with an empty question. Never infer ambiguity from task IDs.",
+        {"decision": {"type": "string", "enum": ["ask", "proceed"]},
+         "question": {"type": "string"}, "reason": REASON}),
+    _fn("find_callers", "Find bounded lexical call candidates for a bare Python symbol in .py files. "
+        "Results can include definitions; not a complete call graph (aliases and dynamic calls may be missed). "
+        "Read candidates to establish upstream context before finishing.",
+        {"symbol": {"type": "string"}, "reason": REASON}),
+]
+TOOL_SCHEMAS.extend(VARIANT_TOOL_SCHEMAS)
+REPO_TOOLS["find_callers"] = find_callers

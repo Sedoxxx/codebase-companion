@@ -7,7 +7,7 @@ import uuid
 from pathlib import Path
 
 from .config import RESULTS_DIR, Settings
-from .runner import SYSTEMS, run_system, scripted_user
+from .runner import SYSTEMS, VARIANTS, run_system, scripted_user
 from .trace import format_trace, load_trace
 
 
@@ -41,8 +41,9 @@ def cmd_ask(args) -> None:
         print(f"\n[agent asks] {question}")
         return input("your answer> ").strip() or "No preference, use your best judgement."
 
-    trace = Path(args.trace) if args.trace else _default_trace(f"ask_{args.repo}")
-    result, _ = run_system(args.system, args.question, args.repo, _settings(args), trace,
+    system = args.variant or args.system
+    trace = Path(args.trace) if args.trace else _default_trace(f"{system}_ask_{args.repo}")
+    result, _ = run_system(system, args.question, args.repo, _settings(args), trace,
                            ask_user=ask_user if sys.stdin.isatty() else None,
                            repo_path=Path(args.repo_path) if args.repo_path else None)
     _print_result(result, trace)
@@ -52,8 +53,9 @@ def cmd_run(args) -> None:
     from .tasks import get_task
 
     task = get_task(args.task_id)
-    trace = Path(args.trace) if args.trace else _default_trace(f"{args.system}_{task['id']}")
-    result, _ = run_system(args.system, task["ticket"], task["repo"], _settings(args), trace,
+    system = args.variant or args.system
+    trace = Path(args.trace) if args.trace else _default_trace(f"{system}_{task['id']}")
+    result, _ = run_system(system, task["ticket"], task["repo"], _settings(args), trace,
                            ask_user=scripted_user(task), task_id=task["id"])
     _print_result(result, trace)
 
@@ -94,6 +96,7 @@ def main(argv=None) -> None:
     a.add_argument("--repo", default="requests", choices=["requests", "flask"])
     a.add_argument("--repo-path", help="Git repository root: read a frozen copy of tracked working-tree text")
     a.add_argument("--system", default="agent", choices=SYSTEMS)
+    a.add_argument("--variant", choices=VARIANTS, help="agent mechanism (overrides --system)")
     a.add_argument("--trace", help="where to write the JSONL trace")
     model_opts(a)
     a.set_defaults(func=cmd_ask)
@@ -101,13 +104,14 @@ def main(argv=None) -> None:
     r = sub.add_parser("run", help="run one task from data/tasks by id (e.g. R01)")
     r.add_argument("task_id")
     r.add_argument("--system", default="agent", choices=SYSTEMS)
+    r.add_argument("--variant", choices=VARIANTS, help="agent mechanism (overrides --system)")
     r.add_argument("--trace")
     model_opts(r)
     r.set_defaults(func=cmd_run)
 
     e = sub.add_parser("eval", help="run the evaluation on the frozen task sample")
     e.add_argument("--out", default=str(RESULTS_DIR / "m2-eval"))
-    e.add_argument("--systems", nargs="+", default=list(SYSTEMS), choices=SYSTEMS)
+    e.add_argument("--systems", nargs="+", default=["agent", "retrieval", "closed_book"], choices=SYSTEMS)
     e.add_argument("--runs", type=int, default=1, help="repetitions per task and system")
     e.add_argument("--tasks", default="eval", choices=["eval", "dev"])
     e.add_argument("--only", help="comma separated task ids")
