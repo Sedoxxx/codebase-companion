@@ -11,17 +11,9 @@ import re
 import time
 from collections import Counter
 from dataclasses import dataclass
-from typing import Protocol
 
 _WORD = re.compile(r"[^\W\d]\w*|\d+", re.UNICODE)
 _CAMEL = re.compile(r"[A-Z]+(?=[A-Z][a-z]|\d|$)|[A-Z]?[a-z]+|\d+")
-
-
-class Source(Protocol):
-    commit: str
-
-    def files(self) -> list[str]: ...
-    def lines(self, path: str) -> list[str]: ...
 
 
 @dataclass(frozen=True)
@@ -51,14 +43,14 @@ def _check(deadline: float | None) -> None:
         raise TimeoutError("retrieval deadline exceeded")
 
 
-def _paths(snapshot: Source, path_filter: str | None, deadline: float | None):
+def _paths(snapshot, path_filter: str | None, deadline: float | None):
     for path in sorted(snapshot.files()):
         _check(deadline)
         if not path_filter or fnmatch.fnmatch(path, path_filter) or fnmatch.fnmatch(path, f"*{path_filter}*"):
             yield path
 
 
-def ranked_hits(snapshot: Source, query: str, *, path_filter: str | None = None,
+def ranked_hits(snapshot, query: str, *, path_filter: str | None = None,
                 limit: int = 20, deadline: float | None = None) -> list[Hit]:
     """BM25 (k1=1.2, b=.75), with bounded path and exact-identifier bonuses.
 
@@ -68,39 +60,48 @@ def ranked_hits(snapshot: Source, query: str, *, path_filter: str | None = None,
     terms = set(tokens(query))
     if not terms or limit < 1:
         return []
-    docs = []
+    # Two passes bound ranking memory to the result limit.
+    document_count = 0
+    total_length = 0
     df = Counter()
     for path in _paths(snapshot, path_filter, deadline):
-        for line, text in enumerate(snapshot.lines(path), 1):
+        for text in snapshot.lines(path):
             _check(deadline)
             counts = Counter(tokens(text))
             if counts:
-                docs.append((path, line, text, counts, sum(counts.values())))
+                document_count += 1
+                total_length += sum(counts.values())
                 df.update(counts.keys() & terms)
-    if not docs:
+    if not document_count:
         return []
-    avg = sum(doc[4] for doc in docs) / len(docs)
+    avg = total_length / document_count
+    query_words = set(_WORD.findall(query))
     ranked = []
-    for path, line, text, counts, length in docs:
-        _check(deadline)
-        overlap = counts.keys() & terms
-        if not overlap:
-            continue
-        score = 0.0
-        for term in sorted(overlap):
-            idf = math.log(1 + (len(docs) - df[term] + .5) / (df[term] + .5))
-            tf = counts[term]
-            score += idf * tf * 2.2 / (tf + 1.2 * (.25 + .75 * length / avg))
-        score += .25 * len(set(tokens(path)) & terms) / len(terms)
-        query_words = set(_WORD.findall(query))
-        if query_words:
-            score += .5 * len(query_words & set(_WORD.findall(text))) / len(query_words)
-        ranked.append(Hit(snapshot.commit, path, line, line, score))
-    _check(deadline)
-    return sorted(ranked, key=lambda h: (-h.score, h.path, h.start, h.end))[:limit]
+    for path in _paths(snapshot, path_filter, deadline):
+        path_bonus = .25 * len(set(tokens(path)) & terms) / len(terms)
+        for line, text in enumerate(snapshot.lines(path), 1):
+            _check(deadline)
+            counts = Counter(tokens(text))
+            overlap = counts.keys() & terms
+            if not overlap:
+                continue
+            length = sum(counts.values())
+            score = 0.0
+            for term in sorted(overlap):
+                idf = math.log(1 + (document_count - df[term] + .5) / (df[term] + .5))
+                tf = counts[term]
+                score += idf * tf * 2.2 / (tf + 1.2 * (.25 + .75 * length / avg))
+            score += path_bonus
+            if query_words:
+                score += .5 * len(query_words & set(_WORD.findall(text))) / len(query_words)
+            ranked.append(Hit(snapshot.commit, path, line, line, score))
+            ranked.sort(key=lambda h: (-h.score, h.path, h.start, h.end))
+            del ranked[limit:]
+    return ranked
 
 
-def symbol_hits(snapshot: Source, symbol: str, *, path_filter: str | None = None,
+
+def symbol_hits(snapshot, symbol: str, *, path_filter: str | None = None,
                 limit: int = 20, deadline: float | None = None) -> list[Hit]:
     """Case-sensitive exact Python definitions, then token references.
 

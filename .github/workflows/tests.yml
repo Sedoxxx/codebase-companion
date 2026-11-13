@@ -20,6 +20,9 @@ jobs:
         with:
           python-version: ${{ matrix.python }}
       - run: python -m pip install -r requirements-dev.txt
+      - name: Install optional evaluation contracts on Python 3.12
+        if: matrix.python == '3.12'
+        run: python -m pip install '.[evals]'
       - run: python -m pytest -q
       - name: Verify wheel resources outside checkout
         run: |

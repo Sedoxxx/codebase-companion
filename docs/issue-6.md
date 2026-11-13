@@ -51,3 +51,5 @@ budgets and development queries, record per-query results and source/task hashes
 state gold-span overlap rules, and report construction versus query latency before
 selecting a default retrieval configuration. No new retrieval-quality or latency
 measurement, hosted model experiment, or issue closure is claimed here.
+
+Ranked search uses two passes over the frozen snapshot to keep query-ranking memory bounded by the result limit; source lines remain cached by Snapshot. The extra pass trades time for lower peak memory.

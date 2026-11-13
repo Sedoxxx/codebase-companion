@@ -49,7 +49,8 @@ def test_permanent_api_errors_are_safe_typed_and_closed(monkeypatch, error_cls, 
 
 
 def test_session_reuses_client_and_closes_on_error(monkeypatch):
-    response = Mock(output=[], usage=None)
+    from test_budget import response as budget_response
+    response = budget_response()
     factory = Mock(return_value=Mock())
     factory.return_value.responses.create.return_value = response
     monkeypatch.setattr(llm, 'get_client', factory)
@@ -84,3 +85,18 @@ def test_quota_error_is_not_retried(monkeypatch):
         llm.call_model(Settings(), 't', [])
     assert not caught.value.retryable
     assert client.responses.create.call_count == 1
+
+
+def test_provider_message_is_sanitized_and_useful(monkeypatch):
+    monkeypatch.setenv('OPENAI_API_KEY', 'private-api-credential')
+    response = httpx.Response(400, request=httpx.Request('POST', 'https://example.org'))
+    error = BadRequestError('private source', response=response, body={'error': {'message':
+        'Unsupported parameter: temperature. api_key="private-api-credential" '
+        'Authorization: Bearer unknown-bearer-token sk-another-secret'}, 'request': 'private source'})
+    fake_client(monkeypatch, error)
+    with pytest.raises(llm.LLMError) as caught:
+        llm.call_model(Settings(), 't', [])
+    message = str(caught.value)
+    assert 'Unsupported parameter: temperature.' in message
+    for secret in ('private-api-credential', 'unknown-bearer-token', 'sk-another-secret', 'private source'):
+        assert secret not in message

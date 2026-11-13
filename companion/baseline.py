@@ -12,7 +12,7 @@ from collections import defaultdict
 
 from .citations import annotate_citations, check_answer
 from .config import Settings
-from .llm import DeadlineExceeded, LLMError, call_model
+from .llm import LLMError, call_model, stop_reason
 from .prompts import (BASELINE_ANSWER_SYSTEM, BASELINE_QUERY_SYSTEM, CLOSED_BOOK_SYSTEM, PROMPT_VERSION,
                       task_prompt)
 from .tools import Snapshot, ToolError, search
@@ -157,8 +157,10 @@ def run_retrieval_baseline(ticket: str, snapshot: Snapshot, settings: Settings, 
     except LLMError as e:
         for ev in e.events:
             tracer.log("controller", step=0, **ev)
-        tracer.log("controller", step=0, action="api_error_stop", error=str(e), retryable=e.retryable)
-        return run.finish("", "wall_time" if isinstance(e, DeadlineExceeded) else "api_error", [], snapshot, steps=0)
+        reason = stop_reason(e)
+        tracer.log("controller", step=0, action="cancelled_stop" if reason == "cancelled" else "api_error_stop",
+                   error=str(e), retryable=e.retryable)
+        return run.finish("", reason, [], snapshot, steps=0)
 
 
 def run_closed_book(ticket: str, snapshot: Snapshot, settings: Settings, tracer: Tracer,
@@ -173,5 +175,7 @@ def run_closed_book(ticket: str, snapshot: Snapshot, settings: Settings, tracer:
     except LLMError as e:
         for ev in e.events:
             tracer.log("controller", step=0, **ev)
-        tracer.log("controller", step=0, action="api_error_stop", error=str(e), retryable=e.retryable)
-        return run.finish("", "wall_time" if isinstance(e, DeadlineExceeded) else "api_error", [], snapshot, steps=0)
+        reason = stop_reason(e)
+        tracer.log("controller", step=0, action="cancelled_stop" if reason == "cancelled" else "api_error_stop",
+                   error=str(e), retryable=e.retryable)
+        return run.finish("", reason, [], snapshot, steps=0)

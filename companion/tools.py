@@ -15,6 +15,7 @@ from pathlib import Path
 
 from .citations import parse_citations
 from .config import SNAPSHOT_DIR, Settings
+from .privacy import PrivacyPolicy
 
 TEXT_SUFFIXES = {".py", ".md", ".rst", ".txt", ".toml", ".cfg", ".ini", ".html", ".json", ".css", ".flaskenv", ".yaml", ".yml"}
 
@@ -34,9 +35,10 @@ class Snapshot:
     _lines: dict = field(default_factory=dict, repr=False)
     _files: tuple[str, ...] | None = field(default=None, repr=False)
     max_file_bytes: int = 2_000_000
+    policy: PrivacyPolicy = field(default_factory=PrivacyPolicy, repr=False)
 
     @classmethod
-    def from_path(cls, root: Path, *, max_file_bytes: int = 2_000_000) -> "Snapshot":
+    def from_path(cls, root: Path, *, max_file_bytes: int = 2_000_000, policy: PrivacyPolicy | None = None) -> "Snapshot":
         """Freeze tracked working-tree text in memory; never execute repository code."""
         root = root.resolve()
         top = subprocess.run(['git', '-C', str(root), 'rev-parse', '--show-toplevel'],
@@ -45,10 +47,12 @@ class Snapshot:
             raise ValueError('--repo-path must point to the Git repository root')
         raw = subprocess.run(['git', '-C', str(root), 'ls-files', '-z'],
                              capture_output=True, check=True).stdout
-        snapshot = cls(root.name, root, '', 'local working tree', max_file_bytes=max_file_bytes)
-        digest = hashlib.sha256()
+        snapshot = cls(root.name, root, '', 'local working tree', max_file_bytes=max_file_bytes, policy=policy or PrivacyPolicy())
+        digest = hashlib.sha256(repr(snapshot.policy).encode())
         for name in sorted(set(raw.decode().split('\0')) - {''}):
             path = Path(name)
+            if not snapshot.policy.allows_path(name):
+                continue
             if (path.suffix not in TEXT_SUFFIXES or name.startswith(('results/', 'data/snapshots/')) or
                     any(part.startswith('.') or part.lower() in {'credentials', 'secrets'} for part in path.parts) or
                     any(word in path.stem.lower() for word in ('credential', 'secret', 'private_key'))):
@@ -57,7 +61,7 @@ class Snapshot:
                 resolved = snapshot.resolve(name)
                 if resolved.stat().st_size > snapshot.max_file_bytes:
                     continue
-                text = resolved.read_text(encoding='utf-8')
+                text = snapshot.policy.sanitize_text(resolved.read_text(encoding='utf-8'))
             except (ToolError, OSError, UnicodeError):
                 continue
             snapshot._lines[name] = text.splitlines()
@@ -67,12 +71,12 @@ class Snapshot:
         return snapshot
 
     @classmethod
-    def load(cls, name: str) -> "Snapshot":
+    def load(cls, name: str, *, policy: PrivacyPolicy | None = None) -> "Snapshot":
         meta = json.loads((SNAPSHOT_DIR / "snapshots.json").read_text(encoding="utf-8"))
         if name not in meta:
             raise ValueError(f"unknown snapshot {name!r}, available: {sorted(meta)}")
         m = meta[name]
-        return cls(name=name, root=(SNAPSHOT_DIR / m["path"]).resolve(), commit=m["commit"], tag=m["tag"])
+        return cls(name=name, root=(SNAPSHOT_DIR / m["path"]).resolve(), commit=m["commit"], tag=m["tag"], policy=policy or PrivacyPolicy())
 
     @property
     def label(self) -> str:
@@ -98,6 +102,10 @@ class Snapshot:
             rel_path = rel_path[2:]
         if not rel_path:
             raise ToolError("empty path", "bad_path")
+        if Path(rel_path).is_absolute() or ".." in Path(rel_path).parts:
+            raise ToolError("path is outside the snapshot", "bad_path")
+        if not self.policy.allows_path(rel_path):
+            raise ToolError("path excluded by privacy policy", "excluded_path")
         p = (self.root / rel_path)
         if p.is_symlink() or any(parent.is_symlink() for parent in p.parents if parent != self.root):
             raise ToolError(f"{rel_path} is a symlink, which is not allowed", "bad_path")
@@ -112,6 +120,10 @@ class Snapshot:
 
     def lines(self, rel_path: str) -> list[str]:
         key = str(rel_path).removeprefix('./').replace('\\', '/')
+        if Path(key).is_absolute() or ".." in Path(key).parts:
+            raise ToolError("path is outside the snapshot", "bad_path")
+        if not self.policy.allows_path(key):
+            raise ToolError("path excluded by privacy policy", "excluded_path")
         if key in self._lines:
             return self._lines[key]
         p = self.resolve(rel_path)
@@ -120,7 +132,7 @@ class Snapshot:
             try:
                 if p.stat().st_size > self.max_file_bytes:
                     raise ToolError("file exceeds snapshot size limit", "too_large")
-                self._lines[key] = p.read_text(encoding="utf-8", errors="replace").splitlines()
+                self._lines[key] = self.policy.sanitize_text(p.read_text(encoding="utf-8", errors="replace")).splitlines()
             except OSError as e:
                 raise ToolError(f"cannot read {rel_path}: {type(e).__name__}", "read_error") from e
         return self._lines[key]

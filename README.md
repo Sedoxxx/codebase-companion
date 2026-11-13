@@ -174,3 +174,20 @@ administrator.
 
 - Mohamed Aymen Daassi <mdaassi@constructor.university>
 - Danil Konev <dkonev@constructor.university>
+
+### API spending budget
+
+Live agent and judge requests now require a shared budget ledger. The allocation is
+**$200 total**, with a default **$10 launch ceiling**. Before running paid commands,
+follow [budget setup and reconciliation](docs/BUDGET.md), then check
+`python -m companion.budget status`. Offline reports and tests require no API funds.
+### Optional evaluation schema and synthetic fixtures
+
+The offline `evals` extra provides versioned typed native-event contracts, a
+transactional DuckDB bootstrap, privacy-first metadata adaptation and reproducible
+5,000-attempt synthetic fixtures. See [schema, privacy and migration contract](docs/evals-schema.md).
+These fixtures are explicitly synthetic and are not live-agent validation.
+
+Investigations now use supervised processes for cancellation and hard wall-time
+limits. Pass `--timeout SECONDS` to `ask` or `run`; Ctrl-C preserves a safe
+partial trace. See [worker lifecycle, partial usage and embedding limits](docs/runtime-workers.md).
