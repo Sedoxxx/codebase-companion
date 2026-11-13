@@ -83,13 +83,15 @@ def test_empty_interactive_reply_stays_unresolved(monkeypatch, capsys):
     ])
     monkeypatch.setattr(agent, 'call_model', lambda *a, **kw: next(script))
     monkeypatch.setattr(cli.sys.stdin, 'isatty', lambda: True)
-    monkeypatch.setattr('builtins.input', lambda prompt: '  ')
+    monkeypatch.setattr('select.select', lambda *args: ([cli.sys.stdin], [], []))
+    monkeypatch.setattr(cli.sys.stdin, 'readline', lambda: '  \n')
 
-    def local_run(system, ticket, repo, settings, path, *, ask_user, repo_path):
+    def local_run(system, ticket, repo, settings, path, *, on_question, poll_reply, repo_path):
         tracer = Tracer(None)
-        return agent.run_agent(ticket, Snapshot.load(repo), settings, tracer, ask_user=ask_user), tracer
+        return agent.run_agent(ticket, Snapshot.load(repo), settings, tracer,
+                               ask_user=lambda question: poll_reply()), tracer
 
-    monkeypatch.setattr(cli, 'run_system', local_run)
+    monkeypatch.setattr(cli, 'run_cancellable', local_run)
     cli.cmd_ask(Namespace(trace=None, repo='requests', question='Question',
                           system='agent', repo_path=None))
     assert 'status=needs_clarification' in capsys.readouterr().out

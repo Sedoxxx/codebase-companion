@@ -7,7 +7,8 @@ import uuid
 from pathlib import Path
 
 from .config import RESULTS_DIR, Settings
-from .runner import SYSTEMS, run_system, scripted_user
+from .runner import SYSTEMS
+from .worker import run_cancellable
 from .trace import format_trace, load_trace
 
 
@@ -19,6 +20,9 @@ def _settings(args) -> Settings:
         s.reasoning_effort = args.effort
     if getattr(args, "judge_model", None):
         s.judge_model = args.judge_model
+    if getattr(args, "timeout", None) is not None:
+        s.max_wall_seconds = args.timeout
+    s.__post_init__()
     return s
 
 
@@ -33,17 +37,43 @@ def _print_result(result: dict, trace_path: Path) -> None:
     print(f"status={result['status']}  stop_reason={result['stop_reason']}")
     print(f"model calls={t['model_calls']}  tool calls={t['tool_calls']}  "
           f"tokens in/out={t['input_tokens']}/{t['output_tokens']}  cost=${t['cost_usd']:.4f}  time={t['latency_s']}s")
+    if result.get("usage_complete") is False:
+        print("Usage above covers observed completed calls only; in-flight charges are unknown.")
     print(f"trace: {trace_path}")
 
 
 def cmd_ask(args) -> None:
-    def ask_user(question: str) -> str:
-        print(f"\n[agent asks] {question}")
-        return input("your answer> ").strip()
+    def on_question(question):
+        print(f"\n[agent asks] {question}\nyour answer> ", end='', flush=True)
+
+    pending = []
+    def poll_reply():
+        if sys.platform == 'win32':
+            import msvcrt
+            while msvcrt.kbhit():
+                char = msvcrt.getwch()
+                if char == '\x03':
+                    raise KeyboardInterrupt
+                if char in ('\r', '\n'):
+                    print()
+                    reply = ''.join(pending)
+                    pending.clear()
+                    return reply.strip()
+                if char == '\b':
+                    if pending:
+                        pending.pop()
+                elif char not in ('\x00', '\xe0'):
+                    pending.append(char)
+            return None
+        import select
+        if select.select([sys.stdin], [], [], 0)[0]:
+            return sys.stdin.readline().strip()
+        return None
 
     trace = Path(args.trace) if args.trace else _default_trace(f"ask_{args.repo}")
-    result, _ = run_system(args.system, args.question, args.repo, _settings(args), trace,
-                           ask_user=ask_user if sys.stdin.isatty() else None,
+    result, _ = run_cancellable(args.system, args.question, args.repo, _settings(args), trace,
+                           on_question=on_question if sys.stdin.isatty() else None,
+                           poll_reply=poll_reply if sys.stdin.isatty() else None,
                            repo_path=Path(args.repo_path) if args.repo_path else None)
     _print_result(result, trace)
 
@@ -53,8 +83,8 @@ def cmd_run(args) -> None:
 
     task = get_task(args.task_id)
     trace = Path(args.trace) if args.trace else _default_trace(f"{args.system}_{task['id']}")
-    result, _ = run_system(args.system, task["ticket"], task["repo"], _settings(args), trace,
-                           ask_user=scripted_user(task), task_id=task["id"])
+    result, _ = run_cancellable(args.system, task["ticket"], task["repo"], _settings(args), trace,
+                           user_reply=task.get("clarification") or "No preference, use your best judgement.", task_id=task["id"])
     _print_result(result, trace)
 
 
@@ -72,7 +102,7 @@ def cmd_report(args) -> None:
 
 
 def cmd_show(args) -> None:
-    print(format_trace(load_trace(Path(args.trace)), full=args.full))
+    print(format_trace(load_trace(Path(args.trace), allow_partial=True), full=args.full))
 
 
 def cmd_rescore(args) -> None:
@@ -85,7 +115,9 @@ def main(argv=None) -> None:
     p = argparse.ArgumentParser(prog="companion", description="Codebase Companion: read-only codebase agent")
     sub = p.add_subparsers(dest="command", required=True)
 
-    def model_opts(sp):
+    def model_opts(sp, *, worker=False):
+        if worker:
+            sp.add_argument("--timeout", type=float, help="investigation deadline in seconds, including worker startup")
         sp.add_argument("--model", help="override the agent model (default gpt-6-luna)")
         sp.add_argument("--effort", choices=["none", "low", "medium", "high"], help="reasoning effort")
 
@@ -95,14 +127,14 @@ def main(argv=None) -> None:
     a.add_argument("--repo-path", help="Git repository root: read a frozen copy of tracked working-tree text")
     a.add_argument("--system", default="agent", choices=SYSTEMS)
     a.add_argument("--trace", help="where to write the JSONL trace")
-    model_opts(a)
+    model_opts(a, worker=True)
     a.set_defaults(func=cmd_ask)
 
     r = sub.add_parser("run", help="run one task from data/tasks by id (e.g. R01)")
     r.add_argument("task_id")
     r.add_argument("--system", default="agent", choices=SYSTEMS)
     r.add_argument("--trace")
-    model_opts(r)
+    model_opts(r, worker=True)
     r.set_defaults(func=cmd_run)
 
     e = sub.add_parser("eval", help="run the evaluation on the frozen task sample")

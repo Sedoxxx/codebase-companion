@@ -22,6 +22,7 @@ from openai import (
 )
 
 from .config import Settings, cost_usd
+from .privacy import DEFAULT_POLICY, sanitize_api_items
 
 RETRYABLE = (RateLimitError, APITimeoutError, APIConnectionError, InternalServerError)
 
@@ -37,6 +38,28 @@ class LLMError(RuntimeError):
 
 class DeadlineExceeded(LLMError):
     pass
+
+
+class InvestigationCancelled(LLMError):
+    pass
+
+
+_cancellation: ContextVar = ContextVar("investigation_cancellation", default=None)
+
+
+@contextmanager
+def cancellation_scope(event):
+    token = _cancellation.set(event)
+    try:
+        yield
+    finally:
+        _cancellation.reset(token)
+
+
+def _check_cancelled():
+    event = _cancellation.get()
+    if event is not None and event.is_set():
+        raise InvestigationCancelled("investigation cancelled", retryable=False)
 
 
 class ToolArgumentsError(ValueError):
@@ -148,12 +171,13 @@ def call_model(
     text_format: dict | None = None,
     deadline: float | None = None,
 ) -> LLMResponse:
+    _check_cancelled()
     model = model or settings.model
     kwargs = dict(
         max_output_tokens=settings.max_output_tokens,
         model=model,
-        instructions=instructions,
-        input=input_items,
+        instructions=DEFAULT_POLICY.sanitize_text(instructions),
+        input=sanitize_api_items(input_items),
         reasoning={"effort": settings.reasoning_effort},
         store=False,
         include=["reasoning.encrypted_content"],
@@ -178,6 +202,7 @@ def call_model(
                 holder['client'] = get_client(settings)
             client = holder['client']
         for attempt in range(settings.api_retries + 1):
+            _check_cancelled()
             remaining = deadline - time.perf_counter() if deadline is not None else settings.api_timeout_s
             if remaining <= 0:
                 raise DeadlineExceeded("investigation deadline reached", retryable=False, events=events)
@@ -200,7 +225,11 @@ def call_model(
                                            events=events) from e
                 events.append({"action": "api_retry", "attempt": attempt + 1,
                                "error": message, "wait_s": wait})
-                time.sleep(wait)
+                cancellation = _cancellation.get()
+                if cancellation is None:
+                    time.sleep(wait)
+                elif cancellation.wait(wait):
+                    _check_cancelled()
     except OpenAIError as e:
         raise LLMError(type(e).__name__, retryable=False, events=events) from e
     finally:
