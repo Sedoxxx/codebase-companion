@@ -5,7 +5,7 @@ import re
 from pathlib import Path
 
 from .adapter import canonical_argument_hash
-from .ingest import ingest_trace
+from .ingest import ingest_trace, reject_line
 from .migrations import migrate
 from .schema import Attempt, Experiment, Outcome
 
@@ -26,9 +26,9 @@ def _rows(path):
         try:
             row = json.loads(line)
         except ValueError:
-            rows.append(None)
+            rows.append((None, line, 'malformed_json'))
             continue
-        rows.append(row if isinstance(row, dict) else None)
+        rows.append((row if isinstance(row, dict) else None, line, 'invalid_event'))
     return rows
 
 
@@ -64,8 +64,9 @@ def ingest_experiment(connection, folder: Path) -> dict:
     try:
         outcome = _store(connection, 'experiment', record)
         counts[outcome] += 1
-        for index, run in enumerate(runs, 1):
+        for index, (run, line, reason) in enumerate(runs, 1):
             if run is None or fingerprint is not None and run.get('experiment_fingerprint') != fingerprint:
+                reject_line(connection, line, index, reason)
                 counts['rejected'] += 1
                 continue
             try:
@@ -81,6 +82,7 @@ def ingest_experiment(connection, folder: Path) -> dict:
                     raise ValueError('invalid trace path')
                 external_id = _identity(run.get('attempt_id') or Path(trace).stem)
             except (ValueError, TypeError):
+                reject_line(connection, line, index)
                 counts['rejected'] += 1
                 continue
             key = (system, task, repetition)
@@ -106,8 +108,9 @@ def ingest_experiment(connection, folder: Path) -> dict:
                 attempts[attempt_id] = (run, path)
             else:
                 counts['missing_traces'] += 1
-        for judgment in judges:
+        for index, (judgment, line, reason) in enumerate(judges, 1):
             if judgment is None:
+                reject_line(connection, line, index, reason)
                 counts['rejected'] += 1
                 continue
             key = (judgment.get('system'), judgment.get('task_id'), judgment.get('run'))
@@ -117,11 +120,13 @@ def ingest_experiment(connection, folder: Path) -> dict:
                 match = canonical_argument_hash([experiment_id, external_id])
                 candidates = [match] if match in candidates else []
             if not candidates:
+                reject_line(connection, line, index)
                 counts['rejected'] += 1
                 continue
             attempt_id = candidates[-1]
             coverage = judgment.get('coverage')
             if type(coverage) not in (int, float) or not math.isfinite(coverage) or not 0 <= coverage <= 1:
+                reject_line(connection, line, index)
                 counts['rejected'] += 1
                 continue
             result = Outcome(id=canonical_argument_hash([attempt_id, 'judgment']), attempt_id=attempt_id,

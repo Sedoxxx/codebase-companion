@@ -128,8 +128,9 @@ invalid rows, missing traces, orphan tool results and missing finals. File paths
 outside the experiment are refused. `export_events_parquet(connection, path)` exports
 the metadata-only event table and refuses to overwrite an existing destination.
 
-Missing event fields remain unknown. Reject counts for invalid manifest rows and
-orphan events are returned, not currently persisted as reject records. Native events
+Missing event fields remain unknown. Invalid manifest rows and orphan tool results are persisted as deduplicated
+rejects with only the source-line hash, line number and fixed reason; no raw row
+or exception is stored. Hashes of low-entropy content may still be guessed. Native events
 are retained in the warehouse; normalizing them into model-call/tool/evidence tables,
 complete judgment payloads, and stronger cross-artifact consistency checks remain to
 be done. #27 is not complete; do not use this importer as live evaluation evidence.

@@ -59,12 +59,14 @@ def test_import_experiment_retries_judgment_and_parquet(tmp_path):
     db = duckdb.connect(':memory:')
     result = ingest_experiment(db, folder)
     assert result['rejected'] == 2
+    assert db.execute('SELECT count(*) FROM ingestion_reject').fetchone()[0] == 2
     assert db.execute('SELECT count(*) FROM attempt').fetchone()[0] == 2
     assert db.execute('SELECT attempt_number FROM latest_attempt').fetchall() == [(2,)]
     assert db.execute('SELECT count(*) FROM outcome').fetchone()[0] == 1
     assert db.execute('SELECT count(*) FROM native_event').fetchone()[0] == 2
     rerun = ingest_experiment(db, folder)
     assert rerun['conflicts'] == 0
+    assert db.execute('SELECT count(*) FROM ingestion_reject').fetchone()[0] == 2
     assert db.execute('SELECT count(*) FROM attempt').fetchone()[0] == 2
     output = tmp_path / 'events.parquet'
     export_events_parquet(db, output)
@@ -80,6 +82,8 @@ def test_orphan_result_and_missing_final_are_counted(tmp_path):
                                'tool': 'search', 'observation': 'secret'}) + '\n')
     counts = ingest_trace(connection, path)
     assert counts['orphan_results'] == 1 and counts['missing_final'] == 1
+    assert connection.execute('SELECT count(*) FROM ingestion_reject').fetchone()[0] == 1
+    assert 'secret' not in str(connection.execute('SELECT * FROM ingestion_reject').fetchall())
     assert connection.execute('SELECT count(*) FROM native_event').fetchone()[0] == 0
 
 
@@ -105,3 +109,17 @@ def test_duplicate_run_is_not_a_retry(tmp_path):
     counts = ingest_experiment(db, tmp_path)
     assert counts['conflicts'] == 0 and counts['duplicates'] == 1
     assert db.execute('SELECT count(*) FROM attempt').fetchone()[0] == 1
+
+
+def test_manifest_rejects_are_safe_and_deduplicated(tmp_path):
+    from companion.evals.import_experiment import ingest_experiment
+    (tmp_path / 'config.json').write_text('{"fingerprint":"expected"}')
+    lines = ['{private source', json.dumps({'system': 'agent', 'task_id': 'D01', 'run': 1,
+        'trace': 'x', 'experiment_fingerprint': 'wrong', 'answer': 'another private source'})]
+    (tmp_path / 'runs.jsonl').write_text('\n'.join(lines) + '\n')
+    db = duckdb.connect(':memory:')
+    for _ in range(2):
+        assert ingest_experiment(db, tmp_path)['rejected'] == 2
+    rows = db.execute('SELECT * FROM ingestion_reject ORDER BY line').fetchall()
+    assert len(rows) == 2 and 'private source' not in str(rows)
+    assert {row[-1] for row in rows} == {'malformed_json', 'invalid_event'}
