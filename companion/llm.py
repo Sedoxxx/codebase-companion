@@ -5,6 +5,7 @@ import math
 import os
 import sqlite3
 import random
+import re
 import time
 from datetime import datetime, timezone
 from email.utils import parsedate_to_datetime
@@ -178,6 +179,24 @@ def retry_delay(error: APIError, attempt: int) -> float:
     return min(30, 2 ** attempt * 2) * random.uniform(0.5, 1.0)
 
 
+def _api_error_message(error: OpenAIError) -> str:
+    summary = f"{type(error).__name__} (status {getattr(error, 'status_code', None)})"
+    body = getattr(error, 'body', None)
+    detail = body.get('error', body) if isinstance(body, dict) else None
+    message = detail.get('message') if isinstance(detail, dict) else None
+    if not isinstance(message, str):
+        return summary
+    for name, value in os.environ.items():
+        if len(value) >= 4 and re.search(r'KEY|TOKEN|SECRET|PASSWORD|CREDENTIAL|AUTH', name, re.I):
+            message = message.replace(value, '[REDACTED]')
+    message = DEFAULT_POLICY.sanitize_text(message)
+    message = re.sub(r"\bBearer\s+[^\s'\"<>,;]+", 'Bearer [REDACTED]', message, flags=re.I)
+    message = re.sub(r'\bsk-[A-Za-z0-9_-]+', '[REDACTED]', message)
+    message = re.sub(r"(\b(?:token|secret|authorization)['\"]?\s*[:=]\s*)(?:\"[^\"]*\"|'[^']*'|[^\s,;}]+)",
+                     r'\1[REDACTED]', message, flags=re.I)
+    return f"{summary}: {' '.join(message.split())[:500]}"
+
+
 def call_model(
     settings: Settings,
     instructions: str,
@@ -256,7 +275,7 @@ def call_model(
                 if getattr(e, 'code', None) in {'insufficient_quota', 'billing_hard_limit_reached'}:
                     retryable = False
                 # SDK exception strings may contain request data or credentials; do not log them.
-                message = f"{type(e).__name__} (status {getattr(e, 'status_code', None)})"
+                message = _api_error_message(e)
                 if not retryable or attempt == settings.api_retries:
                     raise LLMError(message, retryable=retryable, events=events) from e
                 wait = retry_delay(e, attempt)
@@ -271,10 +290,13 @@ def call_model(
                     time.sleep(wait)
                 elif cancellation.wait(wait):
                     _check_cancelled()
+    except InvestigationCancelled as e:
+        e.events = events
+        raise
     except (BudgetError, sqlite3.Error, OSError) as e:
         raise LLMError(f'budget_stop: {type(e).__name__}: {e}', retryable=False, events=events) from e
     except OpenAIError as e:
-        raise LLMError(type(e).__name__, retryable=False, events=events) from e
+        raise LLMError(_api_error_message(e), retryable=False, events=events) from e
     finally:
         try:
             if reservation is not None and ledger is not None:
