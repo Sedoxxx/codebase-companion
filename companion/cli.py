@@ -8,6 +8,7 @@ from pathlib import Path
 
 from .config import RESULTS_DIR, Settings
 from .runner import SYSTEMS
+from .agent import DEFAULT_USER_REPLY
 from .worker import run_cancellable
 from .trace import format_trace, load_trace
 
@@ -84,7 +85,7 @@ def cmd_run(args) -> None:
     task = get_task(args.task_id)
     trace = Path(args.trace) if args.trace else _default_trace(f"{args.system}_{task['id']}")
     result, _ = run_cancellable(args.system, task["ticket"], task["repo"], _settings(args), trace,
-                           user_reply=task.get("clarification") or "No preference, use your best judgement.", task_id=task["id"])
+                           user_reply=task.get("clarification") or DEFAULT_USER_REPLY, task_id=task["id"])
     _print_result(result, trace)
 
 

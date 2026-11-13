@@ -7,7 +7,7 @@ from typing import Callable
 
 from .citations import annotate_citations, check_answer
 from .config import Settings
-from .llm import DeadlineExceeded, LLMError, ToolArgumentsError, call_model
+from .llm import LLMError, ToolArgumentsError, call_model, stop_reason as llm_stop_reason
 from .prompts import AGENT_SYSTEM, PROMPT_VERSION, task_prompt
 from .tools import REPO_TOOLS, TOOL_SCHEMAS, Snapshot, ToolError
 from .trace import Tracer
@@ -110,8 +110,9 @@ def run_agent(
         except LLMError as e:
             for ev in e.events:
                 tracer.log("controller", step=step, **ev)
-            tracer.log("controller", step=step, action="api_error_stop", error=str(e), retryable=e.retryable)
-            stop_reason = "wall_time" if isinstance(e, DeadlineExceeded) else "api_error"
+            stop_reason = llm_stop_reason(e)
+            tracer.log("controller", step=step, action="cancelled_stop" if stop_reason == "cancelled" else "api_error_stop",
+                       error=str(e), retryable=e.retryable)
             break
         budget.model_calls += 1
         for k in ("input_tokens", "cached_tokens", "output_tokens", "reasoning_tokens"):
@@ -249,6 +250,8 @@ def run_agent(
         tracer.log("gate", step=step, action="annotated", **gate)
     answerability = {"complete": "answerable", "needs_clarification": "needs_clarification",
                      "partial": "insufficient_evidence"}[final["status"]]
+    if clarification_unresolved:
+        answerability = "needs_clarification"
     tracer.log("final", answer=final["answer"], status=final["status"], answerability=answerability,
                stop_reason=stop_reason,
                model_reason=final.get("reason"))

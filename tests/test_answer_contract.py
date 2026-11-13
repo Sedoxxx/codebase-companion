@@ -120,3 +120,28 @@ def test_r05_citation_gate_does_not_establish_caller_completeness(monkeypatch):
     assert result['status'] == 'complete'
     assert 'session.mount("https://", adapter)' in result['answer']
     assert 'concrete caller/configuration/change steps' in AGENT_SYSTEM
+
+
+def test_partial_preserves_unresolved_clarification(monkeypatch):
+    result, events = run_script(monkeypatch, [response('ask_user', question='Which environment?'),
+                          response('finish', answer='Unknown environment.', status='partial')])
+    assert result['status'] == 'partial'
+    assert result['answerability'] == 'needs_clarification'
+    assert next(e for e in events if e['event'] == 'final')['answerability'] == 'needs_clarification'
+
+
+def test_cli_run_missing_clarification_uses_default_reply(monkeypatch, capsys):
+    script = iter([response('ask_user', question='Which environment?'),
+                   response('finish', answer='Conditional proposal.', status='complete')])
+    monkeypatch.setattr(agent, 'call_model', lambda *a, **kw: next(script))
+    monkeypatch.setattr('companion.tasks.get_task', lambda _:
+                        {'id': 'R01', 'ticket': 'Question', 'repo': 'requests'})
+
+    def local_run(system, ticket, repo, settings, path, *, user_reply, task_id):
+        tracer = Tracer(None)
+        return agent.run_agent(ticket, Snapshot.load(repo), settings, tracer,
+                               ask_user=lambda question: user_reply), tracer
+
+    monkeypatch.setattr(cli, 'run_cancellable', local_run)
+    cli.cmd_run(Namespace(trace=None, task_id='R01', system='agent'))
+    assert 'status=needs_clarification' in capsys.readouterr().out

@@ -138,12 +138,13 @@ def test_cancellation_before_dispatch_and_during_backoff_closes_client(monkeypat
     timer = threading.Timer(0.05, cancelled.set)
     timer.start()
     try:
-        with llm.cancellation_scope(cancelled), llm.client_session(Settings()), pytest.raises(llm.InvestigationCancelled):
+        with llm.cancellation_scope(cancelled), llm.client_session(Settings()), pytest.raises(llm.InvestigationCancelled) as caught:
             llm.call_model(Settings(), 'ticket', [])
     finally:
         timer.cancel()
         timer.join()
     assert client.responses.create.call_count == 1
+    assert any(e.get("action") == "api_retry" for e in caught.value.events)
     client.close.assert_called_once()
 
 

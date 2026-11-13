@@ -28,3 +28,9 @@ Thumbs.db
 
 # Evaluation OS lock files are local coordination state
 **/.evaluation.lock
+
+# Private API spending ledgers (normally outside the checkout)
+*.sqlite3
+*.sqlite3-journal
+*.sqlite3-wal
+*.sqlite3-shm
