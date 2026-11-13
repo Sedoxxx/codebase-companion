@@ -36,3 +36,6 @@ Hypotheses must be committed before paid evaluation. Fingerprints reject resumin
 Reports distinguish known settled cost, missing measurements and unresolved reservation snapshots across all attempts. `reserved_usd`/`uncertain_reservations` in evaluation/judge rows describe attempt-time diagnostics; use the shared ledger for current accounting, never sum report reservations into a current balance.
 
 Main also offers optional `agent_ranked` and `agent_contract` systems; neither is a preregistered M3 variant. CLI investigations use cancellable workers, with trace records sanitized and tagged by system. Match the M3 baseline and variants on the integrated source because privacy and cancellation changed since historical M2.
+Optional `companion.evals` uses metadata-only privacy by default; `ingest_trace`
+imports a single trace transactionally. Experiment-wide reconciliation, Parquet
+and latest-attempt views are not implemented yet (issue #27).

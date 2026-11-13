@@ -116,3 +116,15 @@ a temporary target and imported from outside the checkout: existing task/snapsho
 resources and evaluation schema/DuckDB bootstrap worked. `git diff --check` passed.
 No provider requests were made. This records local execution; remote CI is
 reported separately in the PR.
+
+## Native trace ingestion (in progress, #27)
+
+`companion.evals.ingest.ingest_trace(connection, path)` imports one native JSONL
+trace through the existing metadata-only adapter in one DuckDB transaction.
+Repeat imports count duplicates; differing sanitized records with the same event ID
+count as conflicts without overwriting. Rejected lines retain only adapter hashes and
+reasons. The return value gives inserted, duplicate, conflict and reject counts.
+
+This initial API does not yet ingest experiment configs, run rows, judgment rows,
+produce Parquet or latest-attempt views, or reconcile orphan/fingerprint errors;
+therefore it does not complete #27. Do not use it as evidence of live evaluation.
