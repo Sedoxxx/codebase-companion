@@ -275,6 +275,16 @@ def run_agent(
     if final is None:
         final = {"answer": "", "status": "partial", "reason": stop_reason}
 
+    if assessment_pending or clarification_pending:
+        final["status"] = "partial"
+        tracer.log("controller", step=step, action="clarification_incomplete",
+                   phase="assessment" if assessment_pending else "ask_user", why=stop_reason)
+    if review_requested:
+        if stop_reason == "finish" or (stop_reason or "").startswith("forced_finish:"):
+            tracer.log("controller", step=step, action="claim_review_completed")
+        else:
+            tracer.log("controller", step=step, action="claim_review_incomplete", why=stop_reason)
+
     if stop_reason == "no_finish_call":
         gate = check_answer(snapshot, final["answer"], evidence)
         final["answer"] = annotate_citations(final["answer"], gate)

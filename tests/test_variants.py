@@ -58,6 +58,7 @@ def test_verify_returns_draft_for_one_review(run):
     assert "Unsupported claim" in reviews[0]["draft"]
     assert result["answer"] == GOOD_ANSWER
     assert result["totals"]["model_calls"] == 3
+    assert any(e.get("action") == "claim_review_completed" for e in events)
 
 
 def test_verify_skipped_review_is_partial_at_hard_limit(run):
@@ -106,3 +107,27 @@ def test_baseline_schema_and_eval_defaults_stay_m2(monkeypatch):
     monkeypatch.setattr(cli, "cmd_eval", lambda args: seen.append(args.systems))
     cli.main(["eval"])
     assert seen[-1] == ["agent", "retrieval", "closed_book"]
+
+
+@pytest.mark.parametrize("script, limit, phase", [
+    ([reply(call("finish", answer="No evidence.", status="complete"))], 1, "assessment"),
+    ([reply(call("assess_ticket", decision="ask", question="Which timeout?")),
+      reply(call("finish", answer="No evidence.", status="complete"))], 2, "ask_user"),
+])
+def test_clarify_cannot_complete_with_required_decision_skipped(run, script, limit, phase):
+    result, events, _ = run(script, variant="clarify", settings=Settings(max_model_calls=limit))
+    assert result["status"] == "partial"
+    assert result["totals"]["model_calls"] == limit
+    assert any(e.get("action") == "clarification_incomplete" and e["phase"] == phase for e in events)
+
+
+def test_verify_plain_text_after_draft_is_incomplete(run):
+    result, events, _ = run([
+        reply(call("finish", answer="Draft.", status="complete")),
+        reply(text="This is my checked answer."),
+        reply(text="This is my checked answer."),
+    ], variant="verify")
+    assert result["status"] == "partial"
+    assert result["stop_reason"] == "no_finish_call"
+    assert any(e.get("action") == "claim_review_incomplete" for e in events)
+    assert not any(e.get("action") == "claim_review_completed" for e in events)
