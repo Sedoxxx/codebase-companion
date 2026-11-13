@@ -78,14 +78,14 @@ SHA-256 of canonical redacted `[attempt_id, seq]`. Duplicate IDs are deliberate
 identities, not proof of equal content: #27 must detect conflicting payloads.
 Parent model/tool links, TTFT and duration absent from native events remain unknown
 with reasons; the adapter does not guess them from adjacency or elapsed run time.
-Native usage values and unknown provider-field names are kept separately without
+Native usage values and hashed unknown provider-field names are kept separately without
 inventing normalized billable usage or recomputed cost.
 
 The adapter sanitizes through `companion.privacy.DEFAULT_POLICY` **before**
 validation/serialization. Its default output is metadata-only: tickets, source,
 answers, arguments, explanations, nested unknown values and evidence paths are
 not retained. Numeric range/truncation provenance and redacted path hashes remain.
-Unknown legacy field names remain visible; their values are absent by default.
+Unknown legacy field names are represented by unsalted hashes; their values are absent by default. Low-entropy names can still be guessed.
 Explicit trusted local `retain_text=True` preserves a redacted copy including
 unknown legacy values. This opt-in is not permission to publish private source.
 Typed record constructors validate structure; they are not themselves a privacy

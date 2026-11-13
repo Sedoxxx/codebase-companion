@@ -41,7 +41,7 @@ def test_native_tracer_adapter_metadata_and_explicit_redacted_opt_in(tmp_path):
     serialized = metadata.model_dump_json()
     assert CANARY not in serialized and 'private.py' not in serialized
     assert 'private explanation' not in serialized and metadata.redacted_payload is None
-    assert 'future_field' in metadata.legacy_fields
+    assert canonical_argument_hash('future_field') in metadata.legacy_fields
     explicit = adapt_native(event, retain_text=True)
     assert explicit.redacted_payload['future_field'] == {'password': '[REDACTED]'}
     assert explicit.redacted_payload['args']['path'] == 'private.py'
@@ -58,7 +58,7 @@ def test_unknown_legacy_identity_provenance_and_missing_observations():
     assert event.metadata['retry_of'] == 'attempt-1'
     assert event.metadata['fingerprint'] == 'sha'
     assert event.metadata['usage'] == {'input_tokens': None}
-    assert event.metadata['usage_unknown_fields'] == ['unrecognized_provider_field']
+    assert event.metadata['usage_unknown_fields'] == [canonical_argument_hash('unrecognized_provider_field')]
     assert adapt_native(raw, retain_text=True).redacted_payload['future_nested'] == {'data': 7}
     assert adapt_native(raw, attempt_id='filename-attempt').attempt_id == 'filename-attempt'
 
@@ -171,3 +171,29 @@ def test_retry_preserves_independent_repeat_identity():
             assert (attempt.task_id, attempt.experiment_id, attempt.repetition_id) == (
                 parent.task_id, parent.experiment_id, parent.repetition_id)
             assert attempt.attempt_number == parent.attempt_number + 1
+
+
+def test_native_trace_tuple_evidence_survives_without_paths():
+    from pathlib import Path
+
+    trace = Path(__file__).resolve().parent.parent / 'results/m2-eval/traces/agent/R01__r1.jsonl'
+    events = [json.loads(line) for line in trace.read_text().splitlines()]
+    raw = next(e for e in events if e['event'] == 'tool_result' and e.get('evidence'))
+    assert isinstance(raw['evidence'][0], list)
+    event = adapt_native(raw)
+    expected = [{'start': start, 'end': end} for path, start, end in raw['evidence']]
+    assert event.metadata['evidence'] == expected
+    assert event.metadata['evidence_path_hashes'] == [canonical_argument_hash(path)
+                                                     for path, _, _ in raw['evidence']]
+    assert all(path not in event.model_dump_json() for path, _, _ in raw['evidence'])
+
+
+def test_unknown_property_names_are_hashed_in_metadata():
+    from companion.evals.adapter import adapt_native
+
+    secret = 'Customer private source text in arbitrary key'
+    event = adapt_native({'event': 'model_call', 'seq': 1, 'run_id': 'a',
+                          secret: 1, 'usage': {secret: 9}})
+    assert secret not in event.model_dump_json()
+    assert canonical_argument_hash(secret) in event.legacy_fields
+    assert event.metadata['usage_unknown_fields'] == [canonical_argument_hash(secret)]
