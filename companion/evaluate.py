@@ -48,7 +48,7 @@ def _one_run(out: Path, settings: Settings, system: str, task: dict, k: int) -> 
         result, tracer = run_system(system, task["ticket"], task["repo"], settings, trace_path,
                                     ask_user=scripted_user(task), task_id=task["id"])
         metrics = compute_metrics(task, result, tracer.events, snapshot)
-        error = result['stop_reason'] if result['stop_reason'] in {'api_error', 'wall_time'} else None
+        error = result['stop_reason'] if result['stop_reason'] in {'api_error', 'wall_time', 'cancelled'} else None
         retryable = any(e.get('retryable') for e in tracer.events if e.get('action') == 'api_error_stop')
     except Exception as e:  # keep the evaluation going, record the crash
         result, metrics, error = {"answer": ""}, {}, f"{type(e).__name__}: {e}"

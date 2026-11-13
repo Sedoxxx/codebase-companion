@@ -66,6 +66,14 @@ def _check_cancelled():
         raise InvestigationCancelled("investigation cancelled", retryable=False)
 
 
+def stop_reason(error: LLMError) -> str:
+    if isinstance(error, InvestigationCancelled):
+        return "cancelled"
+    if isinstance(error, DeadlineExceeded):
+        return "wall_time"
+    return "api_error"
+
+
 class ToolArgumentsError(ValueError):
     pass
 
