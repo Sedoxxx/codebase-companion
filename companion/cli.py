@@ -139,7 +139,7 @@ def main(argv=None) -> None:
 
     e = sub.add_parser("eval", help="run the evaluation on the frozen task sample")
     e.add_argument("--out", default=str(RESULTS_DIR / "m2-eval"))
-    e.add_argument("--systems", nargs="+", default=list(SYSTEMS), choices=SYSTEMS)
+    e.add_argument("--systems", nargs="+", default=["agent", "retrieval", "closed_book"], choices=SYSTEMS)
     e.add_argument("--runs", type=int, default=1, help="repetitions per task and system")
     e.add_argument("--tasks", default="eval", choices=["eval", "dev"])
     e.add_argument("--only", help="comma separated task ids")
