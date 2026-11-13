@@ -20,10 +20,10 @@ def scripted_user(task: dict) -> Callable[[str], str]:
 
 
 def run_system(system: str, ticket: str, repo: str, settings: Settings, trace_path: Path | None,
-               ask_user: Callable[[str], str] | None = None, task_id: str | None = None, repo_path: Path | None = None) -> tuple[dict, Tracer]:
+               ask_user: Callable[[str], str] | None = None, task_id: str | None = None, repo_path: Path | None = None, *, _event_sink=None) -> tuple[dict, Tracer]:
     snapshot = Snapshot.from_path(repo_path, max_file_bytes=settings.max_file_bytes) if repo_path is not None else Snapshot.load(repo)
     snapshot.max_file_bytes = settings.max_file_bytes
-    tracer = Tracer(trace_path)
+    tracer = Tracer(trace_path, event_sink=_event_sink)
     with client_session(settings):
         if system == "agent":
             result = run_agent(ticket, snapshot, settings, tracer, ask_user=ask_user, task_id=task_id)

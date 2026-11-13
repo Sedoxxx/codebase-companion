@@ -19,12 +19,13 @@ dependencies = [
 
 [project.optional-dependencies]
 dev = ["pytest>=8"]
+evals = ["pydantic>=2,<3", "duckdb>=1.4,<2"]
 
 [project.scripts]
 companion = "companion.cli:main"
 
 [tool.setuptools]
-packages = ["companion", "companion_data"]
+packages = ["companion", "companion.evals", "companion_data"]
 package-dir = {companion_data = "data"}
 
 [tool.setuptools.package-data]

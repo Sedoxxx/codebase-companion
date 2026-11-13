@@ -1,0 +1,86 @@
+"""Pure native-event adapter, with privacy before validation and serialization."""
+import hashlib
+import json
+
+from pydantic import ValidationError
+
+from companion.privacy import DEFAULT_POLICY
+from .schema import IngestionReject, NativeEvent
+
+# No arbitrary nested native dictionaries reach default metadata storage.
+_SCALARS = {
+    'task_id': str, 'system': str, 'model': str, 'snapshot': str,
+    'attempt_id': str, 'retry_of': str, 'experiment_id': str,
+    'fingerprint': str, 'config_hash': str, 'source_hash': str,
+    'task_hash': str, 'prompt_hash': str, 'snapshot_hash': str,
+    'repetition_id': str, 'attempt_number': int,
+    'step': int, 'model_call': int, 'input_items': int, 'tool': str,
+    'ok': bool, 'chars': int, 'new_lines': int, 'new_evidence': bool,
+    'no_progress_streak': int, 'latency_s': (int, float),
+    'status': str, 'stop_reason': str, 'error_kind': str,
+    'parent_model_call_id': str, 'tool_call_id': str,
+}
+_USAGE = {'input_tokens', 'cached_tokens', 'output_tokens', 'reasoning_tokens', 'cache_write_tokens'}
+_RESERVED = {'seq', 'ts', 'event', 'run_id', 'schema_version', 'synthetic'}
+
+
+def canonical_argument_hash(args) -> str:
+    """SHA-256 over canonical JSON of redacted arguments, never original secrets."""
+    clean = DEFAULT_POLICY.sanitize_value(args)
+    return hashlib.sha256(json.dumps(clean, sort_keys=True, separators=(',', ':'),
+                                     ensure_ascii=False, allow_nan=False).encode()).hexdigest()
+
+
+def adapt_native(raw: dict, *, attempt_id: str | None = None, retain_text: bool = False) -> NativeEvent:
+    clean = DEFAULT_POLICY.sanitize_value(raw)
+    if not isinstance(clean, dict):
+        raise ValueError('native event must be an object')
+    if clean.get('schema_version', 1) != 1:
+        raise ValueError('unsupported native event version')
+    identity = attempt_id or clean.get('attempt_id') or clean.get('run_id')
+    if not isinstance(identity, str) or not identity:
+        raise ValueError('missing attempt identity')
+    identity = DEFAULT_POLICY.sanitize_text(identity)
+    metadata = {k: v for k, v in clean.items() if k in _SCALARS and type(v) in (
+        _SCALARS[k] if isinstance(_SCALARS[k], tuple) else (_SCALARS[k],))}
+    if isinstance(clean.get('usage'), dict):
+        metadata['usage'] = {k: v for k, v in clean['usage'].items()
+                             if k in _USAGE and (v is None or type(v) is int and v >= 0)}
+        metadata['usage_unknown_fields'] = sorted(set(clean['usage']) - _USAGE)
+    metadata['unknown_legacy'] = {k: 'not instrumented in native event' for k in
+        ('parent_model_call_id', 'duration_s', 'ttft_s') if k not in clean}
+    if clean.get('usage') is None:
+        metadata['usage_unknown_reason'] = 'native usage absent'
+    if 'args' in clean:
+        metadata['argument_hash'] = canonical_argument_hash(clean['args'])
+    # Preserve evidence provenance, omit source-bearing paths by default.
+    if isinstance(clean.get('evidence'), list):
+        metadata['evidence'] = [{k: e[k] for k in ('start', 'end', 'start_line', 'end_line',
+            'fully_observed', 'truncated') if k in e and (type(e[k]) in (int, bool) or e[k] is None)}
+            for e in clean['evidence'] if isinstance(e, dict)]
+        metadata['evidence_path_hashes'] = [canonical_argument_hash(e.get('path'))
+            for e in clean['evidence'] if isinstance(e, dict)]
+    seq = clean.get('seq')
+    return NativeEvent.model_validate({
+        'attempt_id': identity, 'event_id': canonical_argument_hash([identity, seq]),
+        'seq': seq, 'ts': clean.get('ts'), 'event': clean.get('event'),
+        'synthetic': clean.get('synthetic', False), 'metadata': metadata,
+        'legacy_fields': sorted(set(clean) - _RESERVED - set(_SCALARS)),
+        'redacted_payload': clean if retain_text else None,
+    })
+
+
+def adapt_line(line: str, *, line_number: int, attempt_id: str | None = None,
+               retain_text: bool = False) -> NativeEvent | IngestionReject:
+    """Never include input, exception messages or Pydantic errors in rejects."""
+    source_hash = hashlib.sha256(line.encode()).hexdigest()
+    try:
+        raw = json.loads(line, parse_constant=lambda _: (_ for _ in ()).throw(ValueError()))
+    except (ValueError, RecursionError):
+        return IngestionReject(source_hash=source_hash, line=line_number, reason='malformed_json')
+    if isinstance(raw, dict) and raw.get('schema_version', 1) != 1:
+        return IngestionReject(source_hash=source_hash, line=line_number, reason='unsupported_version')
+    try:
+        return adapt_native(raw, attempt_id=attempt_id, retain_text=retain_text)
+    except (ValueError, TypeError, ValidationError, RecursionError):
+        return IngestionReject(source_hash=source_hash, line=line_number, reason='invalid_event')
