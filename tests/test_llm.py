@@ -102,6 +102,9 @@ def test_bad_request_retains_sanitized_provider_message(monkeypatch):
     message = str(caught.value)
     assert 'BadRequestError (status 400): Unsupported parameter: temperature.' in message
     assert '[REDACTED]' in message
+    uncertain = next(e for e in caught.value.events if e['action'] == 'budget_uncertain')
+    assert uncertain['reserved_usd'] > 0
+    assert llm.budget_diagnostics(caught.value.events)['settled_cost_usd'] == 0
     for secret in ('private-api-credential', 'super-secret', 'unknown-bearer-token',
                    'sk-another-secret', 'private source'):
         assert secret not in message
@@ -120,3 +123,20 @@ def test_retry_logs_bounded_sanitized_message(monkeypatch):
     assert retry['error'].startswith('RateLimitError (status 429): Rate limit exceeded.')
     assert 'private token' not in retry['error']
     assert len(retry['error']) <= 550
+    diagnostics = llm.budget_diagnostics(result.events)
+    assert diagnostics['reserved_usd'] > 0
+    assert len(diagnostics['uncertain_reservations']) == 1
+    assert diagnostics['settled_cost_usd'] == result.cost_usd
+
+
+def test_usage_failure_keeps_finally_reservation_diagnostics(monkeypatch):
+    from test_budget import response as budget_response
+
+    response = budget_response()
+    response.usage = None
+    fake_client(monkeypatch, [response])
+    with pytest.raises(llm.LLMError, match='missing usage') as caught:
+        llm.call_model(Settings(), 't', [])
+    diagnostics = llm.budget_diagnostics(caught.value.events)
+    assert diagnostics['reserved_usd'] > 0
+    assert len(diagnostics['uncertain_reservations']) == 1

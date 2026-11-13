@@ -168,3 +168,71 @@ def test_m3_report_unjudged_runs_are_not_measured_failures(tmp_path):
     assert '| callers | 1 | 0% |' in quality
     assert '| clarify | 1 | 0 | – |' in text
     assert '(ungraded)' in text
+
+
+def test_accounting_preserves_unknown_costs_and_all_attempts(tmp_path):
+    import csv
+
+    write_rows(tmp_path / 'runs.jsonl', [row(error='api_error', cost_usd=.01, reserved_usd=.25),
+                                       row(cost_usd=.02, reserved_usd=0),
+                                       row(task_id='R02', error='crash')])
+    (tmp_path / 'config.json').write_text(json.dumps({'systems': ['agent'],
+        'task_ids': ['R01', 'R02', 'R03'], 'runs': 1}))
+    rows = merged_rows(tmp_path)
+    assert [r['cost_usd'] for r in rows] == [.02, None, None]
+    text = write_report(tmp_path)
+    assert '| agent runs | 3 | 0.030000 | 1 | 0.250000 | 1 |' in text
+    costs = text.split('## Cost per task')[1].split('## Recorded accounting')[0]
+    assert '| agent | – | – | – | – | – | – | – |' in costs
+    with (tmp_path / 'per_task.csv').open() as f:
+        rows = list(csv.DictReader(f))
+    assert rows[1]['agent_cost_usd'] == rows[2]['agent_cost_usd'] == ''
+
+
+def test_crashed_run_recovers_known_spend_and_reservations_from_trace(tmp_path, monkeypatch):
+    def crash(system, ticket, repo, settings, trace_path, **kwargs):
+        trace_path.parent.mkdir(parents=True)
+        write_rows(trace_path, [{'event': 'controller', 'action': 'budget_settled', 'cost_usd': .01},
+                               {'event': 'controller', 'action': 'budget_uncertain',
+                                'reservation_id': 'request-1', 'reserved_usd': .25}])
+        raise RuntimeError('after a paid request')
+
+    monkeypatch.setattr(evaluate, 'run_system', crash)
+    result = evaluate._one_run(tmp_path, Settings(), 'verify', load_tasks('dev')[0], 1)
+    assert result['variant'] == 'verify'
+    assert result['cost_usd'] == .01
+    assert result['reserved_usd'] == .25
+    assert result['uncertain_reservations'] == ['request-1']
+    assert result['error'].startswith('RuntimeError:')
+
+
+def test_reliability_excludes_partial_tasks_but_counts_failed_runs(tmp_path):
+    write_rows(tmp_path / 'runs.jsonl', [row(run=1, error='api_error'), row(run=2, error='api_error'),
+                                       row(task_id='R02', run=1), row(task_id='R02', run=2, error='crash')])
+    text = write_report(tmp_path)
+    reliability = text.split('## Repeated-run reliability')[1].split('## Paired comparison')[0]
+    assert '| agent | 1 | 1 | 0% |' in reliability
+    assert '| agent | 2 | 1 | 0% |' in reliability
+
+
+def test_judge_validation_failure_preserves_paid_response_accounting(monkeypatch):
+    events = [{'action': 'budget_settled', 'cost_usd': .02},
+              {'action': 'budget_uncertain', 'reservation_id': 'judge-1', 'reserved_usd': .3}]
+    monkeypatch.setattr(judge, 'call_model', lambda *a, **k: Mock(text='invalid json', events=events))
+    with pytest.raises(ValueError) as caught:
+        judge.judge_answer({'ticket': 't', 'checklist': [{'id': 'a', 'fact': 'a'}]}, '',
+                           Snapshot.load('requests'), Settings())
+    assert caught.value.events == events
+
+
+def test_successful_judge_keeps_retry_reservation_metadata(monkeypatch):
+    events = [{'action': 'budget_settled', 'cost_usd': .02},
+              {'action': 'budget_uncertain', 'reservation_id': 'judge-1', 'reserved_usd': .3}]
+    payload = {'items': [{'id': 'a', 'covered': True}], 'claims_total': 1, 'claims_unsupported': 0}
+    monkeypatch.setattr(judge, 'call_model', lambda *a, **k: Mock(
+        text=json.dumps(payload), events=events, cost_usd=.02))
+    result = judge.judge_answer({'ticket': 't', 'checklist': [{'id': 'a', 'fact': 'a'}]}, '',
+                               Snapshot.load('requests'), Settings())
+    assert result['judge_cost_usd'] == .02
+    assert result['reserved_usd'] == .3
+    assert result['uncertain_reservations'] == ['judge-1']

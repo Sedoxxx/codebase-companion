@@ -10,7 +10,7 @@ import time
 
 from .citations import parse_citations
 from .config import Settings
-from .llm import call_model
+from .llm import budget_diagnostics, call_model
 
 MAX_CITED = 12
 MAX_LINES_PER_CITE = 40
@@ -96,18 +96,26 @@ def judge_answer(task: dict, answer: str, snapshot, settings: Settings) -> dict:
     resp = call_model(settings, JUDGE_SYSTEM, [{"role": "user", "content": prompt}],
                       model=settings.judge_model, text_format=JUDGE_FORMAT,
                       deadline=time.perf_counter() + settings.max_wall_seconds)
-    data = json.loads(resp.text)
-    ids = {i["id"] for i in task["checklist"]}
-    supplied = [x["id"] for x in data["items"]]
-    if not ids or len(supplied) != len(ids) or set(supplied) != ids:
-        raise ValueError("judge must return each checklist ID exactly once")
-    if any(type(x['covered']) is not bool for x in data['items']):
-        raise ValueError("judge covered values must be booleans")
-    total, unsupported = data['claims_total'], data['claims_unsupported']
-    if type(total) is not int or type(unsupported) is not int or not 0 <= unsupported <= total:
-        raise ValueError("judge claim counts must satisfy 0 <= unsupported <= total")
-    data["coverage"] = sum(x["covered"] for x in data["items"]) / len(ids)
-    data["grounded_claim_precision"] = (total - unsupported) / total if total else 0.0
+    try:
+        data = json.loads(resp.text)
+        ids = {i["id"] for i in task["checklist"]}
+        supplied = [x["id"] for x in data["items"]]
+        if not ids or len(supplied) != len(ids) or set(supplied) != ids:
+            raise ValueError("judge must return each checklist ID exactly once")
+        if any(type(x['covered']) is not bool for x in data['items']):
+            raise ValueError("judge covered values must be booleans")
+        total, unsupported = data['claims_total'], data['claims_unsupported']
+        if type(total) is not int or type(unsupported) is not int or not 0 <= unsupported <= total:
+            raise ValueError("judge claim counts must satisfy 0 <= unsupported <= total")
+        data["coverage"] = sum(x["covered"] for x in data["items"]) / len(ids)
+        data["grounded_claim_precision"] = (total - unsupported) / total if total else 0.0
+    except (ValueError, KeyError, TypeError) as e:
+        # An ungradable response can still have settled charges and failed retries.
+        e.events = resp.events
+        raise
     data["judge_cost_usd"] = round(resp.cost_usd, 6)
     data["judge_model"] = settings.judge_model
+    diagnostics = budget_diagnostics(resp.events)
+    data['reserved_usd'] = diagnostics['reserved_usd']
+    data['uncertain_reservations'] = diagnostics['uncertain_reservations']
     return data

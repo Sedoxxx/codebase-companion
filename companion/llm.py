@@ -25,7 +25,7 @@ from openai import (
 )
 
 from .config import Settings
-from .budget import BudgetError, Ledger, report
+from .budget import BudgetError, Ledger, SCALE, report
 
 RETRYABLE = (RateLimitError, APITimeoutError, APIConnectionError, InternalServerError)
 
@@ -36,7 +36,7 @@ class LLMError(RuntimeError):
     def __init__(self, message: str, *, retryable: bool = True, events: list | None = None):
         super().__init__(message)
         self.retryable = retryable
-        self.events = events or []
+        self.events = events if events is not None else []
 
 
 class DeadlineExceeded(LLMError):
@@ -178,6 +178,25 @@ def _api_error_message(error: OpenAIError) -> str:
     return f"{summary}: {' '.join(message.split())[:500]}"
 
 
+def _record_uncertain(ledger: Ledger, reservation: str, events: list) -> None:
+    ledger.uncertain(reservation)
+    row = next((r for r in ledger.status()['unsettled'] if r['id'] == reservation), None)
+    events.append({'action': 'budget_uncertain', 'reservation_id': reservation,
+                   'reserved_usd': row['reserved_n'] / SCALE if row else None})
+
+
+def budget_diagnostics(events: list[dict]) -> dict:
+    settled = [e for e in events if e.get('action') == 'budget_settled']
+    uncertain = {e['reservation_id']: e.get('reserved_usd') for e in events
+                 if e.get('action') == 'budget_uncertain'}
+    reserved = None
+    if (settled or uncertain) and all(v is not None for v in uncertain.values()):
+        reserved = sum(uncertain.values())
+    return {'settled_cost_usd': sum(e['cost_usd'] for e in settled) if settled or uncertain else None,
+            'reserved_usd': reserved,
+            'uncertain_reservations': list(uncertain)}
+
+
 def call_model(
     settings: Settings,
     instructions: str,
@@ -246,7 +265,7 @@ def call_model(
                 break
             except APIError as e:
                 # Timeouts/failed requests may have been billed. Never silently refund.
-                ledger.uncertain(reservation)
+                _record_uncertain(ledger, reservation, events)
                 report(ledger)
                 reservation = None
                 status = getattr(e, 'status_code', 0) or 0
@@ -271,8 +290,7 @@ def call_model(
     finally:
         try:
             if reservation is not None and ledger is not None:
-                # A process crash leaves pending, which consumes the same reservation.
-                ledger.uncertain(reservation)
+                _record_uncertain(ledger, reservation, events)
                 report(ledger)
         finally:
             if owned and client is not None:
