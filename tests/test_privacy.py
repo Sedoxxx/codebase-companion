@@ -101,7 +101,8 @@ def test_hosted_boundary_redacts_before_sdk_submission(monkeypatch):
     from unittest.mock import Mock
     from companion import llm
     client = Mock()
-    client.responses.create.return_value = Mock(output=[], usage=None)
+    from test_budget import response
+    client.responses.create.return_value = response()
     monkeypatch.setattr(llm, 'get_client', lambda settings: client)
     llm.call_model(Settings(), f'password={TOKEN}', [{'role': 'user', 'content': TOKEN}])
     payload = client.responses.create.call_args.kwargs
@@ -124,7 +125,8 @@ def test_multiword_credentials_redacted_in_source_sdk_and_trace(tmp_path, monkey
     source = Snapshot('t', tmp_path, 'hash', 'test').lines('app.json')
     assert source == ['{"password": "[REDACTED]"}', 'END']
     client = Mock()
-    client.responses.create.return_value = Mock(output=[], usage=None)
+    from test_budget import response
+    client.responses.create.return_value = response()
     monkeypatch.setattr(llm, 'get_client', lambda settings: client)
     llm.call_model(Settings(), 'instructions', [{'role': 'user', 'content': body}])
     assert client.responses.create.call_args.kwargs['input'][0]['content'] == '{"password": "[REDACTED]"}'
