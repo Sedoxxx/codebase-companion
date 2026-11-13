@@ -37,5 +37,5 @@ Reports distinguish known settled cost, missing measurements and unresolved rese
 
 Main also offers optional `agent_ranked` and `agent_contract` systems; neither is a preregistered M3 variant. CLI investigations use cancellable workers, with trace records sanitized and tagged by system. Match the M3 baseline and variants on the integrated source because privacy and cancellation changed since historical M2.
 Optional `companion.evals` uses metadata-only privacy by default; `ingest_trace`
-imports a single trace transactionally. Experiment-wide reconciliation, Parquet
-and latest-attempt views are not implemented yet (issue #27).
+and `ingest_experiment` import native artifacts in resumable transactions. Some
+normalization and consistency checks remain unimplemented (issue #27).

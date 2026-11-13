@@ -117,14 +117,19 @@ resources and evaluation schema/DuckDB bootstrap worked. `git diff --check` pass
 No provider requests were made. This records local execution; remote CI is
 reported separately in the PR.
 
-## Native trace ingestion (in progress, #27)
+## Native artifact ingestion (in progress, #27)
 
-`companion.evals.ingest.ingest_trace(connection, path)` imports one native JSONL
-trace through the existing metadata-only adapter in one DuckDB transaction.
-Repeat imports count duplicates; differing sanitized records with the same event ID
-count as conflicts without overwriting. Rejected lines retain only adapter hashes and
-reasons. The return value gives inserted, duplicate, conflict and reject counts.
+`companion.evals.ingest.ingest_trace(connection, path)` imports a trace through the
+existing metadata-only adapter in a DuckDB transaction. `ingest_experiment` in
+`companion.evals.import_experiment` imports config, runs and judgment coverage,
+preserves retries and exposes `latest_attempt`; trace batches commit separately so
+interrupted imports can be resumed. Calls return counts for duplicates, conflicts,
+invalid rows, missing traces, orphan tool results and missing finals. File paths
+outside the experiment are refused. `export_events_parquet(connection, path)` exports
+the metadata-only event table and refuses to overwrite an existing destination.
 
-This initial API does not yet ingest experiment configs, run rows, judgment rows,
-produce Parquet or latest-attempt views, or reconcile orphan/fingerprint errors;
-therefore it does not complete #27. Do not use it as evidence of live evaluation.
+Missing event fields remain unknown. Reject counts for invalid manifest rows and
+orphan events are returned, not currently persisted as reject records. Native events
+are retained in the warehouse; normalizing them into model-call/tool/evidence tables,
+complete judgment payloads, and stronger cross-artifact consistency checks remain to
+be done. #27 is not complete; do not use this importer as live evaluation evidence.

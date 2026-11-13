@@ -10,7 +10,10 @@ from .schema import IngestionReject
 def ingest_trace(connection, path: Path, *, attempt_id: str | None = None) -> dict:
     """Import one complete trace atomically; repeat imports are idempotent."""
     migrate(connection)
-    counts = {'inserted': 0, 'duplicates': 0, 'conflicts': 0, 'rejected': 0}
+    counts = {'inserted': 0, 'duplicates': 0, 'conflicts': 0, 'rejected': 0,
+              'orphan_results': 0, 'missing_final': 0}
+    pending_tools = []
+    saw_final = False
     connection.execute('BEGIN TRANSACTION')
     try:
         for number, line in enumerate(path.read_text(encoding='utf-8').splitlines(), 1):
@@ -24,6 +27,16 @@ def ingest_trace(connection, path: Path, *, attempt_id: str | None = None) -> di
                                        [event.schema_version, event.synthetic, event.source_hash, event.line, event.reason])
                 counts['rejected'] += 1
                 continue
+            if event.event == 'tool_call':
+                pending_tools.append(event.metadata.get('tool'))
+            elif event.event == 'tool_result':
+                tool = event.metadata.get('tool')
+                if tool not in pending_tools:
+                    counts['orphan_results'] += 1
+                    continue
+                pending_tools.remove(tool)
+            elif event.event == 'final':
+                saw_final = True
             data = event.model_dump(mode='json')
             old = connection.execute('SELECT to_json(native_event) FROM native_event WHERE event_id = ?',
                                      [event.event_id]).fetchone()
@@ -38,6 +51,7 @@ def ingest_trace(connection, path: Path, *, attempt_id: str | None = None) -> di
                  event.ts, event.event, json.dumps(event.metadata), json.dumps(event.legacy_fields),
                  json.dumps(event.redacted_payload) if event.redacted_payload is not None else None])
             counts['inserted'] += 1
+        counts['missing_final'] = int(not saw_final)
         connection.execute('COMMIT')
     except BaseException:
         connection.execute('ROLLBACK')
