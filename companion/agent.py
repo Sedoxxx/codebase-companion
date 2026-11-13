@@ -8,8 +8,8 @@ from typing import Callable
 from .citations import annotate_citations, check_answer
 from .config import Settings
 from .llm import LLMError, ToolArgumentsError, call_model, stop_reason as llm_stop_reason
-from .prompts import AGENT_SYSTEM, PROMPT_VERSION, task_prompt
-from .tools import BASE_TOOL_SCHEMAS, REPO_TOOLS, TOOL_SCHEMAS, Snapshot, ToolError
+from .prompts import AGENT_SYSTEM, CONTRACT_AGENT_SYSTEM, CONTRACT_PROMPT_VERSION, PROMPT_VERSION, task_prompt
+from .tools import BASE_TOOL_SCHEMAS, CONTRACT_TOOL_SCHEMAS, REPO_TOOLS, TOOL_SCHEMAS, Snapshot, ToolError
 from .trace import Tracer
 
 DEFAULT_USER_REPLY = ("No further information is available. Proceed with your best interpretation "
@@ -64,14 +64,17 @@ def run_agent(
     ask_user: Callable[[str], str] | None = None,
     task_id: str | None = None,
     ranked_tools: bool = False,
+    answer_contract: bool = False,
 ) -> dict:
+    system_prompt = CONTRACT_AGENT_SYSTEM if answer_contract else AGENT_SYSTEM
+    schemas = CONTRACT_TOOL_SCHEMAS if answer_contract else TOOL_SCHEMAS if ranked_tools else BASE_TOOL_SCHEMAS
     ask_user = ask_user or (lambda q: DEFAULT_USER_REPLY)
     budget = Budget(settings)
     totals = {"input_tokens": 0, "cached_tokens": 0, "output_tokens": 0, "reasoning_tokens": 0, "cost_usd": 0.0}
 
-    tracer.log("run_start", system="agent_ranked" if ranked_tools else "agent", task_id=task_id, snapshot=snapshot.label, model=settings.model,
-               reasoning_effort=settings.reasoning_effort, prompt_version=PROMPT_VERSION,
-               settings=settings.to_dict(), ticket=ticket, system_prompt=AGENT_SYSTEM)
+    tracer.log("run_start", system="agent_contract" if answer_contract else "agent_ranked" if ranked_tools else "agent", task_id=task_id, snapshot=snapshot.label, model=settings.model,
+               reasoning_effort=settings.reasoning_effort, prompt_version=CONTRACT_PROMPT_VERSION if answer_contract else PROMPT_VERSION,
+               settings=settings.to_dict(), ticket=ticket, system_prompt=system_prompt)
 
     items: list[dict] = [{"role": "user", "content": task_prompt(snapshot, ticket)}]
     evidence: list[tuple[str, int, int]] = []
@@ -83,6 +86,8 @@ def run_agent(
     tool_choice: str | dict = "auto"
     forced_why = None
     final = None
+    clarification_asked = False
+    clarification_unresolved = False
     stop_reason = None
     step = 0
 
@@ -104,7 +109,7 @@ def run_agent(
             break
 
         try:
-            resp = call_model(settings, AGENT_SYSTEM, items, tools=TOOL_SCHEMAS if ranked_tools else BASE_TOOL_SCHEMAS, tool_choice=tool_choice,
+            resp = call_model(settings, system_prompt, items, tools=schemas, tool_choice=tool_choice,
                               deadline=budget.start + settings.max_wall_seconds)
         except LLMError as e:
             for ev in e.events:
@@ -173,7 +178,12 @@ def run_agent(
                     answer = annotate_citations(answer, gate)
                     action = "annotated"
                 tracer.log("gate", step=step, action=action, **gate)
-                final = {"answer": answer, "status": "partial" if problems else args["status"], "reason": args.get("reason")}
+                status = "partial" if problems else args["status"]
+                if answer_contract and clarification_unresolved and status == "complete":
+                    status = "needs_clarification"
+                    answer += ("\n\nClarification remains unresolved: no usable developer reply was available. "
+                               "Treat any proposed steps as conditional on the missing requirement.")
+                final = {"answer": answer, "status": status, "reason": args.get("reason")}
                 stop_reason = "finish" if forced_why is None else f"forced_finish:{forced_why}"
                 break
 
@@ -186,9 +196,22 @@ def run_agent(
 
             ok, kind, new, ev = True, None, 0, []
             if call.name == "ask_user":
-                reply = ask_user(args.get("question", ""))
-                obs = f"Developer reply: {reply}"
-                new = 1  # a clarification counts as progress
+                if not answer_contract:
+                    reply = ask_user(args.get("question", ""))
+                    obs = f"Developer reply: {reply}"
+                    new = 1
+                elif clarification_asked:
+                    obs = ("Clarification already requested. Do not ask again; finish with the available "
+                           "evidence and state any unresolved requirement.")
+                    ok, kind = False, "clarification_limit"
+                else:
+                    clarification_asked = True
+                    reply = ask_user(args.get("question", ""))
+                    clarification_unresolved = not reply or not reply.strip() or reply == DEFAULT_USER_REPLY
+                    obs = ("No usable developer reply is available. Retain the missing requirement and "
+                           "finish with needs_clarification or partial; do not assume it is resolved."
+                           if clarification_unresolved else f"Developer reply: {reply}")
+                    new = 0 if clarification_unresolved else 1
             elif call.name in REPO_TOOLS and (ranked_tools or call.name not in {"ranked_search", "lookup_symbol"}):
                 if budget.repo_chars >= settings.max_repo_chars:
                     break
@@ -233,11 +256,16 @@ def run_agent(
         gate = check_answer(snapshot, final["answer"], evidence)
         final["answer"] = annotate_citations(final["answer"], gate)
         tracer.log("gate", step=step, action="annotated", **gate)
+    extra = {}
+    if answer_contract:
+        answerability = {"complete": "answerable", "needs_clarification": "needs_clarification",
+                         "partial": "insufficient_evidence"}[final["status"]]
+        extra["answerability"] = "needs_clarification" if clarification_unresolved else answerability
     tracer.log("final", answer=final["answer"], status=final["status"], stop_reason=stop_reason,
-               model_reason=final.get("reason"))
+               model_reason=final.get("reason"), **extra)
     result_totals = {**totals, "cost_usd": round(totals["cost_usd"], 6), "model_calls": budget.model_calls,
                      "tool_calls": budget.tool_calls, "steps": step, "repo_tokens": budget.repo_chars // 4,
                      "latency_s": round(budget.elapsed(), 2)}
     tracer.log("run_end", stop_reason=stop_reason, totals=result_totals)
-    return {"answer": final["answer"], "status": final["status"], "stop_reason": stop_reason,
+    return {"answer": final["answer"], "status": final["status"], "stop_reason": stop_reason, **extra,
             "evidence": evidence, "totals": result_totals}

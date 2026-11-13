@@ -8,7 +8,7 @@ from contextlib import contextmanager
 from pathlib import Path
 
 from .config import DATA_DIR, ROOT, TASK_DIR, Settings
-from .prompts import PROMPT_VERSION
+from .prompts import CONTRACT_PROMPT_VERSION, PROMPT_VERSION
 
 
 def canonical_hash(value) -> str:
@@ -45,6 +45,8 @@ def experiment_config(settings: Settings, systems: list[str], runs: int, task_se
                     (TASK_DIR / f'{task_set}_tasks.json').read_text(encoding='utf-8'))),
                 'prompt_version': PROMPT_VERSION,
                 'source_sha256': source['source_sha256'], 'data_sha256': source['data_sha256']}
+    if 'agent_contract' in systems:
+        identity['system_prompt_versions'] = {'agent_contract': CONTRACT_PROMPT_VERSION}
     return {**identity, 'schema_version': 2, 'fingerprint': canonical_hash(identity),
             'n_tasks': len(tasks), 'task_categories': {t['id']: t['category'] for t in tasks},
             'git_commit': source['git_commit']}

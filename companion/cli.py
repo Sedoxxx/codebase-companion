@@ -8,6 +8,7 @@ from pathlib import Path
 
 from .config import RESULTS_DIR, Settings
 from .runner import SYSTEMS
+from .agent import DEFAULT_USER_REPLY
 from .worker import run_cancellable
 from .trace import format_trace, load_trace
 
@@ -58,7 +59,7 @@ def cmd_ask(args) -> None:
                     print()
                     reply = ''.join(pending)
                     pending.clear()
-                    return reply or 'No preference, use your best judgement.'
+                    return reply.strip() if args.system == "agent_contract" else reply or "No preference, use your best judgement."
                 if char == '\b':
                     if pending:
                         pending.pop()
@@ -67,7 +68,7 @@ def cmd_ask(args) -> None:
             return None
         import select
         if select.select([sys.stdin], [], [], 0)[0]:
-            return sys.stdin.readline().strip() or 'No preference, use your best judgement.'
+            return sys.stdin.readline().strip() or ("" if args.system == "agent_contract" else "No preference, use your best judgement.")
         return None
 
     trace = Path(args.trace) if args.trace else _default_trace(f"ask_{args.repo}")
@@ -84,7 +85,7 @@ def cmd_run(args) -> None:
     task = get_task(args.task_id)
     trace = Path(args.trace) if args.trace else _default_trace(f"{args.system}_{task['id']}")
     result, _ = run_cancellable(args.system, task["ticket"], task["repo"], _settings(args), trace,
-                           user_reply=task.get("clarification") or "No preference, use your best judgement.", task_id=task["id"])
+                           user_reply=task.get("clarification") or (DEFAULT_USER_REPLY if args.system == "agent_contract" else "No preference, use your best judgement."), task_id=task["id"])
     _print_result(result, trace)
 
 
