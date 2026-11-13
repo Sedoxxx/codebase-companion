@@ -90,7 +90,7 @@ def _write_report(out: Path) -> str:
     if not rows:
         return "no runs yet"
     config = json.loads((out / "config.json").read_text(encoding="utf-8")) if (out / "config.json").exists() else {}
-    systems = [s for s in ("agent", "retrieval", "closed_book") if any(r["system"] == s for r in rows)]
+    systems = list(dict.fromkeys(config.get("systems", []) + [r["system"] for r in rows]))
     by_sys = {s: [r for r in rows if r["system"] == s] for s in systems}
     L = []
     s = config.get("settings", {})

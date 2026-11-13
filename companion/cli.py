@@ -59,7 +59,7 @@ def cmd_ask(args) -> None:
                     print()
                     reply = ''.join(pending)
                     pending.clear()
-                    return reply.strip()
+                    return reply.strip() if args.system == "agent_contract" else reply or "No preference, use your best judgement."
                 if char == '\b':
                     if pending:
                         pending.pop()
@@ -68,7 +68,7 @@ def cmd_ask(args) -> None:
             return None
         import select
         if select.select([sys.stdin], [], [], 0)[0]:
-            return sys.stdin.readline().strip()
+            return sys.stdin.readline().strip() or ("" if args.system == "agent_contract" else "No preference, use your best judgement.")
         return None
 
     trace = Path(args.trace) if args.trace else _default_trace(f"ask_{args.repo}")
@@ -85,7 +85,7 @@ def cmd_run(args) -> None:
     task = get_task(args.task_id)
     trace = Path(args.trace) if args.trace else _default_trace(f"{args.system}_{task['id']}")
     result, _ = run_cancellable(args.system, task["ticket"], task["repo"], _settings(args), trace,
-                           user_reply=task.get("clarification") or DEFAULT_USER_REPLY, task_id=task["id"])
+                           user_reply=task.get("clarification") or (DEFAULT_USER_REPLY if args.system == "agent_contract" else "No preference, use your best judgement."), task_id=task["id"])
     _print_result(result, trace)
 
 
@@ -140,7 +140,7 @@ def main(argv=None) -> None:
 
     e = sub.add_parser("eval", help="run the evaluation on the frozen task sample")
     e.add_argument("--out", default=str(RESULTS_DIR / "m2-eval"))
-    e.add_argument("--systems", nargs="+", default=list(SYSTEMS), choices=SYSTEMS)
+    e.add_argument("--systems", nargs="+", default=["agent", "retrieval", "closed_book"], choices=SYSTEMS)
     e.add_argument("--runs", type=int, default=1, help="repetitions per task and system")
     e.add_argument("--tasks", default="eval", choices=["eval", "dev"])
     e.add_argument("--only", help="comma separated task ids")

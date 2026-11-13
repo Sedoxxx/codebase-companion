@@ -206,6 +206,53 @@ def search(snap: Snapshot, settings: Settings, query: str, path_filter: str | No
     return (result + more)[:settings.max_observation_chars], evidence
 
 
+def _retrieval_tool(snap: Snapshot, settings: Settings, query: str, path_filter: str | None,
+                    *, exact: bool = False) -> tuple[str, list]:
+    from .retrieval import ranked_hits, symbol_hits
+
+    query = (query or "").strip()
+    if not query:
+        raise ToolError("query must not be empty", "bad_args")
+    if exact and any(not part.isidentifier() for part in query.split('.')):
+        raise ToolError("symbol must be an identifier or qualified Python name", "bad_args")
+    deadline = time.perf_counter() + settings.search_timeout_s
+    try:
+        hits = (symbol_hits if exact else ranked_hits)(
+            snap, query, path_filter=path_filter,
+            limit=min(20, settings.max_search_hits), deadline=deadline)
+    except TimeoutError as e:
+        raise ToolError("retrieval timed out; use a narrower path_filter", "timeout") from e
+    header = f"{'Exact-symbol' if exact else 'Ranked lexical'} results for {query!r} (snapshot {snap.commit}):\n"
+    if len(header) > settings.max_observation_chars:
+        return "Query too long for observation budget."[:settings.max_observation_chars], []
+    if not hits:
+        return (header + "No matches. Try a different identifier or literal search.")[:settings.max_observation_chars], []
+    rows, evidence = [], []
+    used = len(header)
+    for hit in hits:
+        # Whole source lines only: a clipped prefix must never become evidence.
+        text = snap.lines(hit.path)[hit.start - 1]
+        row = f"{hit.path}:{hit.start}: [{hit.kind}; {hit.score:.6f}] {text}"
+        if used + len(row) + 1 > settings.max_observation_chars:
+            continue
+        rows.append(row)
+        evidence.append((hit.path, hit.start, hit.end))
+        used += len(row) + 1
+    if not rows:
+        return (header + "Matching source lines exceed observation budget; use read_lines with a larger budget.")[:settings.max_observation_chars], []
+    return header + "\n".join(rows), evidence
+
+
+def ranked_search(snap: Snapshot, settings: Settings, query: str, path_filter: str | None = None) -> tuple[str, list]:
+    """Rank source lines by identifier-aware BM25; preserve literal search separately."""
+    return _retrieval_tool(snap, settings, query, path_filter)
+
+
+def lookup_symbol(snap: Snapshot, settings: Settings, symbol: str, path_filter: str | None = None) -> tuple[str, list]:
+    """Find exact definitions then bounded textual references without executing code."""
+    return _retrieval_tool(snap, settings, symbol, path_filter, exact=True)
+
+
 def read_lines(snap: Snapshot, settings: Settings, path: str, start: int, end: int) -> tuple[str, list]:
     lines = snap.lines(path)
     n = len(lines)
@@ -285,13 +332,31 @@ TOOL_SCHEMAS = [
         {"path": {"type": "string"}, "start": {"type": "integer"}, "end": {"type": "integer"}, "reason": REASON}),
     _fn("check_citations", "Check that citations like 'src/x.py:10-20' point to existing files and line ranges.",
         {"references": {"type": "array", "items": {"type": "string"}}, "reason": REASON}),
+    _fn("ask_user", "Ask the developer one question when a missing requirement would change the recommendation.",
+        {"question": {"type": "string"}, "reason": REASON}),
+    _fn("finish", "Deliver the final answer and stop the investigation.",
+        {"answer": {"type": "string", "description": "Final answer in the required markdown format with citations."},
+         "status": {"type": "string", "enum": ["complete", "partial", "needs_clarification"]},
+         "reason": {"type": "string", "description": "Why you are stopping now."}}),
+]
+
+BASE_TOOL_SCHEMAS = TOOL_SCHEMAS.copy()
+CONTRACT_TOOL_SCHEMAS = BASE_TOOL_SCHEMAS[:-2] + [
     _fn("ask_user", "Ask at most one targeted question per investigation, only when its reply changes the recommendation.",
         {"question": {"type": "string"}, "reason": REASON}),
     _fn("finish", "Deliver the final answer and stop the investigation.",
         {"answer": {"type": "string", "description": "Final answer in the required markdown format with citations."},
          "status": {"type": "string", "enum": ["complete", "partial", "needs_clarification"],
                     "description": "complete: answerable; partial: insufficient evidence; needs_clarification: an unresolved requirement changes the recommendation."},
-         "reason": {"type": "string", "description": "Why you are stopping now."}}),
+         "reason": REASON}),
 ]
 
-REPO_TOOLS = {"list_files": list_files, "search": search, "read_lines": read_lines, "check_citations": check_citations}
+TOOL_SCHEMAS += [
+    _fn("ranked_search", "Rank source lines with identifier-aware BM25 and bounded path boosts (max 20). Literal search remains available.",
+        {"query": {"type": "string"}, "path_filter": {"type": ["string", "null"]}, "reason": REASON}),
+    _fn("lookup_symbol", "Find case-sensitive Python definitions and textual references for an exact identifier or qualified name (max 20). References are not resolved call edges.",
+        {"symbol": {"type": "string"}, "path_filter": {"type": ["string", "null"]}, "reason": REASON}),
+]
+
+REPO_TOOLS = {"list_files": list_files, "search": search, "read_lines": read_lines, "check_citations": check_citations,
+              "ranked_search": ranked_search, "lookup_symbol": lookup_symbol}

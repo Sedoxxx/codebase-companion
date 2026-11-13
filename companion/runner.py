@@ -10,7 +10,7 @@ from .llm import client_session
 from .tools import Snapshot
 from .trace import Tracer
 
-SYSTEMS = ("agent", "retrieval", "closed_book")
+SYSTEMS = ("agent", "retrieval", "closed_book", "agent_ranked", "agent_contract")
 
 
 def scripted_user(task: dict) -> Callable[[str], str]:
@@ -25,8 +25,9 @@ def run_system(system: str, ticket: str, repo: str, settings: Settings, trace_pa
     snapshot.max_file_bytes = settings.max_file_bytes
     tracer = Tracer(trace_path, event_sink=_event_sink)
     with client_session(settings):
-        if system == "agent":
-            result = run_agent(ticket, snapshot, settings, tracer, ask_user=ask_user, task_id=task_id)
+        if system in {"agent", "agent_ranked", "agent_contract"}:
+            result = run_agent(ticket, snapshot, settings, tracer, ask_user=ask_user, task_id=task_id,
+                               ranked_tools=system == "agent_ranked", answer_contract=system == "agent_contract")
         elif system == "retrieval":
             result = run_retrieval_baseline(ticket, snapshot, settings, tracer, task_id=task_id)
         elif system == "closed_book":

@@ -1,6 +1,6 @@
 # Answer contract v1 (issue #5)
 
-The agent now states one of three answerability decisions in the answer and maps
+The opt-in `agent_contract` mode requests one of three answerability decisions in the answer and maps
 its existing finish status to an additive result and final-trace field:
 
 | finish.status | result.answerability |
@@ -43,3 +43,7 @@ verify that all prose sections are complete. A hosted development evaluation and
 manual semantic review remain necessary for those acceptance criteria. Baseline
 protocol/versioning and metric changes belong to issue #4; historical artifacts are
 unchanged. No new held-out scores or claims of quality improvement are made.
+
+## Usage
+
+Use `--system agent_contract` with `run`, `ask`, or explicitly in `eval` to enable this answer contract. The default `agent`, ranked mode, M2 baselines and default evaluation retain their original prompts, schemas and clarification behavior. This optional mode is distinct from the preregistered M3 variants. The trace records the selected system and its prompt version.
