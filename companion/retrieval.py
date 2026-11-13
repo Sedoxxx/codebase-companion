@@ -132,13 +132,15 @@ def symbol_hits(snapshot, symbol: str, *, path_filter: str | None = None,
                             qualified = prefix + child.name
                             if symbol == qualified or ('.' not in symbol and symbol == child.name):
                                 definitions.append(Hit(snapshot.commit, path, child.lineno, child.lineno, 1.0, 'definition'))
+                                definitions.sort(key=lambda h: (h.path, h.start, h.end))
+                                del definitions[limit:]
                                 declared.add(child.lineno)
                             pending.append((child, qualified + '.'))
                         else:
                             pending.append((child, prefix))
         for line, text in enumerate(lines, 1):
             _check(deadline)
-            if line not in declared and leaf in _WORD.findall(text):
+            if len(references) < limit and line not in declared and leaf in _WORD.findall(text):
                 references.append(Hit(snapshot.commit, path, line, line, 0.0, 'reference'))
     _check(deadline)
     return sorted(definitions + references, key=lambda h: (-h.score, h.path, h.start, h.end))[:limit]

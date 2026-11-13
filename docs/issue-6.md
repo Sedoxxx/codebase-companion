@@ -55,3 +55,5 @@ measurement, hosted model experiment, or issue closure is claimed here.
 Ranked search uses two passes over the frozen snapshot to keep query-ranking memory bounded by the result limit; source lines remain cached by Snapshot. The extra pass trades time for lower peak memory.
 
 The default `agent` and evaluation systems retain their original six tool schemas. Use `--system agent_ranked` with `ask` or `run` to opt into ranked and exact-symbol tools. This optional system is not one of the preregistered M3 variants and has not been evaluated on M3.
+
+The deadline is checked between files and syntax-tree nodes; Python's `ast.parse` call itself is synchronous and cannot be interrupted by this deadline. Large files are constrained by the snapshot file-size policy, but parsing may overrun the nominal search timeout.

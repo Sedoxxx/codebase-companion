@@ -162,3 +162,11 @@ def test_baseline_keeps_original_tool_schemas(tmp_path, monkeypatch):
     agent.run_agent('ticket', snap(tmp_path, {'a.py': 'x = 1'}), Settings(), Tracer(None))
     assert [schema['name'] for schema in seen] == [
         'list_files', 'search', 'read_lines', 'check_citations', 'ask_user', 'finish']
+
+
+def test_symbol_limit_preserves_earliest_definitions_and_references(tmp_path):
+    source = snap(tmp_path, {'a.py': '\n'.join(f'def target(): pass\ntarget()' for _ in range(30))})
+    definitions = symbol_hits(source, 'target', limit=3)
+    assert [(h.start, h.kind) for h in definitions] == [(1, 'definition'), (3, 'definition'), (5, 'definition')]
+    references = symbol_hits(source, 'target', path_filter='a.py', limit=35)
+    assert [h.start for h in references if h.kind == 'reference'] == [2, 4, 6, 8, 10]
