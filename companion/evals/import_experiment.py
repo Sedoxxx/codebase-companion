@@ -66,7 +66,7 @@ def ingest_experiment(connection, folder: Path) -> dict:
         counts[outcome] += 1
         for index, (run, line, reason) in enumerate(runs, 1):
             if run is None or fingerprint is not None and run.get('experiment_fingerprint') != fingerprint:
-                reject_line(connection, line, index, reason)
+                reject_line(connection, line, index, folder / 'runs.jsonl', reason)
                 counts['rejected'] += 1
                 continue
             try:
@@ -80,9 +80,13 @@ def ingest_experiment(connection, folder: Path) -> dict:
                 path = (folder / trace).resolve()
                 if folder.resolve() not in path.parents:
                     raise ValueError('invalid trace path')
-                external_id = _identity(run.get('attempt_id') or Path(trace).stem)
+                external_id = run.get('attempt_id')
+                if external_id is not None:
+                    external_id = _identity(external_id)
+                else:
+                    external_id = path.relative_to(folder.resolve()).as_posix()
             except (ValueError, TypeError):
-                reject_line(connection, line, index)
+                reject_line(connection, line, index, folder / 'runs.jsonl')
                 counts['rejected'] += 1
                 continue
             key = (system, task, repetition)
@@ -110,7 +114,7 @@ def ingest_experiment(connection, folder: Path) -> dict:
                 counts['missing_traces'] += 1
         for index, (judgment, line, reason) in enumerate(judges, 1):
             if judgment is None:
-                reject_line(connection, line, index, reason)
+                reject_line(connection, line, index, folder / 'judgments.jsonl', reason)
                 counts['rejected'] += 1
                 continue
             key = (judgment.get('system'), judgment.get('task_id'), judgment.get('run'))
@@ -120,13 +124,13 @@ def ingest_experiment(connection, folder: Path) -> dict:
                 match = canonical_argument_hash([experiment_id, external_id])
                 candidates = [match] if match in candidates else []
             if not candidates:
-                reject_line(connection, line, index)
+                reject_line(connection, line, index, folder / 'judgments.jsonl')
                 counts['rejected'] += 1
                 continue
             attempt_id = candidates[-1]
             coverage = judgment.get('coverage')
             if type(coverage) not in (int, float) or not math.isfinite(coverage) or not 0 <= coverage <= 1:
-                reject_line(connection, line, index)
+                reject_line(connection, line, index, folder / 'judgments.jsonl')
                 counts['rejected'] += 1
                 continue
             result = Outcome(id=canonical_argument_hash([attempt_id, 'judgment']), attempt_id=attempt_id,

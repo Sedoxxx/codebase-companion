@@ -122,15 +122,18 @@ reported separately in the PR.
 `companion.evals.ingest.ingest_trace(connection, path)` imports a trace through the
 existing metadata-only adapter in a DuckDB transaction. `ingest_experiment` in
 `companion.evals.import_experiment` imports config, runs and judgment coverage,
-preserves retries and exposes `latest_attempt`; trace batches commit separately so
+preserves retries and exposes `latest_attempt`; legacy attempt identity includes the relative
+trace path so different systems can use the same basename; trace batches commit separately so
 interrupted imports can be resumed. Calls return counts for duplicates, conflicts,
 invalid rows, missing traces, orphan tool results and missing finals. File paths
 outside the experiment are refused. `export_events_parquet(connection, path)` exports
 the metadata-only event table and refuses to overwrite an existing destination.
 
 Missing event fields remain unknown. Invalid manifest rows and orphan tool results are persisted as deduplicated
-rejects with only the source-line hash, line number and fixed reason; no raw row
-or exception is stored. Hashes of low-entropy content may still be guessed. Native events
+rejects with only a hash of artifact identity and source-line hash, line number
+and fixed reason; no raw path, row or exception is stored. Artifact identity uses
+the resolved local path, so moving an artifact creates a new reject identity.
+Hashes of low-entropy content and predictable paths may still be guessed. Native events
 are retained in the warehouse; normalizing them into model-call/tool/evidence tables,
 complete judgment payloads, and stronger cross-artifact consistency checks remain to
 be done. #27 is not complete; do not use this importer as live evaluation evidence.

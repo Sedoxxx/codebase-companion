@@ -123,3 +123,39 @@ def test_manifest_rejects_are_safe_and_deduplicated(tmp_path):
     rows = db.execute('SELECT * FROM ingestion_reject ORDER BY line').fetchall()
     assert len(rows) == 2 and 'private source' not in str(rows)
     assert {row[-1] for row in rows} == {'malformed_json', 'invalid_event'}
+
+
+def test_legacy_trace_basenames_do_not_collide_between_systems(tmp_path):
+    from companion.evals.import_experiment import ingest_experiment
+
+    (tmp_path / 'config.json').write_text('{}')
+    runs = []
+    for system in ('agent', 'retrieval'):
+        folder = tmp_path / 'traces' / system
+        folder.mkdir(parents=True)
+        (folder / 'R01__r1.jsonl').write_text(json.dumps(
+            {'run_id': system, 'seq': 1, 'event': 'final', 'status': 'partial'}) + '\n')
+        runs.append({'system': system, 'task_id': 'R01', 'run': 1,
+                     'trace': f'traces/{system}/R01__r1.jsonl'})
+    (tmp_path / 'runs.jsonl').write_text(''.join(json.dumps(r) + '\n' for r in runs))
+    db = duckdb.connect(':memory:')
+    result = ingest_experiment(db, tmp_path)
+    assert result['conflicts'] == 0
+    assert db.execute('SELECT count(*) FROM attempt').fetchone()[0] == 2
+    assert db.execute('SELECT count(*) FROM native_event').fetchone()[0] == 2
+    assert db.execute('SELECT count(*) FROM latest_attempt').fetchone()[0] == 2
+    assert ingest_experiment(db, tmp_path)['conflicts'] == 0
+
+
+def test_identical_invalid_lines_in_different_artifacts_remain_distinct(tmp_path):
+    db = duckdb.connect(':memory:')
+    first = tmp_path / 'first.jsonl'
+    second = tmp_path / 'second.jsonl'
+    for path in (first, second):
+        path.write_text('{bad private line\n')
+        assert ingest_trace(db, path)['rejected'] == 1
+    assert db.execute('SELECT count(*) FROM ingestion_reject').fetchone()[0] == 2
+    assert len({row[0] for row in db.execute('SELECT source_hash FROM ingestion_reject').fetchall()}) == 2
+    ingest_trace(db, first)
+    assert db.execute('SELECT count(*) FROM ingestion_reject').fetchone()[0] == 2
+    assert 'private' not in str(db.execute('SELECT * FROM ingestion_reject').fetchall())

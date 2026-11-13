@@ -8,18 +8,19 @@ from .migrations import migrate
 from .schema import IngestionReject
 
 
-def record_reject(connection, reject: IngestionReject) -> None:
+def record_reject(connection, reject: IngestionReject, artifact: Path) -> None:
+    source_hash = hashlib.sha256((str(artifact.resolve()) + '\0' + reject.source_hash).encode()).hexdigest()
     existing = connection.execute(
         'SELECT 1 FROM ingestion_reject WHERE source_hash = ? AND line = ? AND reason = ?',
-        [reject.source_hash, reject.line, reject.reason]).fetchone()
+        [source_hash, reject.line, reject.reason]).fetchone()
     if not existing:
         connection.execute('INSERT INTO ingestion_reject VALUES (?, ?, ?, ?, ?)',
-                           [reject.schema_version, reject.synthetic, reject.source_hash, reject.line, reject.reason])
+                           [reject.schema_version, reject.synthetic, source_hash, reject.line, reject.reason])
 
 
-def reject_line(connection, line: str, number: int, reason: str = 'invalid_event') -> None:
+def reject_line(connection, line: str, number: int, artifact: Path, reason: str = 'invalid_event') -> None:
     record_reject(connection, IngestionReject(source_hash=hashlib.sha256(line.encode()).hexdigest(),
-                                              line=number, reason=reason))
+                                              line=number, reason=reason), artifact)
 
 
 def ingest_trace(connection, path: Path, *, attempt_id: str | None = None) -> dict:
@@ -34,7 +35,7 @@ def ingest_trace(connection, path: Path, *, attempt_id: str | None = None) -> di
         for number, line in enumerate(path.read_text(encoding='utf-8').splitlines(), 1):
             event = adapt_line(line, line_number=number, attempt_id=attempt_id)
             if isinstance(event, IngestionReject):
-                record_reject(connection, event)
+                record_reject(connection, event, path)
                 counts['rejected'] += 1
                 continue
             if event.event == 'tool_call':
@@ -43,7 +44,7 @@ def ingest_trace(connection, path: Path, *, attempt_id: str | None = None) -> di
                 tool = event.metadata.get('tool')
                 if tool not in pending_tools:
                     counts['orphan_results'] += 1
-                    reject_line(connection, line, number)
+                    reject_line(connection, line, number, path)
                     continue
                 pending_tools.remove(tool)
             elif event.event == 'final':
