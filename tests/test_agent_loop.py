@@ -164,3 +164,27 @@ def test_unobserved_citation_downgrades_and_marks(run):
                         settings=Settings(max_gate_repairs=0))
     assert result['status'] == 'partial'
     assert '[unobserved citation]' in result['answer']
+
+
+def test_cancellation_reports_cancelled_and_keeps_retry_events(run):
+    from companion.llm import InvestigationCancelled
+    result, events, _ = run([InvestigationCancelled('cancelled', retryable=False,
+                            events=[{'action': 'api_retry', 'attempt': 1}])])
+    assert result['stop_reason'] == 'cancelled'
+    assert any(e.get('action') == 'api_retry' for e in events)
+    assert any(e.get('action') == 'cancelled_stop' for e in events)
+
+
+@pytest.mark.parametrize('system', ['retrieval', 'closed_book'])
+def test_baselines_report_cancellation(monkeypatch, system):
+    from companion import baseline
+    from companion.llm import InvestigationCancelled
+    def cancelled(*args, **kwargs):
+        raise InvestigationCancelled('cancelled', retryable=False)
+
+    monkeypatch.setattr(baseline, 'call_model', cancelled)
+    tracer = Tracer(None)
+    fn = baseline.run_retrieval_baseline if system == 'retrieval' else baseline.run_closed_book
+    result = fn('ticket', Snapshot.load('requests'), Settings(), tracer)
+    assert result['stop_reason'] == 'cancelled'
+    assert any(e.get('action') == 'cancelled_stop' for e in tracer.events)

@@ -15,6 +15,7 @@ from pathlib import Path
 
 from .citations import parse_citations
 from .config import SNAPSHOT_DIR, Settings
+from .privacy import PrivacyPolicy
 
 TEXT_SUFFIXES = {".py", ".md", ".rst", ".txt", ".toml", ".cfg", ".ini", ".html", ".json", ".css", ".flaskenv", ".yaml", ".yml"}
 
@@ -34,9 +35,10 @@ class Snapshot:
     _lines: dict = field(default_factory=dict, repr=False)
     _files: tuple[str, ...] | None = field(default=None, repr=False)
     max_file_bytes: int = 2_000_000
+    policy: PrivacyPolicy = field(default_factory=PrivacyPolicy, repr=False)
 
     @classmethod
-    def from_path(cls, root: Path, *, max_file_bytes: int = 2_000_000) -> "Snapshot":
+    def from_path(cls, root: Path, *, max_file_bytes: int = 2_000_000, policy: PrivacyPolicy | None = None) -> "Snapshot":
         """Freeze tracked working-tree text in memory; never execute repository code."""
         root = root.resolve()
         top = subprocess.run(['git', '-C', str(root), 'rev-parse', '--show-toplevel'],
@@ -45,10 +47,12 @@ class Snapshot:
             raise ValueError('--repo-path must point to the Git repository root')
         raw = subprocess.run(['git', '-C', str(root), 'ls-files', '-z'],
                              capture_output=True, check=True).stdout
-        snapshot = cls(root.name, root, '', 'local working tree', max_file_bytes=max_file_bytes)
-        digest = hashlib.sha256()
+        snapshot = cls(root.name, root, '', 'local working tree', max_file_bytes=max_file_bytes, policy=policy or PrivacyPolicy())
+        digest = hashlib.sha256(repr(snapshot.policy).encode())
         for name in sorted(set(raw.decode().split('\0')) - {''}):
             path = Path(name)
+            if not snapshot.policy.allows_path(name):
+                continue
             if (path.suffix not in TEXT_SUFFIXES or name.startswith(('results/', 'data/snapshots/')) or
                     any(part.startswith('.') or part.lower() in {'credentials', 'secrets'} for part in path.parts) or
                     any(word in path.stem.lower() for word in ('credential', 'secret', 'private_key'))):
@@ -57,7 +61,7 @@ class Snapshot:
                 resolved = snapshot.resolve(name)
                 if resolved.stat().st_size > snapshot.max_file_bytes:
                     continue
-                text = resolved.read_text(encoding='utf-8')
+                text = snapshot.policy.sanitize_text(resolved.read_text(encoding='utf-8'))
             except (ToolError, OSError, UnicodeError):
                 continue
             snapshot._lines[name] = text.splitlines()
@@ -67,12 +71,12 @@ class Snapshot:
         return snapshot
 
     @classmethod
-    def load(cls, name: str) -> "Snapshot":
+    def load(cls, name: str, *, policy: PrivacyPolicy | None = None) -> "Snapshot":
         meta = json.loads((SNAPSHOT_DIR / "snapshots.json").read_text(encoding="utf-8"))
         if name not in meta:
             raise ValueError(f"unknown snapshot {name!r}, available: {sorted(meta)}")
         m = meta[name]
-        return cls(name=name, root=(SNAPSHOT_DIR / m["path"]).resolve(), commit=m["commit"], tag=m["tag"])
+        return cls(name=name, root=(SNAPSHOT_DIR / m["path"]).resolve(), commit=m["commit"], tag=m["tag"], policy=policy or PrivacyPolicy())
 
     @property
     def label(self) -> str:
@@ -98,6 +102,10 @@ class Snapshot:
             rel_path = rel_path[2:]
         if not rel_path:
             raise ToolError("empty path", "bad_path")
+        if Path(rel_path).is_absolute() or ".." in Path(rel_path).parts:
+            raise ToolError("path is outside the snapshot", "bad_path")
+        if not self.policy.allows_path(rel_path):
+            raise ToolError("path excluded by privacy policy", "excluded_path")
         p = (self.root / rel_path)
         if p.is_symlink() or any(parent.is_symlink() for parent in p.parents if parent != self.root):
             raise ToolError(f"{rel_path} is a symlink, which is not allowed", "bad_path")
@@ -112,6 +120,10 @@ class Snapshot:
 
     def lines(self, rel_path: str) -> list[str]:
         key = str(rel_path).removeprefix('./').replace('\\', '/')
+        if Path(key).is_absolute() or ".." in Path(key).parts:
+            raise ToolError("path is outside the snapshot", "bad_path")
+        if not self.policy.allows_path(key):
+            raise ToolError("path excluded by privacy policy", "excluded_path")
         if key in self._lines:
             return self._lines[key]
         p = self.resolve(rel_path)
@@ -120,7 +132,7 @@ class Snapshot:
             try:
                 if p.stat().st_size > self.max_file_bytes:
                     raise ToolError("file exceeds snapshot size limit", "too_large")
-                self._lines[key] = p.read_text(encoding="utf-8", errors="replace").splitlines()
+                self._lines[key] = self.policy.sanitize_text(p.read_text(encoding="utf-8", errors="replace")).splitlines()
             except OSError as e:
                 raise ToolError(f"cannot read {rel_path}: {type(e).__name__}", "read_error") from e
         return self._lines[key]
@@ -192,6 +204,53 @@ def search(snap: Snapshot, settings: Settings, query: str, path_filter: str | No
             evidence.append((f, i, i))
     result = header + "\n".join(selected)
     return (result + more)[:settings.max_observation_chars], evidence
+
+
+def _retrieval_tool(snap: Snapshot, settings: Settings, query: str, path_filter: str | None,
+                    *, exact: bool = False) -> tuple[str, list]:
+    from .retrieval import ranked_hits, symbol_hits
+
+    query = (query or "").strip()
+    if not query:
+        raise ToolError("query must not be empty", "bad_args")
+    if exact and any(not part.isidentifier() for part in query.split('.')):
+        raise ToolError("symbol must be an identifier or qualified Python name", "bad_args")
+    deadline = time.perf_counter() + settings.search_timeout_s
+    try:
+        hits = (symbol_hits if exact else ranked_hits)(
+            snap, query, path_filter=path_filter,
+            limit=min(20, settings.max_search_hits), deadline=deadline)
+    except TimeoutError as e:
+        raise ToolError("retrieval timed out; use a narrower path_filter", "timeout") from e
+    header = f"{'Exact-symbol' if exact else 'Ranked lexical'} results for {query!r} (snapshot {snap.commit}):\n"
+    if len(header) > settings.max_observation_chars:
+        return "Query too long for observation budget."[:settings.max_observation_chars], []
+    if not hits:
+        return (header + "No matches. Try a different identifier or literal search.")[:settings.max_observation_chars], []
+    rows, evidence = [], []
+    used = len(header)
+    for hit in hits:
+        # Whole source lines only: a clipped prefix must never become evidence.
+        text = snap.lines(hit.path)[hit.start - 1]
+        row = f"{hit.path}:{hit.start}: [{hit.kind}; {hit.score:.6f}] {text}"
+        if used + len(row) + 1 > settings.max_observation_chars:
+            continue
+        rows.append(row)
+        evidence.append((hit.path, hit.start, hit.end))
+        used += len(row) + 1
+    if not rows:
+        return (header + "Matching source lines exceed observation budget; use read_lines with a larger budget.")[:settings.max_observation_chars], []
+    return header + "\n".join(rows), evidence
+
+
+def ranked_search(snap: Snapshot, settings: Settings, query: str, path_filter: str | None = None) -> tuple[str, list]:
+    """Rank source lines by identifier-aware BM25; preserve literal search separately."""
+    return _retrieval_tool(snap, settings, query, path_filter)
+
+
+def lookup_symbol(snap: Snapshot, settings: Settings, symbol: str, path_filter: str | None = None) -> tuple[str, list]:
+    """Find exact definitions then bounded textual references without executing code."""
+    return _retrieval_tool(snap, settings, symbol, path_filter, exact=True)
 
 
 def read_lines(snap: Snapshot, settings: Settings, path: str, start: int, end: int) -> tuple[str, list]:
@@ -293,18 +352,36 @@ TOOL_SCHEMAS = [
          "reason": {"type": "string", "description": "Why you are stopping now."}}),
 ]
 
-REPO_TOOLS = {"list_files": list_files, "search": search, "read_lines": read_lines, "check_citations": check_citations}
+BASE_TOOL_SCHEMAS = TOOL_SCHEMAS.copy()
+CONTRACT_TOOL_SCHEMAS = BASE_TOOL_SCHEMAS[:-2] + [
+    _fn("ask_user", "Ask at most one targeted question per investigation, only when its reply changes the recommendation.",
+        {"question": {"type": "string"}, "reason": REASON}),
+    _fn("finish", "Deliver the final answer and stop the investigation.",
+        {"answer": {"type": "string", "description": "Final answer in the required markdown format with citations."},
+         "status": {"type": "string", "enum": ["complete", "partial", "needs_clarification"],
+                    "description": "complete: answerable; partial: insufficient evidence; needs_clarification: an unresolved requirement changes the recommendation."},
+         "reason": REASON}),
+]
 
+TOOL_SCHEMAS += [
+    _fn("ranked_search", "Rank source lines with identifier-aware BM25 and bounded path boosts (max 20). Literal search remains available.",
+        {"query": {"type": "string"}, "path_filter": {"type": ["string", "null"]}, "reason": REASON}),
+    _fn("lookup_symbol", "Find case-sensitive Python definitions and textual references for an exact identifier or qualified name (max 20). References are not resolved call edges.",
+        {"symbol": {"type": "string"}, "path_filter": {"type": ["string", "null"]}, "reason": REASON}),
+]
 
 VARIANT_TOOL_SCHEMAS = [
     _fn("assess_ticket", "Before exploring, decide whether a missing requirement changes your recommendation. "
         "Choose ask with one concrete question, or proceed with an empty question. Never infer ambiguity from task IDs.",
-        {"decision": {"type": "string", "enum": ["ask", "proceed"]},
-         "question": {"type": "string"}, "reason": REASON}),
+        {"decision": {"type": "string", "enum": ["ask", "proceed"]}, "question": {"type": "string"}, "reason": REASON}),
     _fn("find_callers", "Find bounded lexical call candidates for a bare Python symbol in .py files. "
         "Results can include definitions; not a complete call graph (aliases and dynamic calls may be missed). "
         "Read candidates to establish upstream context before finishing.",
         {"symbol": {"type": "string"}, "reason": REASON}),
 ]
 TOOL_SCHEMAS.extend(VARIANT_TOOL_SCHEMAS)
+
+REPO_TOOLS = {"list_files": list_files, "search": search, "read_lines": read_lines, "check_citations": check_citations,
+              "ranked_search": ranked_search, "lookup_symbol": lookup_symbol}
+
 REPO_TOOLS["find_callers"] = find_callers

@@ -26,6 +26,7 @@ from openai import (
 
 from .config import Settings
 from .budget import BudgetError, Ledger, SCALE, report
+from .privacy import DEFAULT_POLICY, sanitize_api_items
 
 RETRYABLE = (RateLimitError, APITimeoutError, APIConnectionError, InternalServerError)
 
@@ -41,6 +42,36 @@ class LLMError(RuntimeError):
 
 class DeadlineExceeded(LLMError):
     pass
+
+
+class InvestigationCancelled(LLMError):
+    pass
+
+
+_cancellation: ContextVar = ContextVar("investigation_cancellation", default=None)
+
+
+@contextmanager
+def cancellation_scope(event):
+    token = _cancellation.set(event)
+    try:
+        yield
+    finally:
+        _cancellation.reset(token)
+
+
+def _check_cancelled():
+    event = _cancellation.get()
+    if event is not None and event.is_set():
+        raise InvestigationCancelled("investigation cancelled", retryable=False)
+
+
+def stop_reason(error: LLMError) -> str:
+    if isinstance(error, InvestigationCancelled):
+        return "cancelled"
+    if isinstance(error, DeadlineExceeded):
+        return "wall_time"
+    return "api_error"
 
 
 class ToolArgumentsError(ValueError):
@@ -169,6 +200,7 @@ def _api_error_message(error: OpenAIError) -> str:
     for name, value in os.environ.items():
         if len(value) >= 4 and re.search(r'KEY|TOKEN|SECRET|PASSWORD|CREDENTIAL|AUTH', name, re.I):
             message = message.replace(value, '[REDACTED]')
+    message = DEFAULT_POLICY.sanitize_text(message)
     message = re.sub(r'\bBearer\s+[^\s\'\"<>,;]+', 'Bearer [REDACTED]', message, flags=re.I)
     message = re.sub(r'\bsk-[A-Za-z0-9_-]+', '[REDACTED]', message)
     message = re.sub(
@@ -207,12 +239,13 @@ def call_model(
     text_format: dict | None = None,
     deadline: float | None = None,
 ) -> LLMResponse:
+    _check_cancelled()
     model = model or settings.model
     kwargs = dict(
         max_output_tokens=settings.max_output_tokens,
         model=model,
-        instructions=instructions,
-        input=input_items,
+        instructions=DEFAULT_POLICY.sanitize_text(instructions),
+        input=sanitize_api_items(input_items),
         reasoning={"effort": settings.reasoning_effort},
         store=False,
         service_tier="default",
@@ -245,6 +278,7 @@ def call_model(
         ledger = Ledger()
         report(ledger)
         for attempt in range(settings.api_retries + 1):
+            _check_cancelled()
             remaining = deadline - time.perf_counter() if deadline is not None else settings.api_timeout_s
             if remaining <= 0:
                 raise DeadlineExceeded("investigation deadline reached", retryable=False, events=events)
@@ -282,7 +316,14 @@ def call_model(
                                            events=events) from e
                 events.append({"action": "api_retry", "attempt": attempt + 1,
                                "error": message, "wait_s": wait})
-                time.sleep(wait)
+                cancellation = _cancellation.get()
+                if cancellation is None:
+                    time.sleep(wait)
+                elif cancellation.wait(wait):
+                    _check_cancelled()
+    except InvestigationCancelled as e:
+        e.events = events
+        raise
     except (BudgetError, sqlite3.Error, OSError) as e:
         raise LLMError(f'budget_stop: {type(e).__name__}: {e}', retryable=False, events=events) from e
     except OpenAIError as e:

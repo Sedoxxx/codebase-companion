@@ -87,7 +87,7 @@ def test_find_callers_reuses_search_bounds(tmp_path):
 def test_cli_variant_routes_to_existing_runner(monkeypatch, tmp_path):
     from companion import cli
     calls = []
-    monkeypatch.setattr(cli, "run_system", lambda *args, **kwargs: calls.append((args, kwargs)) or ({}, None))
+    monkeypatch.setattr(cli, "run_cancellable", lambda *args, **kwargs: calls.append((args, kwargs)) or ({}, None))
     monkeypatch.setattr(cli, "_print_result", lambda *args: None)
     cli.main(["run", "R01", "--variant", "verify", "--trace", str(tmp_path / "trace.jsonl")])
     assert calls[0][0][0] == "verify"
@@ -131,3 +131,25 @@ def test_verify_plain_text_after_draft_is_incomplete(run):
     assert result["stop_reason"] == "no_finish_call"
     assert any(e.get("action") == "claim_review_incomplete" for e in events)
     assert not any(e.get("action") == "claim_review_completed" for e in events)
+
+
+@pytest.mark.parametrize('system', ['agent', 'clarify', 'callers', 'verify', 'agent_ranked', 'agent_contract'])
+def test_runner_preserves_variant_identity_and_tool_isolation(monkeypatch, tmp_path, system):
+    from companion import agent, runner
+    from companion.trace import load_trace
+    seen = []
+    def fake_model(settings, instructions, items, tools=None, tool_choice='auto', **kwargs):
+        seen.append([schema['name'] for schema in tools])
+        if isinstance(tool_choice, dict) and tool_choice['name'] == 'assess_ticket':
+            return reply(call('assess_ticket', decision='proceed', question=''))
+        return reply(call('finish', answer='Insufficient evidence.', status='partial'))
+    monkeypatch.setattr(agent, 'call_model', fake_model)
+    path = tmp_path / f'{system}.jsonl'
+    result, tracer = runner.run_system(system, 'ticket', 'requests', Settings(), path, task_id='D01')
+    assert result['status'] == 'partial'
+    assert tracer.events[0]['system'] == system
+    assert all(event['variant'] == system for event in tracer.events)
+    assert all(event['variant'] == system for event in load_trace(path))
+    assert ('find_callers' in seen[0]) == (system == 'callers')
+    assert ('assess_ticket' in seen[0]) == (system == 'clarify')
+    assert ('ranked_search' in seen[0]) == (system == 'agent_ranked')

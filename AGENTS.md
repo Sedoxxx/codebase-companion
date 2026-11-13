@@ -34,3 +34,5 @@ M3 variants are independent, not stacked: `agent`, `clarify`, `callers`, `verify
 Hypotheses must be committed before paid evaluation. Fingerprints reject resuming after code/data/settings changes: use a new output folder. Missing judgments are ungraded; never claim a measured winner or human agreement from mocked tests. Paid processes in this workspace must set `COMPANION_BUDGET_DB=/Users/danielkonev/Documents/ChatGPT/agen/work/private-api-budget.sqlite3`; never initialize a second real ledger.
 
 Reports distinguish known settled cost, missing measurements and unresolved reservation snapshots across all attempts. `reserved_usd`/`uncertain_reservations` in evaluation/judge rows describe attempt-time diagnostics; use the shared ledger for current accounting, never sum report reservations into a current balance.
+
+Main also offers optional `agent_ranked` and `agent_contract` systems; neither is a preregistered M3 variant. CLI investigations use cancellable workers, with trace records sanitized and tagged by system. Match the M3 baseline and variants on the integrated source because privacy and cancellation changed since historical M2.

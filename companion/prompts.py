@@ -70,3 +70,15 @@ def task_prompt(snapshot, ticket: str) -> str:
             f"Ticket:\n{ticket}\n\n"
             "Explain the current behavior, the relevant dependencies and conditions, and where a "
             "change would belong, with citations.")
+
+
+CONTRACT_PROMPT_VERSION = "w1-answer-contract-v1"
+CONTRACT_AGENT_SYSTEM = AGENT_SYSTEM + """
+
+Answer-contract rules:
+- Give concrete caller/configuration/change steps, including registration or mounting.
+- Decide whether the ticket is answerable, needs clarification, or has insufficient evidence.
+- Ask at most one targeted question if the answer changes the recommendation.
+- If no useful reply is available, retain the uncertainty and use needs_clarification.
+- Distinguish source evidence from assumptions; valid citations do not prove semantic support.
+"""

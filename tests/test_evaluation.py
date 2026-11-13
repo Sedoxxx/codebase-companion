@@ -236,3 +236,8 @@ def test_successful_judge_keeps_retry_reservation_metadata(monkeypatch):
     assert result['judge_cost_usd'] == .02
     assert result['reserved_usd'] == .3
     assert result['uncertain_reservations'] == ['judge-1']
+
+
+def test_report_includes_optional_ranked_system(tmp_path):
+    write_rows(tmp_path / 'runs.jsonl', [row(system='agent_ranked', error='api_error')])
+    assert '| agent_ranked |' in write_report(tmp_path)
