@@ -9,7 +9,7 @@ from .citations import annotate_citations, check_answer
 from .config import Settings
 from .llm import LLMError, ToolArgumentsError, call_model, stop_reason as llm_stop_reason
 from .prompts import AGENT_SYSTEM, PROMPT_VERSION, task_prompt
-from .tools import REPO_TOOLS, TOOL_SCHEMAS, Snapshot, ToolError
+from .tools import BASE_TOOL_SCHEMAS, REPO_TOOLS, TOOL_SCHEMAS, Snapshot, ToolError
 from .trace import Tracer
 
 DEFAULT_USER_REPLY = ("No further information is available. Proceed with your best interpretation "
@@ -63,12 +63,13 @@ def run_agent(
     tracer: Tracer,
     ask_user: Callable[[str], str] | None = None,
     task_id: str | None = None,
+    ranked_tools: bool = False,
 ) -> dict:
     ask_user = ask_user or (lambda q: DEFAULT_USER_REPLY)
     budget = Budget(settings)
     totals = {"input_tokens": 0, "cached_tokens": 0, "output_tokens": 0, "reasoning_tokens": 0, "cost_usd": 0.0}
 
-    tracer.log("run_start", system="agent", task_id=task_id, snapshot=snapshot.label, model=settings.model,
+    tracer.log("run_start", system="agent_ranked" if ranked_tools else "agent", task_id=task_id, snapshot=snapshot.label, model=settings.model,
                reasoning_effort=settings.reasoning_effort, prompt_version=PROMPT_VERSION,
                settings=settings.to_dict(), ticket=ticket, system_prompt=AGENT_SYSTEM)
 
@@ -103,7 +104,7 @@ def run_agent(
             break
 
         try:
-            resp = call_model(settings, AGENT_SYSTEM, items, tools=TOOL_SCHEMAS, tool_choice=tool_choice,
+            resp = call_model(settings, AGENT_SYSTEM, items, tools=TOOL_SCHEMAS if ranked_tools else BASE_TOOL_SCHEMAS, tool_choice=tool_choice,
                               deadline=budget.start + settings.max_wall_seconds)
         except LLMError as e:
             for ev in e.events:
@@ -188,7 +189,7 @@ def run_agent(
                 reply = ask_user(args.get("question", ""))
                 obs = f"Developer reply: {reply}"
                 new = 1  # a clarification counts as progress
-            elif call.name in REPO_TOOLS:
+            elif call.name in REPO_TOOLS and (ranked_tools or call.name not in {"ranked_search", "lookup_symbol"}):
                 if budget.repo_chars >= settings.max_repo_chars:
                     break
                 tool_settings = replace(settings, max_observation_chars=max(1, min(

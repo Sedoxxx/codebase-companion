@@ -127,3 +127,8 @@ def test_rescore_preserves_source_and_failed_attempts(tmp_path):
         evaluate.rescore(source, dest)
     with pytest.raises(ValueError):
         evaluate.rescore(source, source / 'nested')
+
+
+def test_report_includes_optional_ranked_system(tmp_path):
+    write_rows(tmp_path / 'runs.jsonl', [row(system='agent_ranked', error='api_error')])
+    assert '| agent_ranked |' in write_report(tmp_path)

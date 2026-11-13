@@ -139,8 +139,26 @@ def test_agent_dispatch_tracks_evidence_and_budget(tmp_path, monkeypatch, tool, 
 
     monkeypatch.setattr(agent, 'call_model', model)
     tracer = Tracer(None)
-    result = agent.run_agent('Find needle', source, Settings(max_tool_calls=1), tracer)
+    result = agent.run_agent('Find needle', source, Settings(max_tool_calls=1), tracer, ranked_tools=True)
     assert result['evidence'] == [('a.py', 1, 1)]
     assert result['totals']['tool_calls'] == 1
     assert choices[-1] == {'type': 'function', 'name': 'finish'}
     assert any(e.get('tool') == tool and e.get('ok') for e in tracer.events)
+
+
+def test_baseline_keeps_original_tool_schemas(tmp_path, monkeypatch):
+    import json
+    from companion import agent
+    from companion.llm import LLMResponse, ToolCall
+    from companion.trace import Tracer
+
+    seen = []
+    call = ToolCall('finish', 'finish', json.dumps({'answer': '', 'status': 'partial', 'reason': 'done'}))
+    def model(*args, **kwargs):
+        seen.extend(kwargs['tools'])
+        return LLMResponse('', [call], [],
+            {'input_tokens': 1, 'cached_tokens': 0, 'output_tokens': 1, 'reasoning_tokens': 0}, 0.0, 0.0)
+    monkeypatch.setattr(agent, 'call_model', model)
+    agent.run_agent('ticket', snap(tmp_path, {'a.py': 'x = 1'}), Settings(), Tracer(None))
+    assert [schema['name'] for schema in seen] == [
+        'list_files', 'search', 'read_lines', 'check_citations', 'ask_user', 'finish']

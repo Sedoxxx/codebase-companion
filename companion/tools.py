@@ -328,12 +328,6 @@ TOOL_SCHEMAS = [
         {"query": {"type": "string"},
          "path_filter": {"type": ["string", "null"], "description": "Optional glob to restrict files, or null."},
          "reason": REASON}),
-    _fn("ranked_search", "Rank source lines with identifier-aware BM25 and bounded path boosts (max 20). Literal search remains available.",
-        {"query": {"type": "string"},
-         "path_filter": {"type": ["string", "null"]}, "reason": REASON}),
-    _fn("lookup_symbol", "Find case-sensitive Python definitions and textual references for an exact identifier or qualified name (max 20). References are not resolved call edges.",
-        {"symbol": {"type": "string"},
-         "path_filter": {"type": ["string", "null"]}, "reason": REASON}),
     _fn("read_lines", "Read a numbered excerpt of a file (at most 200 lines per call).",
         {"path": {"type": "string"}, "start": {"type": "integer"}, "end": {"type": "integer"}, "reason": REASON}),
     _fn("check_citations", "Check that citations like 'src/x.py:10-20' point to existing files and line ranges.",
@@ -344,6 +338,14 @@ TOOL_SCHEMAS = [
         {"answer": {"type": "string", "description": "Final answer in the required markdown format with citations."},
          "status": {"type": "string", "enum": ["complete", "partial", "needs_clarification"]},
          "reason": {"type": "string", "description": "Why you are stopping now."}}),
+]
+
+BASE_TOOL_SCHEMAS = TOOL_SCHEMAS.copy()
+TOOL_SCHEMAS += [
+    _fn("ranked_search", "Rank source lines with identifier-aware BM25 and bounded path boosts (max 20). Literal search remains available.",
+        {"query": {"type": "string"}, "path_filter": {"type": ["string", "null"]}, "reason": REASON}),
+    _fn("lookup_symbol", "Find case-sensitive Python definitions and textual references for an exact identifier or qualified name (max 20). References are not resolved call edges.",
+        {"symbol": {"type": "string"}, "path_filter": {"type": ["string", "null"]}, "reason": REASON}),
 ]
 
 REPO_TOOLS = {"list_files": list_files, "search": search, "read_lines": read_lines, "check_citations": check_citations,
