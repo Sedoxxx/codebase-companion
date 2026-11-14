@@ -2,8 +2,9 @@
 
 This optional offline package defines the first agent-evals milestone from #25.
 It consumes existing native event vocabulary and #22's merged privacy policy.
-It does not run agents, ingest experiments into a warehouse, calculate prices,
-judge answers, or validate live-agent quality. Those remain separate issues.
+It imports native experiment artifacts into a metadata-only warehouse. It does
+not run agents, calculate prices, judge answers, or validate live-agent quality;
+those remain separate issues.
 The runtime agent and its default trace retention behavior are unchanged.
 
 ## Install and reproduce
@@ -67,8 +68,8 @@ definition or clear its checksum. Legacy native traces have
 no pipeline schema version and are handled by the v1 adapter; a native explicit
 version other than 1 is rejected. Existing experiment `config.json` schema v2 is
 a different contract and is not a native event or a pipeline database version.
-Idempotent ingestion, referential reconciliation and source conflict detection
-belong to #27. The schema does not pretend to have already ingested artifacts.
+The ingestion functions below enforce idempotency, referential reconciliation
+and source conflict detection; schema creation alone does not import artifacts.
 
 ## Privacy and adapter boundary
 
@@ -77,7 +78,7 @@ attempt identity; a caller-supplied attempt ID (for example the evaluator's trac
 filename ID) wins, then explicit `attempt_id`. Retry IDs and experiment fingerprints
 are retained when supplied; never infer them from timestamps. Event IDs are
 SHA-256 of canonical redacted `[attempt_id, seq]`. Duplicate IDs are deliberate
-identities, not proof of equal content: #27 must detect conflicting payloads.
+identities, not proof of equal content: ingestion detects conflicting payloads.
 Parent model/tool links, TTFT and duration absent from native events remain unknown
 with reasons; the adapter does not guess them from adjacency or elapsed run time.
 Native usage values and hashed unknown provider-field names are kept separately without
@@ -119,14 +120,15 @@ resources and evaluation schema/DuckDB bootstrap worked. `git diff --check` pass
 No provider requests were made. This records local execution; remote CI is
 reported separately in the PR.
 
-## Native artifact ingestion (in progress, #27)
+## Native artifact ingestion (#27)
 
 `companion.evals.ingest.ingest_trace(connection, path)` imports a trace through the
 existing metadata-only adapter in a DuckDB transaction. `ingest_experiment` in
 `companion.evals.import_experiment` imports config, runs and judgment metadata,
 preserves retries and exposes `latest_attempt`; legacy attempt identity includes the relative
 trace path so different systems can use the same basename. A manifest and its trace
-batches commit as one transaction; interrupted imports can be resumed. Calls return counts for duplicates, conflicts,
+batches commit as one transaction; interrupted imports can be resumed. Use one
+writer connection per warehouse; DuckDB rejects competing process writers. Calls return counts for duplicates, conflicts,
 invalid rows, missing traces, orphan tool results and missing finals. File paths
 outside the experiment are refused. `export_events_parquet(connection, path)` exports
 the metadata-only event table and refuses to overwrite an existing destination.
@@ -161,3 +163,8 @@ previously ingested but untracked traces cannot establish their provenance and
 require a new warehouse. Raw judgment text is intentionally omitted; missing
 usage and legacy identity fields remain unknown. Imported artifacts are not new
 live evaluation evidence.
+
+Validation after integration with M3 main: **204 offline tests passed** on Python
+3.12. These tests use temporary warehouses and mocked providers; no API calls were
+made. Native judge artifacts do not contain complete usage, so judgment metadata
+does not invent normalized billable judge-call records.
