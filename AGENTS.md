@@ -25,6 +25,7 @@ Codebase Companion investigates Python tickets using read-only frozen snapshots 
 - `companion/evaluate.py`: frozen tasks → runner → `metrics.py` and `judge.py` → `report.py`; `experiment.py` fingerprints source/data and locks resume directories.
 - `data/`: frozen M2 tasks and licensed snapshots. Never tune gold or replace tasks to improve M3 headline results.
 - `results/m2-eval/`: archival results; never resume or overwrite. `results/m3-eval/`: intended new comparison output.
+- `companion/navigation.py`: bounded uncertain local import/alias candidates; [docs/navigation.md](docs/navigation.md).
 - `companion/index.py`: optional offline SQLite snapshot/chunk/vector persistence; invariants in [docs/index.md](docs/index.md).
 - `tests/`: mocked model behavior and temporary ledgers only. `docs/`: milestone reports and budget instructions.
 - `companion/evals/pricing.py`: independent offline cost recomputation; see [docs/evals-pricing.md](docs/evals-pricing.md) for historical pricing, NULL semantics and ledger limits.
@@ -37,7 +38,7 @@ Hypotheses must be committed before paid evaluation. Fingerprints reject resumin
 
 Reports distinguish known settled cost, missing measurements and unresolved reservation snapshots across all attempts. `reserved_usd`/`uncertain_reservations` in evaluation/judge rows describe attempt-time diagnostics; use the shared ledger for current accounting, never sum report reservations into a current balance.
 
-Main also offers optional `agent_ranked` and `agent_contract` systems; neither is a preregistered M3 variant. CLI investigations use cancellable workers; sanitized `on_event` callbacks expose progress.
+Main also offers optional `agent_ranked`, `agent_contract` and `agent_navigation` systems; neither is a preregistered M3 variant. CLI investigations use cancellable workers; sanitized `on_event` callbacks expose progress.
 Final CLI source links address the current checkout, which may change after capture.
 Trace records are sanitized and tagged by system. Match the M3 baseline and variants on the integrated source because privacy and cancellation changed since historical M2.
 Optional `companion.evals` uses metadata-only privacy by default; `ingest_trace`

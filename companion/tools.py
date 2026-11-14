@@ -223,6 +223,10 @@ def _retrieval_tool(snap: Snapshot, settings: Settings, query: str, path_filter:
     except TimeoutError as e:
         raise ToolError("retrieval timed out; use a narrower path_filter", "timeout") from e
     header = f"{'Exact-symbol' if exact else 'Ranked lexical'} results for {query!r} (snapshot {snap.commit}):\n"
+    return _format_hits(snap, settings, hits, header)
+
+
+def _format_hits(snap, settings, hits, header):
     if len(header) > settings.max_observation_chars:
         return "Query too long for observation budget."[:settings.max_observation_chars], []
     if not hits:
@@ -251,6 +255,21 @@ def ranked_search(snap: Snapshot, settings: Settings, query: str, path_filter: s
 def lookup_symbol(snap: Snapshot, settings: Settings, symbol: str, path_filter: str | None = None) -> tuple[str, list]:
     """Find exact definitions then bounded textual references without executing code."""
     return _retrieval_tool(snap, settings, symbol, path_filter, exact=True)
+
+
+def navigate_symbol(snap: Snapshot, settings: Settings, symbol: str, depth: int) -> tuple[str, list]:
+    from .navigation import navigation_hits
+
+    try:
+        hits = navigation_hits(snap, symbol, depth=depth, limit=min(30, settings.max_search_hits),
+                               deadline=time.perf_counter() + settings.search_timeout_s)
+    except ValueError as error:
+        raise ToolError(str(error), 'bad_args') from error
+    except TimeoutError as error:
+        raise ToolError('navigation timed out', 'timeout') from error
+    header = (f"Static local import/alias candidates for {symbol!r}, depth={depth} "
+              f"(snapshot {snap.commit}). Uncertain edges: no runtime dispatch or scope resolution.\n")
+    return _format_hits(snap, settings, hits, header)
 
 
 def read_lines(snap: Snapshot, settings: Settings, path: str, start: int, end: int) -> tuple[str, list]:
@@ -380,8 +399,14 @@ VARIANT_TOOL_SCHEMAS = [
         {"symbol": {"type": "string"}, "reason": REASON}),
 ]
 TOOL_SCHEMAS.extend(VARIANT_TOOL_SCHEMAS)
+TOOL_SCHEMAS.append(_fn('navigate_symbol',
+    'Find bounded local imports, definitions, alias references and related tests. '
+    'Candidates are uncertain, not a complete call graph. depth is 0, 1 or 2; max 30 results.',
+    {'symbol': {'type': 'string'}, 'depth': {'type': 'integer', 'enum': [0, 1, 2]}, 'reason': REASON}))
 
 REPO_TOOLS = {"list_files": list_files, "search": search, "read_lines": read_lines, "check_citations": check_citations,
               "ranked_search": ranked_search, "lookup_symbol": lookup_symbol}
 
 REPO_TOOLS["find_callers"] = find_callers
+
+REPO_TOOLS["navigate_symbol"] = navigate_symbol
