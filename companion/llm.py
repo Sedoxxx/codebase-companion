@@ -168,11 +168,17 @@ def _usage_dict(usage, *, all_writes_30m=False) -> dict:
         if values['cache_write_tokens'] and not all_writes_30m:
             raise BudgetError('unverified cache lifetime; charge remains reserved')
     else:
-        short = getattr(writes, 'ttl_30m_tokens', None)
-        long = getattr(writes, 'ttl_12h_tokens', None)
+        if isinstance(writes, dict):
+            short, long = writes.get('ttl_30m_tokens'), writes.get('ttl_12h_tokens')
+        else:
+            short = getattr(writes, 'ttl_30m_tokens', None)
+            long = getattr(writes, 'ttl_12h_tokens', None)
         if (type(short) is not int or type(long) is not int
                 or short != values['cache_write_tokens'] or long != 0):
-            raise BudgetError('unverified cache lifetime; charge remains reserved')
+            short_info = str(short) if type(short) is int and 0 <= short <= values['input_tokens'] else 'missing_or_invalid'
+            long_info = str(long) if type(long) is int and 0 <= long <= values['input_tokens'] else 'missing_or_invalid'
+            raise BudgetError(f'unverified cache lifetime (writes={values["cache_write_tokens"]}, '
+                              f'30m={short_info}, 12h={long_info}); charge remains reserved')
     return values
 
 
