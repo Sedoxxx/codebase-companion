@@ -30,6 +30,7 @@ package-dir = {companion_data = "data"}
 
 [tool.setuptools.package-data]
 companion_data = ["snapshots/**/*", "tasks/*.json"]
+companion = ["evals/pricing.yaml"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]

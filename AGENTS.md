@@ -27,6 +27,7 @@ Codebase Companion investigates Python tickets using read-only frozen snapshots 
 - `results/m2-eval/`: archival results; never resume or overwrite. `results/m3-eval/`: intended new comparison output.
 - `companion/index.py`: optional offline SQLite snapshot/chunk/vector persistence; invariants in [docs/index.md](docs/index.md).
 - `tests/`: mocked model behavior and temporary ledgers only. `docs/`: milestone reports and budget instructions.
+- `companion/evals/pricing.py`: independent offline cost recomputation; see [docs/evals-pricing.md](docs/evals-pricing.md) for historical pricing, NULL semantics and ledger limits.
 
 Activate `.venv`; install with `pip install -r requirements-dev.txt` and `pip install -e . --no-deps`. Run `python -m pytest -q`; no separate lint/build check is configured. CLI help: `python -m companion --help`. Offline report: `python -m companion report --out <folder>`.
 
