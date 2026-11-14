@@ -1,6 +1,7 @@
 """Thin wrapper around the OpenAI Responses API with retries and usage accounting."""
 
 import json
+import copy
 import math
 import os
 import sqlite3
@@ -145,7 +146,7 @@ def client_session(settings: Settings):
             holder['client'].close()
 
 
-def _usage_dict(usage) -> dict:
+def _usage_dict(usage, *, all_writes_30m=False) -> dict:
     if usage is None:
         raise BudgetError('missing usage; charge remains reserved')
     details = getattr(usage, 'input_tokens_details', None)
@@ -163,9 +164,14 @@ def _usage_dict(usage) -> dict:
     if type(total) is not int or total != values['input_tokens'] + values['output_tokens']:
         raise BudgetError('inconsistent total usage; charge remains reserved')
     writes = getattr(details, 'cache_write_tokens_details', None)
-    if values['cache_write_tokens']:
-        if (getattr(writes, 'ttl_30m_tokens', None) != values['cache_write_tokens']
-                or getattr(writes, 'ttl_12h_tokens', None) != 0):
+    if writes is None:
+        if values['cache_write_tokens'] and not all_writes_30m:
+            raise BudgetError('unverified cache lifetime; charge remains reserved')
+    else:
+        short = getattr(writes, 'ttl_30m_tokens', None)
+        long = getattr(writes, 'ttl_12h_tokens', None)
+        if (type(short) is not int or type(long) is not int
+                or short != values['cache_write_tokens'] or long != 0):
             raise BudgetError('unverified cache lifetime; charge remains reserved')
     return values
 
@@ -256,6 +262,7 @@ def call_model(
         kwargs.update(tools=tools, tool_choice=tool_choice, parallel_tool_calls=False)
     if text_format:
         kwargs["text"] = {"format": text_format}
+    kwargs = copy.deepcopy(kwargs)
 
     events = []
     start = time.perf_counter()
@@ -266,6 +273,21 @@ def call_model(
     try:
         if deadline is not None and time.perf_counter() >= deadline:
             raise DeadlineExceeded("investigation deadline reached", retryable=False)
+        if kwargs.get('prompt_cache_options') != {'ttl': '30m'}:
+            raise BudgetError('unverified request cache lifetime')
+        pending = [kwargs]
+        while pending:
+            value = pending.pop()
+            if isinstance(value, dict):
+                if 'prompt_cache_breakpoint' in value:
+                    breakpoint = value['prompt_cache_breakpoint']
+                    if not isinstance(breakpoint, dict) or breakpoint.get('ttl', '30m') != '30m':
+                        raise BudgetError('unverified request cache lifetime')
+                pending.extend(value.values())
+            elif isinstance(value, list):
+                pending.extend(value)
+            elif not isinstance(value, (str, int, float, bool, type(None))):
+                raise BudgetError('unverified request cache lifetime')
         holder = _session_client.get()
         if holder is None:
             client, owned = get_client(settings), True
@@ -273,7 +295,7 @@ def call_model(
             if 'client' not in holder:
                 holder['client'] = get_client(settings)
             client = holder['client']
-        if tools and any(t.get('type') != 'function' for t in tools):
+        if any(t.get('type') != 'function' for t in kwargs.get('tools', [])):
             raise BudgetError('built-in paid tools are not covered by the budget policy')
         ledger = Ledger()
         report(ledger)
@@ -287,7 +309,7 @@ def call_model(
                 resp = client.responses.create(**kwargs, timeout=min(settings.api_timeout_s, remaining))
                 if getattr(resp, 'service_tier', None) != 'default':
                     raise BudgetError('unverified response service tier; charge remains reserved')
-                usage = _usage_dict(resp.usage)
+                usage = _usage_dict(resp.usage, all_writes_30m=True)
                 if usage['output_tokens'] > settings.max_output_tokens:
                     raise BudgetError('usage exceeds request limit; charge remains reserved')
                 cost = ledger.settle(reservation, usage, getattr(resp, 'id', None))

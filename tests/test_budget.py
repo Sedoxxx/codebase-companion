@@ -159,3 +159,76 @@ def test_unknown_tier_and_missing_write_usage_do_not_become_zero(monkeypatch):
     status=Ledger().status()
     assert status['spent_usd']==0
     assert status['reserved_usd']==2*0.265572
+
+
+def test_sdk_usage_without_optional_cache_lifetime_settles(monkeypatch):
+    from openai.types.responses.response_usage import ResponseUsage
+
+    resp = response()
+    resp.usage = ResponseUsage.model_validate({
+        'input_tokens': 1000, 'output_tokens': 100, 'total_tokens': 1100,
+        'input_tokens_details': {'cached_tokens': 200, 'cache_write_tokens': 300},
+        'output_tokens_details': {'reasoning_tokens': 50},
+    })
+    client = Mock()
+    client.responses.create.return_value = resp
+    monkeypatch.setattr(llm, 'get_client', lambda s: client)
+    llm.call_model(Settings(), 'x', [])
+    assert client.responses.create.call_args.kwargs['prompt_cache_options'] == {'ttl': '30m'}
+    assert Ledger().status()['spent_usd'] == 0.0001395
+    assert Ledger().status()['reserved_usd'] == 0
+    with pytest.raises(BudgetError, match='cache lifetime'):
+        llm._usage_dict(resp.usage)
+
+
+@pytest.mark.parametrize('writes,short,long', [(300, 299, 1), (0, 0, 1), (0, False, 0)])
+def test_present_cache_lifetime_must_match_even_for_zero_writes(monkeypatch, writes, short, long):
+    client = Mock()
+    resp = response()
+    resp.usage.input_tokens_details.cache_write_tokens = writes
+    resp.usage.input_tokens_details.cache_write_tokens_details = NS(
+        ttl_30m_tokens=short, ttl_12h_tokens=long)
+    client.responses.create.return_value = resp
+    monkeypatch.setattr(llm, 'get_client', lambda s: client)
+    with pytest.raises(llm.LLMError, match='cache lifetime'):
+        llm.call_model(Settings(), 'x', [])
+    assert Ledger().status()['reserved_usd'] > 0
+
+
+@pytest.mark.parametrize('breakpoint', [{'ttl': '12h'}, {'ttl': 'invalid'}, None])
+def test_non_30m_cache_breakpoint_rejected_before_reservation_and_dispatch(monkeypatch, breakpoint):
+    get_client = Mock()
+    monkeypatch.setattr(llm, 'get_client', get_client)
+    items = [{'role': 'user', 'content': [{'type': 'input_text', 'text': 'x',
+                                           'prompt_cache_breakpoint': breakpoint}]}]
+    with pytest.raises(llm.LLMError, match='cache lifetime'):
+        llm.call_model(Settings(), 'x', items)
+    get_client.assert_not_called()
+    assert Ledger().status()['reserved_usd'] == 0
+
+
+@pytest.mark.parametrize('breakpoint', [{}, {'ttl': '30m'}])
+def test_30m_cache_breakpoint_allows_optional_lifetime_omission(monkeypatch, breakpoint):
+    client = Mock()
+    resp = response()
+    del resp.usage.input_tokens_details.cache_write_tokens_details
+    client.responses.create.return_value = resp
+    monkeypatch.setattr(llm, 'get_client', lambda s: client)
+    items = [{'role': 'user', 'content': [{'type': 'input_text', 'text': 'x',
+                                           'prompt_cache_breakpoint': breakpoint}]}]
+    llm.call_model(Settings(), 'x', items)
+    assert Ledger().status()['spent_usd'] == 0.0001395
+
+
+def test_paid_tool_guard_uses_the_copied_request(monkeypatch):
+    tools = [{'type': 'web_search'}]
+    client = Mock()
+    def initialize(_):
+        tools[0]['type'] = 'function'
+        return client
+    monkeypatch.setattr(llm, 'get_client', initialize)
+    with pytest.raises(llm.LLMError, match='built-in paid tools'):
+        llm.call_model(Settings(), 'x', [], tools=tools)
+    client.responses.create.assert_not_called()
+    assert Ledger().status()['reserved_usd'] == 0
+    assert Ledger().status()['spent_usd'] == 0
