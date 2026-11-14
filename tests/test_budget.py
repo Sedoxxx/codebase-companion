@@ -181,6 +181,39 @@ def test_sdk_usage_without_optional_cache_lifetime_settles(monkeypatch):
         llm._usage_dict(resp.usage)
 
 
+@pytest.mark.parametrize('details,valid', [
+    ({'ttl_30m_tokens': 300, 'ttl_12h_tokens': 0}, True),
+    ({'ttl_30m_tokens': 299, 'ttl_12h_tokens': 1}, False),
+    ({'ttl_30m_tokens': 300}, False),
+    ({'ttl_30m_tokens': 300, 'ttl_12h_tokens': False}, False),
+    ({'ttl_30m_tokens': 'secret-token', 'ttl_12h_tokens': 0}, False),
+])
+def test_sdk_cache_lifetime_detail_dict(monkeypatch, details, valid):
+    from openai.types.responses.response_usage import ResponseUsage
+
+    resp = response()
+    resp.usage = ResponseUsage.model_validate({
+        'input_tokens': 1000, 'output_tokens': 100, 'total_tokens': 1100,
+        'input_tokens_details': {'cached_tokens': 200, 'cache_write_tokens': 300,
+                                 'cache_write_tokens_details': details},
+        'output_tokens_details': {'reasoning_tokens': 50},
+    })
+    assert isinstance(resp.usage.input_tokens_details.cache_write_tokens_details, dict)
+    client = Mock()
+    client.responses.create.return_value = resp
+    monkeypatch.setattr(llm, 'get_client', lambda s: client)
+    if valid:
+        llm.call_model(Settings(), 'x', [])
+        assert Ledger().status()['spent_usd'] == 0.0001395
+        assert Ledger().status()['reserved_usd'] == 0
+    else:
+        with pytest.raises(llm.LLMError, match='cache lifetime') as error:
+            llm.call_model(Settings(), 'x', [])
+        assert 'secret-token' not in str(error.value)
+        assert 'writes=300' in str(error.value)
+        assert Ledger().status()['reserved_usd'] > 0
+
+
 @pytest.mark.parametrize('writes,short,long', [(300, 299, 1), (0, 0, 1), (0, False, 0)])
 def test_present_cache_lifetime_must_match_even_for_zero_writes(monkeypatch, writes, short, long):
     client = Mock()
