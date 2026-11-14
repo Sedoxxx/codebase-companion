@@ -1,0 +1,23 @@
+{
+  "schema_version": 1,
+  "currency": "USD",
+  "provider": "openai",
+  "tier": "standard_global",
+  "cache_ttl": "30m",
+  "effective_date": null,
+  "verified_at": "2026-10-27",
+  "source": "https://developers.openai.com/api/docs/pricing",
+  "runtime_version": "2026-10-27-standard-30m-149847ab8ae4",
+  "synthetic": false,
+  "unit": "USD per 1000000 tokens",
+  "max_input_tokens": 1050000,
+  "max_output_tokens": 128000,
+  "long_context_threshold": 272000,
+  "long_context_input_multiplier": "2",
+  "long_context_output_multiplier": "1.5",
+  "cache_write_multiplier": "1.25",
+  "rates": {
+    "gpt-6-luna": {"input": "0.10", "cached_input": "0.01", "output": "0.50"},
+    "gpt-6.1-sol": {"input": "2.00", "cached_input": "0.10", "output": "10.00"}
+  }
+}
