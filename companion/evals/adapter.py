@@ -1,6 +1,8 @@
 """Pure native-event adapter, with privacy before validation and serialization."""
 import hashlib
 import json
+import math
+import re
 
 from pydantic import ValidationError
 
@@ -51,6 +53,23 @@ def adapt_native(raw: dict, *, attempt_id: str | None = None, retain_text: bool 
         ('parent_model_call_id', 'duration_s', 'ttft_s') if k not in clean}
     if clean.get('usage') is None:
         metadata['usage_unknown_reason'] = 'native usage absent'
+    # Only fixed accounting actions and bounded numeric values survive the privacy boundary.
+    action = clean.get('action')
+    if clean.get('event') == 'controller' and isinstance(action, str) and action in {'budget_settled', 'budget_uncertain'}:
+        metadata['accounting_action'] = action
+        reservation = clean.get('reservation_id')
+        if isinstance(reservation, str) and 0 < len(reservation) <= 160:
+            metadata['reservation_ref'] = canonical_argument_hash(reservation)
+        version = clean.get('pricing_version')
+        if isinstance(version, str) and re.fullmatch(r'[A-Za-z0-9_.-]{1,128}', version):
+            metadata['accounting_pricing_version'] = version
+        reserved = clean.get('reserved_usd')
+        if (type(reserved) is int or type(reserved) is float and math.isfinite(reserved)) and reserved >= 0:
+            metadata['accounting_reserved_usd'] = str(reserved)
+    if clean.get('event') == 'model_call' or metadata.get('accounting_action') == 'budget_settled':
+        reported = clean.get('cost_usd')
+        if (type(reported) is int or type(reported) is float and math.isfinite(reported)) and reported >= 0:
+            metadata['accounting_reported_usd'] = str(reported)
     if 'args' in clean:
         metadata['argument_hash'] = canonical_argument_hash(clean['args'])
     # Preserve evidence provenance, omit source-bearing paths by default.

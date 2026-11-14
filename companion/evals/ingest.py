@@ -149,9 +149,19 @@ def ingest_trace_batch(connection, path: Path, *, attempt_id: str | None = None,
         old = connection.execute('SELECT to_json(native_event) FROM native_event WHERE event_id = ?',
                                  [event.event_id]).fetchone()
         if old:
-            if json.loads(old[0]) != data:
-                counts['conflicts'] += 1
-                continue
+            previous = json.loads(old[0])
+            if previous != data:
+                accounting = {'accounting_action', 'reservation_ref', 'accounting_pricing_version',
+                              'accounting_reserved_usd', 'accounting_reported_usd'}
+                old_metadata = previous.pop('metadata')
+                new_metadata = data['metadata']
+                stripped = {k: v for k, v in new_metadata.items() if k not in accounting}
+                if previous != {k: v for k, v in data.items() if k != 'metadata'} or old_metadata != stripped:
+                    counts['conflicts'] += 1
+                    continue
+                # The unchanged artifact prefix proves the old metadata can be enriched safely.
+                connection.execute('UPDATE native_event SET metadata = ? WHERE event_id = ?',
+                                   [json.dumps(new_metadata), event.event_id])
             counts['duplicates'] += 1
         else:
             connection.execute('INSERT INTO native_event VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)',
