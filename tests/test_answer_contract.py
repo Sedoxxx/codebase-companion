@@ -86,7 +86,7 @@ def test_empty_interactive_reply_stays_unresolved(monkeypatch, capsys):
     monkeypatch.setattr('select.select', lambda *args: ([cli.sys.stdin], [], []))
     monkeypatch.setattr(cli.sys.stdin, 'readline', lambda: '  \n')
 
-    def local_run(system, ticket, repo, settings, path, *, on_question, poll_reply, repo_path):
+    def local_run(system, ticket, repo, settings, path, *, on_question, poll_reply, repo_path, on_event=None):
         tracer = Tracer(None)
         return agent.run_agent(ticket, Snapshot.load(repo), settings, tracer,
                                ask_user=lambda question: poll_reply(), answer_contract=True), tracer
@@ -137,7 +137,7 @@ def test_cli_run_missing_clarification_uses_default_reply(monkeypatch, capsys):
     monkeypatch.setattr('companion.tasks.get_task', lambda _:
                         {'id': 'R01', 'ticket': 'Question', 'repo': 'requests'})
 
-    def local_run(system, ticket, repo, settings, path, *, user_reply, task_id):
+    def local_run(system, ticket, repo, settings, path, *, user_reply, task_id, on_event=None):
         tracer = Tracer(None)
         return agent.run_agent(ticket, Snapshot.load(repo), settings, tracer,
                                ask_user=lambda question: user_reply, answer_contract=True), tracer
