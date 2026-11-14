@@ -61,7 +61,7 @@ def adapt_native(raw: dict, *, attempt_id: str | None = None, retain_text: bool 
         metadata['evidence'] = [{k: e[k] for k in ('start', 'end', 'start_line', 'end_line',
             'fully_observed', 'truncated') if k in e and (type(e[k]) in (int, bool) or e[k] is None)}
             for e in evidence if isinstance(e, dict)]
-        metadata['evidence_path_hashes'] = [canonical_argument_hash(e.get('path'))
+        metadata['evidence_path_hashes'] = [canonical_argument_hash(e['path']) if isinstance(e.get('path'), str) else None
             for e in evidence if isinstance(e, dict)]
     seq = clean.get('seq')
     return NativeEvent.model_validate({

@@ -9,7 +9,7 @@ from pydantic import ValidationError
 
 from companion.evals.adapter import adapt_line, adapt_native, canonical_argument_hash
 from companion.evals.fixtures import synthetic_attempts, write_fixtures
-from companion.evals.migrations import CHECKSUM_V1, DDL_V1, TABLES, migrate
+from companion.evals.migrations import CHECKSUM_V1, CHECKSUM_V2, DDL_V1, TABLES, migrate
 from companion.evals.schema import Attempt, Evidence, IngestionReject, ModelCall, NativeEvent, Outcome, Usage
 from companion.trace import Tracer
 
@@ -126,7 +126,7 @@ def test_migration_bootstrap_roundtrip_and_drift_rollback():
     con = duckdb.connect(':memory:')
     migrate(con)
     migrate(con)
-    assert con.execute('SELECT * FROM eval_schema_migration').fetchall() == [(1, CHECKSUM_V1)]
+    assert con.execute('SELECT * FROM eval_schema_migration').fetchall() == [(1, CHECKSUM_V1), (2, CHECKSUM_V2)]
     tables = {row[0] for row in con.execute('SHOW TABLES').fetchall()}
     assert set(TABLES) <= tables
     attempt = Attempt(id='a', experiment_id='e')

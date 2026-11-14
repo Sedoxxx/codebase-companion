@@ -1,11 +1,12 @@
 """Import native evaluation manifests and traces into the optional warehouse."""
+import hashlib
 import json
 import math
 import re
 from pathlib import Path
 
 from .adapter import adapt_line, canonical_argument_hash
-from .ingest import ingest_trace, reject_line, store
+from .ingest import assert_trace_prefix, ingest_trace_batch, reject_line, store
 from .migrations import migrate
 from .schema import Attempt, Experiment, IngestionReject, Outcome
 
@@ -32,8 +33,8 @@ def _rows(path):
     return rows
 
 
-def _mismatched_trace(path, expected):
-    for number, line in enumerate(path.read_text(encoding='utf-8').splitlines(), 1):
+def _mismatched_trace(content, expected):
+    for number, line in enumerate(content.decode('utf-8').splitlines(), 1):
         event = adapt_line(line, line_number=number)
         if isinstance(event, IngestionReject) or event.event != 'run_start':
             continue
@@ -98,8 +99,13 @@ def ingest_experiment(connection, folder: Path) -> dict:
                 counts['duplicates' if previous == run else 'conflicts'] += 1
                 continue
             prior = by_key.get(key, [])
-            mismatch = _mismatched_trace(path, {'system': system, 'task_id': task,
-                                                'fingerprint': fingerprint}) if path.is_file() else None
+            content = path.read_bytes() if path.is_file() else None
+            if content is not None:
+                assert_trace_prefix(connection, attempt_id, content)
+            elif connection.execute('SELECT 1 FROM trace_artifact WHERE attempt_id = ?', [attempt_id]).fetchone():
+                raise ValueError('previously imported trace is missing; data was not modified')
+            mismatch = _mismatched_trace(content, {'system': system, 'task_id': task,
+                                                   'fingerprint': fingerprint}) if content is not None else None
             attempt = Attempt(id=attempt_id, experiment_id=experiment_id, task_id=task,
                               repetition_id=f'{system}:{repetition}', attempt_number=len(prior) + 1,
                               retry_of=prior[-1] if prior else None,
@@ -115,9 +121,9 @@ def ingest_experiment(connection, folder: Path) -> dict:
                 reject_line(connection, bad_line, number, path)
                 counts['mismatched_traces'] += 1
                 invalid_attempts.add(attempt_id)
-            elif path.is_file():
-                # Each complete trace is imported after the manifest transaction.
-                attempts[attempt_id] = (run, path)
+            elif content is not None:
+                # Bind trace ingestion to the bytes validated in the manifest.
+                attempts[attempt_id] = (run, path, hashlib.sha256(content).hexdigest())
             else:
                 counts['missing_traces'] += 1
         for index, (judgment, line, reason) in enumerate(judges, 1):
@@ -148,16 +154,16 @@ def ingest_experiment(connection, folder: Path) -> dict:
         connection.execute('CREATE OR REPLACE VIEW latest_attempt AS '
                            'SELECT * FROM attempt QUALIFY row_number() OVER '
                            '(PARTITION BY experiment_id, task_id, repetition_id ORDER BY attempt_number DESC) = 1')
+        for attempt_id, value in attempts.items():
+            if isinstance(value, tuple):
+                _, path, digest = value
+                event_counts = ingest_trace_batch(connection, path, attempt_id=attempt_id, expected_hash=digest)
+                for key in ('inserted', 'duplicates', 'conflicts', 'rejected', 'orphan_results', 'missing_final'):
+                    counts[key] += event_counts[key]
         connection.execute('COMMIT')
     except BaseException:
         connection.execute('ROLLBACK')
         raise
-    for attempt_id, value in attempts.items():
-        if isinstance(value, tuple):
-            _, path = value
-            event_counts = ingest_trace(connection, path, attempt_id=attempt_id)
-            for key in ('inserted', 'duplicates', 'conflicts', 'rejected', 'orphan_results', 'missing_final'):
-                counts[key] += event_counts[key]
     return counts
 
 

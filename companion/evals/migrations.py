@@ -36,6 +36,9 @@ def ddl() -> str:
 
 DDL_V1 = ddl()
 CHECKSUM_V1 = hashlib.sha256(DDL_V1.encode()).hexdigest()
+DDL_V2 = ("CREATE TABLE evidence_origin (evidence_id VARCHAR PRIMARY KEY, native_event_id VARCHAR NOT NULL, path_hash VARCHAR);"
+          "CREATE TABLE trace_artifact (attempt_id VARCHAR PRIMARY KEY, size_bytes BIGINT NOT NULL, content_hash VARCHAR NOT NULL);")
+CHECKSUM_V2 = hashlib.sha256(DDL_V2.encode()).hexdigest()
 
 
 def migrate(connection) -> None:
@@ -45,11 +48,14 @@ def migrate(connection) -> None:
         connection.execute('CREATE TABLE IF NOT EXISTS eval_schema_migration '
                            '(version INTEGER PRIMARY KEY, checksum VARCHAR NOT NULL)')
         versions = connection.execute('SELECT version, checksum FROM eval_schema_migration ORDER BY version').fetchall()
-        if versions and versions != [(1, CHECKSUM_V1)]:
+        if versions not in ([], [(1, CHECKSUM_V1)], [(1, CHECKSUM_V1), (2, CHECKSUM_V2)]):
             raise ValueError('unsupported or modified evaluation schema')
         if not versions:
             connection.execute(DDL_V1)
             connection.execute('INSERT INTO eval_schema_migration VALUES (1, ?)', [CHECKSUM_V1])
+        if len(versions) < 2:
+            connection.execute(DDL_V2)
+            connection.execute('INSERT INTO eval_schema_migration VALUES (2, ?)', [CHECKSUM_V2])
         connection.execute('COMMIT')
     except BaseException:
         connection.execute('ROLLBACK')

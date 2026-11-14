@@ -52,16 +52,17 @@ Inspect the exact DuckDB DDL without creating a database:
 python -c 'from companion.evals.migrations import DDL_V1; print(DDL_V1)'
 ```
 
-`migrate(connection)` bootstraps all tables and a version/checksum record in a
-single DuckDB transaction. Reapplying v1 is a no-op. An unknown version, changed
-checksum or pre-existing conflicting table aborts without partial table creation.
+`migrate(connection)` bootstraps or upgrades tables and version/checksum records in
+a single DuckDB transaction. Reapplying migrations is a no-op. An unknown version,
+changed checksum or pre-existing conflicting table aborts without partial creation.
 Models provide application-level validation; SQL columns provide storage types
 and primary keys, not the whole model contract. Structured fields use JSON.
 No import of DuckDB occurs in the agent runtime. The optional extra is installed
 in the Python 3.12 CI job; the agent retains its Python 3.11/3.12/3.14 CI matrix.
 
-This is a bootstrap schema. Future changes must add explicit ordered migrations,
-not edit a deployed v1 definition or clear its checksum. Legacy native traces have
+Version 2 adds `evidence_origin` and `trace_artifact` without changing the v1
+checksum. Future changes must add ordered migrations rather than edit a deployed
+definition or clear its checksum. Legacy native traces have
 no pipeline schema version and are handled by the v1 adapter; a native explicit
 version other than 1 is rejected. Existing experiment `config.json` schema v2 is
 a different contract and is not a native event or a pipeline database version.
@@ -123,8 +124,8 @@ reported separately in the PR.
 existing metadata-only adapter in a DuckDB transaction. `ingest_experiment` in
 `companion.evals.import_experiment` imports config, runs and judgment coverage,
 preserves retries and exposes `latest_attempt`; legacy attempt identity includes the relative
-trace path so different systems can use the same basename; trace batches commit separately so
-interrupted imports can be resumed. Calls return counts for duplicates, conflicts,
+trace path so different systems can use the same basename. A manifest and its trace
+batches commit as one transaction; interrupted imports can be resumed. Calls return counts for duplicates, conflicts,
 invalid rows, missing traces, orphan tool results and missing finals. File paths
 outside the experiment are refused. `export_events_parquet(connection, path)` exports
 the metadata-only event table and refuses to overwrite an existing destination.
@@ -137,9 +138,15 @@ Hashes of low-entropy content and predictable paths may still be guessed. Native
 events are retained in the warehouse; model-call usage, tool calls and
 observed evidence ranges are also normalized when their recorded values are valid.
 Tool parentage, evidence path and unrecorded timings stay null; no adjacency is
-inferred. Invalid normalized records leave the native event intact and produce a safe
+inferred. `evidence_origin` links each normalized range to its source event and
+nullable hashed path, distinguishing equal ranges in different files without
+storing their paths. Invalid normalized records leave the native event intact and produce a safe
 reject. Recorded run-start system, task ID and fingerprint are checked against the
 manifest when present. Mismatched traces are not imported or judged; missing identity
-fields remain unverified. Complete judgment payloads and stronger cross-artifact
+fields remain unverified. `trace_artifact` records each accepted trace prefix
+length and SHA-256; reimports fail if that prefix changes or disappears. A trace
+may be extended only without changing already accepted lines. Warehouses with
+previously ingested but untracked traces cannot establish their provenance and
+require a new warehouse. Complete judgment payloads and stronger cross-artifact
 consistency checks remain to be done. #27 is not complete; do not use this
 importer as live evaluation evidence.

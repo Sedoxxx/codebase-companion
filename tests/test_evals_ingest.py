@@ -15,7 +15,8 @@ def test_trace_ingestion_idempotence_conflict_and_private_reject(tmp_path):
     assert ingest_trace(connection, path) == {'inserted': 0, 'duplicates': 1, 'conflicts': 0, 'rejected': 1, 'orphan_results': 0, 'missing_final': 1}
     raw['model'] = 'different'
     path.write_text(json.dumps(raw) + '\n')
-    assert ingest_trace(connection, path)['conflicts'] == 1
+    with pytest.raises(ValueError, match='trace artifact changed'):
+        ingest_trace(connection, path)
     assert connection.execute('SELECT COUNT(*) FROM native_event').fetchone()[0] == 1
     assert 'private' not in str(connection.execute('SELECT * FROM native_event').fetchall())
     assert 'private' not in str(connection.execute('SELECT * FROM ingestion_reject').fetchall())
@@ -176,6 +177,9 @@ def test_normalize_real_native_trace_without_inventing_parentage():
     assert db.execute('SELECT count(*) FROM tool_call').fetchone()[0] > 0
     assert db.execute('SELECT count(*) FROM tool_call WHERE parent_model_call_id IS NOT NULL').fetchone()[0] == 0
     assert db.execute('SELECT count(*) FROM evidence').fetchone()[0] == len(spans)
+    origins = db.execute('SELECT native_event_id, path_hash FROM evidence_origin').fetchall()
+    assert len(origins) == len(spans) and all(event_id and path_hash for event_id, path_hash in origins)
+    assert all(path not in str(origins) for path, _, _ in spans)
     assert all(path not in str(db.execute('SELECT * FROM evidence').fetchall()) for path, _, _ in spans)
     assert ingest_trace(db, trace)['conflicts'] == 0
     assert db.execute('SELECT count(*) FROM evidence').fetchone()[0] == len(spans)
@@ -212,3 +216,109 @@ def test_mismatched_trace_is_rejected_without_persisting_private_source(tmp_path
     assert db.execute('SELECT count(*) FROM outcome').fetchone()[0] == 0
     assert db.execute('SELECT count(*) FROM ingestion_reject').fetchone()[0] == 2
     assert 'customer private source' not in str(db.execute('SELECT * FROM ingestion_reject').fetchall())
+
+
+def test_changed_trace_aborts_manifest_without_replacing_previous_data(tmp_path):
+    from companion.evals.import_experiment import ingest_experiment
+
+    (tmp_path / 'config.json').write_text('{}')
+    run = {'system': 'agent', 'task_id': 'D01', 'run': 1, 'attempt_id': 'a', 'trace': 'trace.jsonl'}
+    (tmp_path / 'runs.jsonl').write_text(json.dumps(run) + '\n')
+    (tmp_path / 'judgments.jsonl').write_text(json.dumps({'system': 'agent', 'task_id': 'D01',
+        'run': 1, 'attempt_id': 'a', 'coverage': 1}) + '\n')
+    trace = tmp_path / 'trace.jsonl'
+    first = {'run_id': 'a', 'seq': 1, 'event': 'run_start', 'system': 'agent', 'task_id': 'D01'}
+    trace.write_text(json.dumps(first) + '\n')
+    db = duckdb.connect(':memory:')
+    ingest_experiment(db, tmp_path)
+    before = {table: db.execute(f'SELECT * FROM {table}').fetchall()
+              for table in ('attempt', 'outcome', 'native_event', 'trace_artifact')}
+    first['task_id'] = 'D02'
+    trace.write_text(json.dumps(first) + '\n')
+    with pytest.raises(ValueError, match='trace artifact changed'):
+        ingest_experiment(db, tmp_path)
+    after = {table: db.execute(f'SELECT * FROM {table}').fetchall() for table in before}
+    assert before == after
+
+
+def test_partial_trace_append_resumes_without_changing_imported_prefix(tmp_path):
+    trace = tmp_path / 'trace.jsonl'
+    first = json.dumps({'run_id': 'a', 'seq': 1, 'event': 'run_start'}) + '\n'
+    trace.write_text(first)
+    db = duckdb.connect(':memory:')
+    ingest_trace(db, trace)
+    with trace.open('a') as f:
+        f.write(json.dumps({'run_id': 'a', 'seq': 2, 'event': 'final'}) + '\n')
+    result = ingest_trace(db, trace)
+    assert result['duplicates'] == 1 and result['inserted'] == 1
+    assert result['missing_final'] == 0
+
+
+def test_distinct_paths_for_equal_spans_keep_event_linkage(tmp_path):
+    from companion.evals.adapter import canonical_argument_hash
+
+    trace = tmp_path / 'trace.jsonl'
+    events = [{'run_id': 'a', 'seq': 1, 'event': 'tool_call', 'tool': 'read_lines'},
+              {'run_id': 'a', 'seq': 2, 'event': 'tool_result', 'tool': 'read_lines',
+               'evidence': [['first.py', 1, 4], ['second.py', 1, 4]]}]
+    trace.write_text(''.join(json.dumps(event) + '\n' for event in events))
+    db = duckdb.connect(':memory:')
+    ingest_trace(db, trace)
+    rows = db.execute('SELECT e.start_line, e.end_line, o.native_event_id, o.path_hash '
+                      'FROM evidence e JOIN evidence_origin o ON e.id = o.evidence_id').fetchall()
+    assert len(rows) == 2 and {(r[0], r[1]) for r in rows} == {(1, 4)}
+    assert {r[3] for r in rows} == {canonical_argument_hash('first.py'), canonical_argument_hash('second.py')}
+    assert len({r[2] for r in rows}) == 1
+    assert 'first.py' not in str(rows) and 'second.py' not in str(rows)
+
+
+def test_append_cannot_change_a_previously_accepted_unterminated_line(tmp_path):
+    trace = tmp_path / 'trace.jsonl'
+    trace.write_text(json.dumps({'run_id': 'a', 'seq': 1, 'event': 'final'}))
+    db = duckdb.connect(':memory:')
+    ingest_trace(db, trace)
+    with trace.open('a') as f:
+        f.write(' invalid')
+    with pytest.raises(ValueError, match='previously accepted trace line'):
+        ingest_trace(db, trace)
+    assert db.execute('SELECT count(*) FROM native_event').fetchone()[0] == 1
+
+
+def test_trace_change_after_manifest_validation_rolls_back_everything(tmp_path, monkeypatch):
+    from companion.evals import import_experiment
+
+    (tmp_path / 'config.json').write_text('{}')
+    run = {'system': 'agent', 'task_id': 'D01', 'run': 1, 'attempt_id': 'a', 'trace': 'trace.jsonl'}
+    (tmp_path / 'runs.jsonl').write_text(json.dumps(run) + '\n')
+    (tmp_path / 'judgments.jsonl').write_text(json.dumps({'system': 'agent', 'task_id': 'D01',
+        'run': 1, 'attempt_id': 'a', 'coverage': 1}) + '\n')
+    trace = tmp_path / 'trace.jsonl'
+    trace.write_text(json.dumps({'run_id': 'a', 'seq': 1, 'event': 'run_start',
+                                 'system': 'agent', 'task_id': 'D01'}) + '\n')
+    original = import_experiment.ingest_trace_batch
+    def change_source(connection, path, **kwargs):
+        path.write_text(json.dumps({'run_id': 'a', 'seq': 1, 'event': 'run_start',
+                                    'system': 'agent', 'task_id': 'D02'}) + '\n')
+        return original(connection, path, **kwargs)
+    monkeypatch.setattr(import_experiment, 'ingest_trace_batch', change_source)
+    db = duckdb.connect(':memory:')
+    with pytest.raises(ValueError, match='trace artifact changed after manifest validation'):
+        import_experiment.ingest_experiment(db, tmp_path)
+    for table in ('experiment', 'attempt', 'outcome', 'native_event', 'trace_artifact'):
+        assert db.execute(f'SELECT count(*) FROM {table}').fetchone()[0] == 0
+
+
+def test_old_untracked_trace_requires_new_warehouse(tmp_path):
+    from companion.evals.migrations import CHECKSUM_V1, DDL_V1
+
+    db = duckdb.connect(':memory:')
+    db.execute('CREATE TABLE eval_schema_migration (version INTEGER PRIMARY KEY, checksum VARCHAR NOT NULL)')
+    db.execute(DDL_V1)
+    db.execute('INSERT INTO eval_schema_migration VALUES (1, ?)', [CHECKSUM_V1])
+    db.execute("INSERT INTO native_event (attempt_id, event_id, seq, event) VALUES ('a', 'old', 1, 'final')")
+    trace = tmp_path / 'trace.jsonl'
+    trace.write_text('{"run_id":"a","seq":1,"event":"final"}\n')
+    with pytest.raises(ValueError, match='before artifact tracking'):
+        ingest_trace(db, trace)
+    assert db.execute('SELECT count(*) FROM native_event').fetchone()[0] == 1
+    assert db.execute('SELECT count(*) FROM trace_artifact').fetchone()[0] == 0
