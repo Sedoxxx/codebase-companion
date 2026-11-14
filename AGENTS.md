@@ -25,6 +25,7 @@ Codebase Companion investigates Python tickets using read-only frozen snapshots 
 - `companion/evaluate.py`: frozen tasks → runner → `metrics.py` and `judge.py` → `report.py`; `experiment.py` fingerprints source/data and locks resume directories.
 - `data/`: frozen M2 tasks and licensed snapshots. Never tune gold or replace tasks to improve M3 headline results.
 - `results/m2-eval/`: archival results; never resume or overwrite. `results/m3-eval/`: intended new comparison output.
+- `companion/index.py`: optional offline SQLite snapshot/chunk/vector persistence; invariants in [docs/index.md](docs/index.md).
 - `tests/`: mocked model behavior and temporary ledgers only. `docs/`: milestone reports and budget instructions.
 - `companion/evals/pricing.py`: independent offline cost recomputation; see [docs/evals-pricing.md](docs/evals-pricing.md) for historical pricing, NULL semantics and ledger limits.
 

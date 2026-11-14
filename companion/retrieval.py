@@ -101,6 +101,24 @@ def ranked_hits(snapshot, query: str, *, path_filter: str | None = None,
 
 
 
+def definitions(lines, *, deadline=None):
+    try:
+        tree = ast.parse('\n'.join(lines))
+    except (SyntaxError, ValueError, RecursionError, MemoryError):
+        return
+    pending = [(tree, '')]
+    while pending:
+        _check(deadline)
+        node, prefix = pending.pop()
+        for child in ast.iter_child_nodes(node):
+            if isinstance(child, (ast.ClassDef, ast.FunctionDef, ast.AsyncFunctionDef)):
+                qualified = prefix + child.name
+                yield qualified, child.lineno, child.end_lineno
+                pending.append((child, qualified + '.'))
+            else:
+                pending.append((child, prefix))
+
+
 def symbol_hits(snapshot, symbol: str, *, path_filter: str | None = None,
                 limit: int = 20, deadline: float | None = None) -> list[Hit]:
     """Case-sensitive exact Python definitions, then token references.
@@ -112,35 +130,20 @@ def symbol_hits(snapshot, symbol: str, *, path_filter: str | None = None,
     if not symbol or any(not part.isidentifier() for part in symbol.split('.')) or limit < 1:
         return []
     leaf = symbol.split('.')[-1]
-    definitions, references = [], []
+    definitions_found, references = [], []
     for path in _paths(snapshot, path_filter, deadline):
         lines = snapshot.lines(path)
         declared = set()
         if path.endswith('.py'):
-            try:
-                tree = ast.parse('\n'.join(lines))
-            except (SyntaxError, ValueError, RecursionError, MemoryError):
-                tree = None
-
-            if tree is not None:
-                pending = [(tree, '')]
-                while pending:
-                    _check(deadline)
-                    node, prefix = pending.pop()
-                    for child in ast.iter_child_nodes(node):
-                        if isinstance(child, (ast.ClassDef, ast.FunctionDef, ast.AsyncFunctionDef)):
-                            qualified = prefix + child.name
-                            if symbol == qualified or ('.' not in symbol and symbol == child.name):
-                                definitions.append(Hit(snapshot.commit, path, child.lineno, child.lineno, 1.0, 'definition'))
-                                definitions.sort(key=lambda h: (h.path, h.start, h.end))
-                                del definitions[limit:]
-                                declared.add(child.lineno)
-                            pending.append((child, qualified + '.'))
-                        else:
-                            pending.append((child, prefix))
+            for qualified, start, _ in definitions(lines, deadline=deadline):
+                if symbol == qualified or ('.' not in symbol and symbol == qualified.split('.')[-1]):
+                    definitions_found.append(Hit(snapshot.commit, path, start, start, 1.0, 'definition'))
+                    definitions_found.sort(key=lambda h: (h.path, h.start, h.end))
+                    del definitions_found[limit:]
+                    declared.add(start)
         for line, text in enumerate(lines, 1):
             _check(deadline)
             if len(references) < limit and line not in declared and leaf in _WORD.findall(text):
                 references.append(Hit(snapshot.commit, path, line, line, 0.0, 'reference'))
     _check(deadline)
-    return sorted(definitions + references, key=lambda h: (-h.score, h.path, h.start, h.end))[:limit]
+    return sorted(definitions_found + references, key=lambda h: (-h.score, h.path, h.start, h.end))[:limit]
