@@ -11,6 +11,7 @@ from .runner import SYSTEMS, VARIANTS
 from .agent import DEFAULT_USER_REPLY
 from .worker import run_cancellable
 from .trace import format_trace, load_trace
+from .tools import Snapshot
 
 
 def _settings(args) -> Settings:
@@ -31,7 +32,16 @@ def _default_trace(name: str) -> Path:
     return RESULTS_DIR / "runs" / f"{time.strftime('%Y%m%d-%H%M%S')}_{name}_{uuid.uuid4().hex}.jsonl"
 
 
-def _print_result(result: dict, trace_path: Path) -> None:
+def _print_progress(event: dict) -> None:
+    if event['event'] == 'run_start':
+        print(f"Snapshot: {event['snapshot']}", file=sys.stderr, flush=True)
+    elif event['event'] == 'tool_result':
+        state = 'ok' if event['ok'] else event.get('error_kind', 'error')
+        print(f"Step {event.get('step', '?')}: {event['tool']} ({state}), "
+              f"{event.get('new_lines', 0)} new source lines", file=sys.stderr, flush=True)
+
+
+def _print_result(result: dict, trace_path: Path, source_root: Path | None = None) -> None:
     t = result["totals"]
     print(result["answer"] or "(no answer)")
     print("\n---")
@@ -40,6 +50,20 @@ def _print_result(result: dict, trace_path: Path) -> None:
           f"tokens in/out={t['input_tokens']}/{t['output_tokens']}  cost=${t['cost_usd']:.4f}  time={t['latency_s']}s")
     if result.get("usage_complete") is False:
         print("Usage above covers observed completed calls only; in-flight charges are unknown.")
+    print("Unknown: semantic correctness has not been independently reviewed.")
+    if result['status'] != 'complete':
+        print("Investigation is incomplete; check unresolved requirements and evidence in the answer.")
+    spans = sorted(set(tuple(span) for span in result.get('evidence', [])))
+    if spans:
+        print("Inspected source ranges (observed evidence, not proof of a claim):")
+        for path, start, end in spans:
+            print(f"  {path}:{start}-{end}")
+            if source_root is not None:
+                target = (source_root / path).resolve()
+                if source_root.resolve() in target.parents:
+                    print(f"    {target.as_uri()}#L{start}")
+    else:
+        print("Inspected source ranges: none recorded.")
     print(f"trace: {trace_path}")
 
 
@@ -74,11 +98,13 @@ def cmd_ask(args) -> None:
         return None
 
     trace = Path(args.trace) if args.trace else _default_trace(f"{system}_ask_{args.repo}")
+    source_root = Path(args.repo_path).resolve() if args.repo_path else Snapshot.load(args.repo).root
+    print(f"Investigating {source_root} with {system}. Press Ctrl-C to cancel.", file=sys.stderr, flush=True)
     result, _ = run_cancellable(system, args.question, args.repo, _settings(args), trace,
                            on_question=on_question if sys.stdin.isatty() else None,
-                           poll_reply=poll_reply if sys.stdin.isatty() else None,
+                           poll_reply=poll_reply if sys.stdin.isatty() else None, on_event=_print_progress,
                            repo_path=Path(args.repo_path) if args.repo_path else None)
-    _print_result(result, trace)
+    _print_result(result, trace, source_root)
 
 
 def cmd_run(args) -> None:
@@ -88,9 +114,12 @@ def cmd_run(args) -> None:
     system = args.variant or args.system
     trace = Path(args.trace) if args.trace else _default_trace(f"{system}_{task['id']}")
     reply = task.get("clarification") or (DEFAULT_USER_REPLY if system in VARIANTS or system == "agent_contract" else "No preference, use your best judgement.")
+    source_root = Snapshot.load(task['repo']).root
+    print(f"Investigating {task['id']} in {source_root} with {system}. Press Ctrl-C to cancel.",
+          file=sys.stderr, flush=True)
     result, _ = run_cancellable(system, task["ticket"], task["repo"], _settings(args), trace,
-                           user_reply=reply, task_id=task["id"])
-    _print_result(result, trace)
+                           user_reply=reply, task_id=task["id"], on_event=_print_progress)
+    _print_result(result, trace, source_root)
 
 
 def cmd_eval(args) -> None:

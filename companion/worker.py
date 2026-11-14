@@ -50,12 +50,13 @@ def _partial(tracer, reason, started):
 def run_cancellable(system: str, ticket: str, repo: str, settings: Settings,
                     trace_path: Path | None, *, task_id=None, repo_path=None,
                     cancel_event=None, user_reply=DEFAULT_USER_REPLY,
-                    on_question=None, poll_reply=None, shutdown_grace_s=1.0,
+                    on_question=None, poll_reply=None, on_event=None, shutdown_grace_s=1.0,
                     _target=None):
     """Run in a spawn worker. UI callbacks must be nonblocking; no target code runs.
 
     `on_question(text)` displays a prompt; `poll_reply()` returns None until a
-    response is available. Without UI callbacks, use the trusted scripted reply.
+    response is available. `on_event(record)` receives sanitized trace progress.
+    Without UI callbacks, use the trusted scripted reply.
     The cancellation event belongs to the caller and need not be multiprocessing.
     `_target` is a private deterministic test seam, never supplied by repository text.
     """
@@ -102,7 +103,9 @@ def run_cancellable(system: str, ticket: str, repo: str, settings: Settings,
                     if kind == 'event':
                         # Child records are already redacted; parent repeats the boundary.
                         data = {k: v for k, v in payload.items() if k not in {'event', 'seq', 'ts', 'run_id', 'retention'}}
-                        tracer.log(payload['event'], **data)
+                        record = tracer.log(payload['event'], **data)
+                        if on_event is not None:
+                            on_event(record)
                     elif kind == 'question':
                         if on_question is not None and poll_reply is not None:
                             on_question(payload)

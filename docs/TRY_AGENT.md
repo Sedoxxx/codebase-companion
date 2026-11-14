@@ -14,6 +14,21 @@ file (`OPENAI_API_KEY=...`); do not paste it into a ticket, trace, or Git commit
 Live commands below contact the model API and incur usage charges. Offline commands
 do not need a key. Prices printed by the application are estimates from its price table.
 
+## Configure the shared budget before live work
+
+This workspace already has one ledger. Do not initialize a second one:
+
+```bash
+export COMPANION_BUDGET_DB=/Users/danielkonev/Documents/ChatGPT/agen/work/private-api-budget.sqlite3
+python -m companion.budget status
+```
+
+For another installation, follow [BUDGET.md](BUDGET.md) to configure its authorized
+ledger first. Live commands retain the default $10 process ceiling. Before any
+batch, declare the question, task count and spend cap; run one development-task
+smoke first. Run `python -m companion.budget status` again after live work and
+report observed spend plus unresolved reservations. A cancelled run is not free.
+
 ## First inspect Ayman's saved experiment, without an API call
 
 ```bash
@@ -37,10 +52,26 @@ That verifies what it read, not whether every conclusion follows from the cited 
 
 ## Reproduce a live run of that task
 
+Start with one development-task smoke before the evaluation task:
+
+```bash
+python -m companion run D01
+python -m companion.budget status
+```
+
+Then reproduce one task under the same default process ceiling:
+
 ```bash
 python -m companion run R05
 python -m companion eval --out results/r05-reproduction --systems agent --only R05 --runs 1 --workers 1 --no-judge
 ```
+
+The first command prints progress on stderr: the snapshot identity, tool name,
+step number and new source lines. Ctrl-C cancels the supervised worker and returns
+a partial result with the trace preserved. The final output includes the answer,
+status/stop reason, observed source ranges, local file links and explicit unknowns.
+No source excerpts are printed as progress. The answer's citations still need your
+review: reading a range does not establish that a claim follows from it.
 
 The first command prints an answer and its trace path. The second saves deterministic
 metrics and a report for one fresh run. They are separate model runs and may differ.
@@ -62,7 +93,9 @@ common credential/secret filenames, symlinks, oversized files, saved results, an
 the bundled upstream snapshots are excluded. This is an explicit file selection
 policy, not a guarantee that arbitrary tracked source contains no sensitive data.
 Source excerpts selected during the investigation are sent to the configured model.
-The trace identifies the exact captured content with a digest.
+The trace identifies the exact captured content with a digest. Local file links
+open the current checkout; if you edit it after capture, its lines may differ from
+the frozen investigation. Use the trace snapshot digest when comparing evidence.
 
 For this question, look for these points in the answer:
 
@@ -92,3 +125,13 @@ The destination must be new and outside the source directory. Original traces an
 judgments are preserved; deterministic metrics are recomputed in the copy. This
 does not regenerate model answers or validate the model judge's semantic conclusions.
 See [M2-rescore.md](M2-rescore.md) for the measured comparison.
+
+## Unfamiliar-user check (not yet performed)
+
+Ask one person unfamiliar with this code to follow this guide from a clean checkout
+and investigate the repository question above without developer intervention.
+Record the tested commit, setup/clarification steps they completed, any blocking
+confusion, and whether they could open and verify cited source ranges. Do not put
+credentials or private source in that record. Offline CLI tests cover mechanics;
+they are not evidence that a human completed this usability check. Issue #12 stays
+open until this observed acceptance evidence exists.

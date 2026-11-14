@@ -187,3 +187,12 @@ def test_live_trace_reader_ignores_only_an_unfinished_tail(tmp_path):
         f.write('not json\n')
     with pytest.raises(json.JSONDecodeError):
         load_trace(path, allow_partial=True)
+
+
+def test_progress_callback_receives_sanitized_events(tmp_path):
+    progress = []
+    result, tracer = _run(tmp_path / 'trace', 'success', on_event=progress.append)
+    assert result['answer'] == 'answer'
+    assert progress == tracer.events
+    assert 'syntheticCanary' not in str(progress)
+    assert progress[0]['event'] == 'tool_result'

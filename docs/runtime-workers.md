@@ -62,7 +62,8 @@ are executed.
 
 `companion.worker.run_cancellable` returns the same result/Tracer pair as the
 synchronous runner, plus interruption metadata where relevant. A custom UI can
-provide nonblocking `on_question(text)` and `poll_reply()` callbacks; the latter
+provide nonblocking `on_question(text)`, `poll_reply()` and `on_event(record)` callbacks.
+The event callback receives sanitized records after parent trace retention; the reply callback
 returns None until a reply is ready. The event loop continues checking cancellation
 and the deadline while waiting. Without UI callbacks the worker uses the supplied
 trusted scripted reply. The CLI uses terminal polling rather than a background
