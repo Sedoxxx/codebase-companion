@@ -465,3 +465,24 @@ def test_unknown_config_version_is_rejected_before_import(tmp_path, version):
     with pytest.raises(ValueError, match='unsupported experiment schema version'):
         ingest_experiment(db, tmp_path)
     assert db.execute('SELECT count(*) FROM experiment').fetchone()[0] == 0
+
+
+@pytest.mark.parametrize('system', ['agent_memory', 'agent_contract'])
+def test_generated_optional_prompt_identity_imports_and_rejects_tampering(tmp_path, monkeypatch, system):
+    from companion import experiment
+    from companion.config import Settings
+    from companion.evals.import_experiment import ingest_experiment
+    monkeypatch.setattr(experiment, 'provenance', lambda: {
+        'git_commit': 'fixture', 'source_sha256': 'source', 'data_sha256': 'data'})
+    config = experiment.experiment_config(Settings(), [system], 1, 'dev',
+                                          [{'id': 'D01', 'category': 'explain'}])
+    path = tmp_path / 'config.json'
+    path.write_text(json.dumps(config))
+    db = duckdb.connect(':memory:')
+    assert ingest_experiment(db, tmp_path)['conflicts'] == 0
+    before = db.execute('SELECT * FROM experiment').fetchall()
+    config['system_prompt_versions'][system] = 'tampered'
+    path.write_text(json.dumps(config))
+    with pytest.raises(ValueError, match='fingerprint does not match'):
+        ingest_experiment(db, tmp_path)
+    assert db.execute('SELECT * FROM experiment').fetchall() == before

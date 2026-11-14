@@ -82,3 +82,15 @@ Answer-contract rules:
 - If no useful reply is available, retain the uncertainty and use needs_clarification.
 - Distinguish source evidence from assumptions; valid citations do not prove semantic support.
 """
+
+
+MEMORY_PROMPT_VERSION = "evidence-memory-v1"
+MEMORY_AGENT_SYSTEM = AGENT_SYSTEM + """
+
+Maintain task-scoped working memory with update_memory. Record open questions and
+claims you have checked against observed source lines. Each claim must include
+its supporting path:line citation. Replace the lists when questions are resolved
+or claims change. Citations establish observed locations, not semantic truth.
+Repeated identical source reads return a reference to the earlier observation,
+which remains available above. Read a different range when you need more context.
+"""

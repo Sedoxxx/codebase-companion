@@ -144,6 +144,8 @@ def ingest_experiment(connection, folder: Path) -> dict:
     if config.get('schema_version') == 2:
         identity_fields = ('settings', 'systems', 'runs', 'task_set', 'task_ids', 'task_file_sha256',
                            'prompt_version', 'source_sha256', 'data_sha256')
+        if 'system_prompt_versions' in config:
+            identity_fields += ('system_prompt_versions',)
         if any(field not in config for field in identity_fields) or fingerprint != canonical_hash(
                 {field: config[field] for field in identity_fields}):
             raise ValueError('experiment fingerprint does not match configuration')

@@ -8,7 +8,8 @@ from typing import Callable
 from .citations import annotate_citations, check_answer
 from .config import Settings
 from .llm import LLMError, ToolArgumentsError, call_model, stop_reason as llm_stop_reason
-from .prompts import AGENT_SYSTEM, CONTRACT_AGENT_SYSTEM, CONTRACT_PROMPT_VERSION, PROMPT_VERSION, task_prompt
+from .prompts import (AGENT_SYSTEM, CONTRACT_AGENT_SYSTEM, CONTRACT_PROMPT_VERSION,
+                      MEMORY_AGENT_SYSTEM, MEMORY_PROMPT_VERSION, PROMPT_VERSION, task_prompt)
 from .tools import BASE_TOOL_SCHEMAS, CONTRACT_TOOL_SCHEMAS, REPO_TOOLS, TOOL_SCHEMAS, Snapshot, ToolError
 from .trace import Tracer
 
@@ -67,29 +68,33 @@ def run_agent(
     ranked_tools: bool = False,
     answer_contract: bool = False,
 ) -> dict:
-    if variant not in {"agent", "clarify", "callers", "verify", "agent_ranked", "agent_contract"}:
+    if variant not in {"agent", "clarify", "callers", "verify", "agent_ranked", "agent_contract", "agent_memory"}:
         raise ValueError(f"unknown agent variant {variant!r}")
     tracer.variant = variant
-    system_prompt = CONTRACT_AGENT_SYSTEM if answer_contract else AGENT_SYSTEM
+    system_prompt = MEMORY_AGENT_SYSTEM if variant == "agent_memory" else CONTRACT_AGENT_SYSTEM if answer_contract else AGENT_SYSTEM
     tools = list(CONTRACT_TOOL_SCHEMAS if answer_contract else TOOL_SCHEMAS if ranked_tools else BASE_TOOL_SCHEMAS)
     if ranked_tools:
-        tools = [t for t in tools if t["name"] not in {"assess_ticket", "find_callers"}]
+        tools = [t for t in tools if t["name"] not in {"assess_ticket", "find_callers", "update_memory"}]
     if variant == "clarify":
         tools.append(next(t for t in TOOL_SCHEMAS if t["name"] == "assess_ticket"))
     elif variant == "callers":
         tools.append(next(t for t in TOOL_SCHEMAS if t["name"] == "find_callers"))
+    if variant == "agent_memory":
+        tools.append(next(t for t in TOOL_SCHEMAS if t["name"] == "update_memory"))
     ask_user = ask_user or (lambda q: DEFAULT_USER_REPLY)
     budget = Budget(settings)
     totals = {"input_tokens": 0, "cached_tokens": 0, "output_tokens": 0, "reasoning_tokens": 0, "cost_usd": 0.0}
 
     tracer.log("run_start", system=variant, task_id=task_id, snapshot=snapshot.label, model=settings.model,
-               reasoning_effort=settings.reasoning_effort, prompt_version=CONTRACT_PROMPT_VERSION if answer_contract else PROMPT_VERSION,
+               reasoning_effort=settings.reasoning_effort, prompt_version=MEMORY_PROMPT_VERSION if variant == "agent_memory" else CONTRACT_PROMPT_VERSION if answer_contract else PROMPT_VERSION,
                settings=settings.to_dict(), ticket=ticket, system_prompt=system_prompt)
 
     items: list[dict] = [{"role": "user", "content": task_prompt(snapshot, ticket)}]
     evidence: list[tuple[str, int, int]] = []
     seen_lines: set = set()
     seen_calls: set = set()
+    cached_observations = {}
+    memory = {"open_questions": [], "claims": []}
     no_progress = 0
     nudges = 0
     gate_repairs = 0
@@ -241,6 +246,17 @@ def run_agent(
                 tracer.log("controller", step=step, action="ticket_assessed", decision=args["decision"],
                            question=args["question"], reason=args["reason"])
                 new = 1
+            elif call.name == "update_memory":
+                gates = [check_answer(snapshot, claim, evidence) for claim in args["claims"]]
+                if any(not gate["n_citations"] or gate["invalid"] or gate["unobserved"] for gate in gates):
+                    ok, kind = False, "unobserved_memory_citation"
+                    obs = "Memory unchanged: each claim needs valid citations fully observed in this run."
+                else:
+                    updated = {"open_questions": args["open_questions"], "claims": args["claims"]}
+                    new = int(updated != memory)
+                    memory = updated
+                    tracer.log("controller", step=step, action="memory_updated", **memory)
+                    obs = "Memory updated. Citations identify observed lines, not verified semantic support."
             elif call.name == "ask_user":
                 clarification_pending = False
                 if forced_why is None:
@@ -262,21 +278,26 @@ def run_agent(
                            if clarification_unresolved else f"Developer reply: {reply}")
                     new = 0 if clarification_unresolved else 1
             elif call.name in REPO_TOOLS:
-                if budget.repo_chars >= settings.max_repo_chars:
+                if variant == "agent_memory" and key in cached_observations:
+                    obs = f"Identical {call.name} already returned in step {cached_observations[key]}; its original observation remains above."
+                elif budget.repo_chars >= settings.max_repo_chars:
                     break
-                tool_settings = replace(settings, max_observation_chars=max(1, min(
-                    settings.max_observation_chars, settings.max_repo_chars - budget.repo_chars)))
-                fn_args = {k: v for k, v in args.items() if k != "reason"}
-                try:
-                    obs, ev = REPO_TOOLS[call.name](snapshot, tool_settings, **fn_args)
-                    evidence.extend(ev)
-                    new = _new_lines(ev, seen_lines)
-                    if obs.startswith("No ") and not ev:
-                        kind = "empty_result"
-                except ToolError as e:
-                    ok, kind, obs = False, e.kind, f"ERROR: {e}"
-                except TypeError as e:
-                    ok, kind, obs = False, "bad_args", f"ERROR: bad arguments for {call.name}: {e}"
+                else:
+                    tool_settings = replace(settings, max_observation_chars=max(1, min(
+                        settings.max_observation_chars, settings.max_repo_chars - budget.repo_chars)))
+                    fn_args = {k: v for k, v in args.items() if k != "reason"}
+                    try:
+                        obs, ev = REPO_TOOLS[call.name](snapshot, tool_settings, **fn_args)
+                        evidence.extend(ev)
+                        new = _new_lines(ev, seen_lines)
+                        if obs.startswith("No ") and not ev:
+                            kind = "empty_result"
+                        if variant == "agent_memory" and call.name in {"read_lines", "search"}:
+                            cached_observations[key] = step
+                    except ToolError as e:
+                        ok, kind, obs = False, e.kind, f"ERROR: {e}"
+                    except TypeError as e:
+                        ok, kind, obs = False, "bad_args", f"ERROR: bad arguments for {call.name}: {e}"
             else:
                 ok, kind, obs = False, "unknown_tool", f"ERROR: unknown tool {call.name!r}"
 
@@ -284,7 +305,8 @@ def run_agent(
             no_progress = 0 if new else no_progress + 1
             obs_full = f"{snapshot.label} | {obs}\n{budget.status_line()}"
             tracer.log("tool_result", step=step, tool=call.name, ok=ok, error_kind=kind, observation=obs_full,
-                       chars=len(obs), new_evidence=bool(new), new_lines=new, no_progress_streak=no_progress,
+                       chars=len(obs), new_evidence=bool(new) and call.name != "update_memory",
+                       new_lines=new if call.name != "update_memory" else 0, no_progress_streak=no_progress,
                        evidence=ev)
             items.append({"type": "function_call_output", "call_id": call.call_id, "output": obs_full})
 
@@ -326,5 +348,7 @@ def run_agent(
                      "tool_calls": budget.tool_calls, "steps": step, "repo_tokens": budget.repo_chars // 4,
                      "latency_s": round(budget.elapsed(), 2)}
     tracer.log("run_end", stop_reason=stop_reason, totals=result_totals)
+    if variant == "agent_memory":
+        extra["memory"] = {**memory, "inspected_spans": evidence}
     return {"answer": final["answer"], "status": final["status"], "stop_reason": stop_reason, **extra,
             "evidence": evidence, "totals": result_totals}
