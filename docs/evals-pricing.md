@@ -1,0 +1,27 @@
+# Offline evaluation pricing (#28)
+
+`companion.evals.pricing` independently recomputes text/custom-tool costs from normalized warehouse usage. It does not make API requests or alter the guarded runtime ledger. Money is `Decimal`; each call is rounded up to nano-USD, matching `companion.budget.usage_cost`.
+
+`companion/evals/pricing.yaml` is JSON-formatted YAML 1.2, so the core package needs no YAML dependency. It records USD standard global 30-minute cache rates verified on **2026-10-27**, their source, the corresponding guarded-runtime price version, token bounds, and long-context multipliers. Its historical effective start date is unknown and stored as null. It is not a claim about current prices. `load_pricing` hashes the canonical sorted, compact UTF-8 JSON content; the hash changes with any metadata or rate change. Select a snapshot justified for the run; do not apply the historical table to another period without evidence.
+
+```python
+from companion.evals.pricing import load_pricing, price_call, recompute_warehouse
+
+table, price_hash = load_pricing()
+result = price_call('gpt-6-luna', 'openai', {
+    'input_total': 1000, 'cached_input': 200, 'cache_write': 300,
+    'output_total': 100, 'reasoning_output': 30,
+}, table, price_hash, reported_cost='0.00014')
+# With an existing writable DuckDB connection after evals.migrations.migrate:
+# counts = recompute_warehouse(connection, table, {('agent', call_id): '0.00014'})
+```
+
+`price_call` returns the table hash, recomputed USD, optional recomputed-minus-reported difference, and an unknown reason. Cached reads and cache writes are disjoint input subsets; reasoning tokens are included in output. Missing fields, unknown provider/model, inconsistent subset counts, and synthetic/real mismatch leave cost null. Observed cache writes use the documented 1.25 input multiplier; long-context rates apply above 272,000 input tokens. A reported amount is comparison evidence, never a substitute for missing usage. Inputs to `reported_costs` must be independently observed numeric costs keyed by `(role, call_id)`; absence stays null. Do not use a reservation as a settled charge.
+
+`recompute_warehouse` reads normalized `model_call` / `judge_call`, their attempts and experiment metadata. It transactionally stores immutable versioned rows in a separate `eval_price_reconciliation` table, including differences from explicitly supplied reported amounts. Repeating the same calculation is idempotent; conflicting input under the same call and price hash rolls back. Source `model_call` and `judge_call` rows remain untouched, so native re-ingestion remains idempotent. The table retains hashed usage identity, not raw source text; unsalted hashes can still be guessed and are not encryption.
+
+`summarize_calls` takes one recomputed row for every executed attempt call and one final success label per investigation. Include failed retries in the selected cohort, and pass completeness separately for agent and judge. It reports priced-call counts and coverage, known settled totals, failed-attempt costs, unique success count and cost per success. Zero successes, ungraded outcomes, unpriced calls or incomplete collection make affected totals/ratios undefined rather than zero. Agent and judge amounts remain separate, and a combined value is available only when both roles are complete. For example, native M2 artifacts commonly omit judge usage and provider provenance: those costs must remain unknown, even if a legacy reported judge cost exists. No call-count absence establishes that no charge occurred.
+
+`reconcile_attribution` accepts explicitly supplied nonoverlapping `Decimal` buckets for model, prompt and estimated tools. It labels tool attribution as estimated and retains any unassigned residual; missing values produce an unknown residual and allocations above the total are rejected. Aggregate cached tokens alone cannot prove per-tool cost.
+
+The included synthetic fixture prices in `companion.evals.fixtures` are fictitious. Synthetic and real price tables cannot price each other's records. Offline checks do not verify provider billing, change the $200 shared allocation, release reservations or validate live agent quality. The runtime ledger and provider billing remain authoritative for actual spending.
