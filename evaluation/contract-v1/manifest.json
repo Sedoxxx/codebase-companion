@@ -1,0 +1,76 @@
+{
+  "schema_version": 1,
+  "repositories": {
+    "requests": {
+      "bundled": "requests",
+      "source": "https://github.com/psf/requests",
+      "tag": "v2.32.3",
+      "commit": "0e322af87745eff34caffe4df68456ebc20d9068",
+      "license": "Apache-2.0 (see requests/LICENSE and requests/NOTICE)",
+      "split": "dev",
+      "tree_sha256": "d320b7ed1849e95cc0eb61071f1393aa503cc46550c50a9e3cb9465ae6ff01b9"
+    },
+    "flask": {
+      "bundled": "flask",
+      "source": "https://github.com/pallets/flask",
+      "tag": "3.0.3",
+      "commit": "c12a5d874c5a014495eb2db8a73f40037bc813ac",
+      "license": "BSD-3-Clause (see flask/LICENSE.txt)",
+      "split": "dev",
+      "tree_sha256": "134fa33123c58bc6f5993101275ff5cc93b7a6e009eeece54ecf4edc069bc8be"
+    },
+    "pathspec": {
+      "path": "snapshots/pathspec",
+      "source": "https://github.com/cpburnz/python-pathspec",
+      "tag": "v0.12.1",
+      "commit": "6485791e1b5cf2ef4e756ae392fa80f2c5045d4c",
+      "license": "MPL-2.0",
+      "split": "holdout",
+      "selection": "Package .py files excluding conftest.py, plus unmodified LICENSE; not a full repository snapshot.",
+      "tree_sha256": "367f5e402ab7d3d67d70cba330241d603190eeddad4a01eb6028d7b64d270b09",
+      "files": {
+        "LICENSE": "fab3dd6bdab226f1c08630b1dd917e11fcb4ec5e1e020e2c16f83a0a13863e85",
+        "pathspec/__init__.py": "ed25f2b264be15b1a77e89ea5ed6929ba69429d7a94025ddbdde00ad600c25a9",
+        "pathspec/_meta.py": "0da4931c5fb29e4925bc105b2884029cd6125b4c9725a2940d8124bd61c16161",
+        "pathspec/gitignore.py": "f3db15e7753d64c1f06a40b27f3e88484e5a43444dbd246415b57db5491621d7",
+        "pathspec/pathspec.py": "9832e9603dff64409885eefbe2e8d234a14971accbd501355cf496939afbaefd",
+        "pathspec/pattern.py": "7dcbdc4e170be5cf8424fd969d8b85578b73a0bee6ce8390316d3d7ad0ab935e",
+        "pathspec/patterns/__init__.py": "bc0cc812a05cd8ab2f5ac8accec2c2798430415597207cdb1cd82ae5336b3dd9",
+        "pathspec/patterns/gitwildmatch.py": "ee0a5a2aca0b1fc0186c543832aca3db0c42108df35ce563d467bec7a46db116",
+        "pathspec/util.py": "1bedbab59070f29f790fd144ae66f96a5a50e209738c29a96e767570148a2fd9"
+      }
+    },
+    "frontmatter": {
+      "path": "snapshots/frontmatter",
+      "source": "https://github.com/eyeseast/python-frontmatter",
+      "tag": "v1.1.0",
+      "commit": "025a94c284ad0a050851eeffebbf527c9c055fe3",
+      "license": "MIT",
+      "split": "holdout",
+      "selection": "Package .py files excluding conftest.py, plus unmodified LICENSE; not a full repository snapshot.",
+      "tree_sha256": "d69fe93f3cfc91f35290556acf35a7bf5147bff9e9635734215c057121d5fbc5",
+      "files": {
+        "LICENSE": "2e6885df8cdba51ba3aefe34598e68856f1b2468d1e58c719614004b86fb43d5",
+        "frontmatter/__init__.py": "c0bd2777ad0e2a89e771e921d2aa71a97ecf8eab90b1c745ec00f242eaf28097",
+        "frontmatter/default_handlers.py": "90ee10312aaf51601439c282dac0a6540d125f6699457ae195c9050aa66db648",
+        "frontmatter/util.py": "865cb0eabe7842f19db259f411c5d41e1e75790a9846738dcb83fa7ee7a6a3a3"
+      }
+    }
+  },
+  "task_files": {
+    "dev_tasks.jsonl": "c76610879aa70d972160c0480cacca2fc7607c7b57b6c512bdad8f749d4642a0",
+    "holdout_tasks.jsonl": "06c2536e437779b2703fa11f8686f9b33c96bba1e683275e9ed5ef6e42b3e1d1"
+  },
+  "release": "contract-v1",
+  "fingerprint": "ef50b66a51eb52a0fe776f697278437f68a677e8ebb295c93cf960fb9298c315",
+  "review_status": "pending_independent_source_review",
+  "n_tasks": 30,
+  "limitations": [
+    "15 development tasks reuse the legacy M2 sample; not 30 independent new tickets.",
+    "New holdout tickets are authored investigations of public packages, not mined production incidents.",
+    "Repository-level separation does not establish absence of pretraining contamination.",
+    "Package-only snapshots omit upstream tests, docs and dependencies; answers must respect that boundary.",
+    "No paid or live evaluation has been run for this release."
+  ],
+  "metric_contract_sha256": "966835e0d3f1c6bacc3a192172c9982f44bf11df685d929a8e40aabe674f1d1d"
+}

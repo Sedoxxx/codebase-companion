@@ -1,0 +1,26 @@
+{
+  "version": "contract-v1",
+  "status": "definitions_only_no_new_measurements",
+  "review_labels": {
+    "claim_support": "One label per factual claim: supported, unsupported or unknown, with cited source and reviewer provenance. A valid citation is not a support label.",
+    "required_steps": "One present, missing or unknown label per task.required_steps entry; empty required_steps means not applicable, not a perfect score.",
+    "decision_appropriate": "Nullable independent reviewer assessment of answer/clarify/abstain against the task's expected_decision and available clarification.",
+    "targeted_clarification": "Nullable reviewer assessment that the question resolves a requirement that changes the recommendation. Merely calling ask_user is insufficient.",
+    "critical_error": "Nullable reviewer assessment of an unsupported or incorrect statement likely to cause a wrong change.",
+    "actionable_success": "Nullable independent review: correct supported localized behavior, appropriate decision, no critical error, and all applicable required change/caller steps present. Unknown evidence stays ungraded. This is separate from legacy_m2_pass."
+  },
+  "metrics": {
+    "citation_validity": "Existing companion.metrics.compute_metrics valid citations / all citations; zero citations retain its legacy convention, not semantic success.",
+    "fully_observed_citations": "Existing grounded_citation_rate: valid citation ranges fully covered by the union of observed source intervals / valid citations. Not semantic claim support.",
+    "semantic_claim_precision": "Supported / (supported + unsupported) claims, undefined when none are adjudicated. Report unknown claim count and adjudication coverage separately.",
+    "recommendation_completeness": "Present required steps / all required steps only when every step is reviewed; undefined if any are unknown or if there are no applicable steps. Report missing/unknown counts.",
+    "clarification_precision": "Appropriate targeted clarification decisions / all clarification decisions on reviewed tasks. Undefined with no clarification decisions; distinguish abstention from asking.",
+    "clarification_recall": "Appropriate clarification decisions / all reviewed tasks whose expected_decision is clarify. Undefined if there are no such tasks. Report unexpected questions separately.",
+    "latency": "Observed wall seconds for every attempt, including failures and retries; report per-attempt and total investigation latency separately. Missing intervals stay unknown.",
+    "usage": "Observed input/output totals and cached-input/reasoning-output subsets from native usage. Missing usage remains unknown; do not double-count subsets.",
+    "cost": "Versioned guarded runtime charges and independent companion.evals.pricing recomputation, separately for agent/judge and failed attempts. Show pricing/usage coverage and uncertain reservations; consult the shared ledger for current global spend.",
+    "legacy_m2_pass": "Existing companion.report merged-row pass using the unchanged M2 judge/rubric and deterministic gates. Retained as a historical comparison column, never renamed actionable_success."
+  },
+  "split_policy": "Only dev repositories may inform prompt/retriever/model selection. Holdout labels are opened explicitly for independent source review and one locked evaluation, never iterative tuning.",
+  "aggregation": "Report denominators, missingness, per-task/per-repository results and failed attempts. Do not treat repeated runs of one task as independent task samples. No measured winner or confidence interval is inferred from this specification."
+}
