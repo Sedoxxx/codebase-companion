@@ -159,3 +159,56 @@ def test_identical_invalid_lines_in_different_artifacts_remain_distinct(tmp_path
     ingest_trace(db, first)
     assert db.execute('SELECT count(*) FROM ingestion_reject').fetchone()[0] == 2
     assert 'private' not in str(db.execute('SELECT * FROM ingestion_reject').fetchall())
+
+
+def test_normalize_real_native_trace_without_inventing_parentage():
+    from pathlib import Path
+
+    trace = Path(__file__).resolve().parent.parent / 'results/m2-eval/traces/agent/R01__r1.jsonl'
+    lines = [json.loads(line) for line in trace.read_text().splitlines()]
+    model = next(e for e in lines if e['event'] == 'model_call')
+    spans = [span for e in lines if e['event'] == 'tool_result' for span in e.get('evidence', [])]
+    db = duckdb.connect(':memory:')
+    assert ingest_trace(db, trace)['conflicts'] == 0
+    ordinal, usage = db.execute('SELECT ordinal, usage FROM model_call ORDER BY ordinal LIMIT 1').fetchone()
+    assert ordinal == model['model_call']
+    assert json.loads(usage)['input_total'] == model['usage']['input_tokens']
+    assert db.execute('SELECT count(*) FROM tool_call').fetchone()[0] > 0
+    assert db.execute('SELECT count(*) FROM tool_call WHERE parent_model_call_id IS NOT NULL').fetchone()[0] == 0
+    assert db.execute('SELECT count(*) FROM evidence').fetchone()[0] == len(spans)
+    assert all(path not in str(db.execute('SELECT * FROM evidence').fetchall()) for path, _, _ in spans)
+    assert ingest_trace(db, trace)['conflicts'] == 0
+    assert db.execute('SELECT count(*) FROM evidence').fetchone()[0] == len(spans)
+
+
+def test_invalid_usage_preserves_native_event_and_records_safe_reject(tmp_path):
+    trace = tmp_path / 'trace.jsonl'
+    trace.write_text(json.dumps({'run_id': 'a', 'seq': 1, 'event': 'model_call', 'model_call': 1,
+        'usage': {'input_tokens': 1, 'cached_tokens': 2}, 'ticket': 'sensitive source'}) + '\n')
+    db = duckdb.connect(':memory:')
+    counts = ingest_trace(db, trace)
+    assert counts['rejected'] == 1
+    assert db.execute('SELECT count(*) FROM native_event').fetchone()[0] == 1
+    assert db.execute('SELECT count(*) FROM model_call').fetchone()[0] == 0
+    assert 'sensitive source' not in str(db.execute('SELECT * FROM ingestion_reject').fetchall())
+
+
+def test_mismatched_trace_is_rejected_without_persisting_private_source(tmp_path):
+    from companion.evals.import_experiment import ingest_experiment
+
+    (tmp_path / 'config.json').write_text('{"fingerprint":"fp"}')
+    (tmp_path / 'runs.jsonl').write_text(json.dumps({'system': 'agent', 'task_id': 'D01', 'run': 1,
+        'trace': 'wrong.jsonl', 'attempt_id': 'a', 'experiment_fingerprint': 'fp'}) + '\n')
+    (tmp_path / 'judgments.jsonl').write_text(json.dumps({'system': 'agent', 'task_id': 'D01',
+        'run': 1, 'attempt_id': 'a', 'coverage': 1}) + '\n')
+    (tmp_path / 'wrong.jsonl').write_text(json.dumps({'run_id': 'x', 'event': 'run_start', 'seq': 1,
+        'system': 'agent', 'task_id': 'D02', 'ticket': 'customer private source'}) + '\n')
+    db = duckdb.connect(':memory:')
+    for _ in range(2):
+        counts = ingest_experiment(db, tmp_path)
+        assert counts['mismatched_traces'] == 1
+    assert db.execute('SELECT status FROM attempt').fetchone()[0] == 'trace_mismatch'
+    assert db.execute('SELECT count(*) FROM native_event').fetchone()[0] == 0
+    assert db.execute('SELECT count(*) FROM outcome').fetchone()[0] == 0
+    assert db.execute('SELECT count(*) FROM ingestion_reject').fetchone()[0] == 2
+    assert 'customer private source' not in str(db.execute('SELECT * FROM ingestion_reject').fetchall())

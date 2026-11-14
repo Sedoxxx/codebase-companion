@@ -4,10 +4,10 @@ import math
 import re
 from pathlib import Path
 
-from .adapter import canonical_argument_hash
-from .ingest import ingest_trace, reject_line
+from .adapter import adapt_line, canonical_argument_hash
+from .ingest import ingest_trace, reject_line, store
 from .migrations import migrate
-from .schema import Attempt, Experiment, Outcome
+from .schema import Attempt, Experiment, IngestionReject, Outcome
 
 _IDENTIFIER = re.compile(r'^[A-Za-z0-9_.-]{1,160}$')
 
@@ -32,14 +32,15 @@ def _rows(path):
     return rows
 
 
-def _store(connection, table, model):
-    data = model.model_dump(mode='json')
-    old = connection.execute(f'SELECT to_json("{table}") FROM "{table}" WHERE id = ?', [data['id']]).fetchone()
-    if old:
-        return 'duplicates' if json.loads(old[0]) == data else 'conflicts'
-    values = [json.dumps(v) if isinstance(v, (list, dict)) else v for v in data.values()]
-    connection.execute(f'INSERT INTO "{table}" VALUES ({", ".join("?" for _ in values)})', values)
-    return 'inserted'
+def _mismatched_trace(path, expected):
+    for number, line in enumerate(path.read_text(encoding='utf-8').splitlines(), 1):
+        event = adapt_line(line, line_number=number)
+        if isinstance(event, IngestionReject) or event.event != 'run_start':
+            continue
+        if any(event.metadata.get(key) is not None and event.metadata[key] != value
+               for key, value in expected.items() if value is not None):
+            return number, line
+    return None
 
 
 def ingest_experiment(connection, folder: Path) -> dict:
@@ -56,13 +57,13 @@ def ingest_experiment(connection, folder: Path) -> dict:
                         task_hash=config.get('task_file_sha256'), split=config.get('task_set'),
                         model=settings.get('model'))
     counts = dict(inserted=0, duplicates=0, conflicts=0, rejected=0, missing_traces=0,
-                  orphan_results=0, missing_final=0)
+                  orphan_results=0, missing_final=0, mismatched_traces=0)
     runs = _rows(folder / 'runs.jsonl')
     judges = _rows(folder / 'judgments.jsonl')
-    by_key, attempts = {}, {}
+    by_key, attempts, invalid_attempts = {}, {}, set()
     connection.execute('BEGIN TRANSACTION')
     try:
-        outcome = _store(connection, 'experiment', record)
+        outcome = store(connection, 'experiment', record)
         counts[outcome] += 1
         for index, (run, line, reason) in enumerate(runs, 1):
             if run is None or fingerprint is not None and run.get('experiment_fingerprint') != fingerprint:
@@ -97,17 +98,24 @@ def ingest_experiment(connection, folder: Path) -> dict:
                 counts['duplicates' if previous == run else 'conflicts'] += 1
                 continue
             prior = by_key.get(key, [])
+            mismatch = _mismatched_trace(path, {'system': system, 'task_id': task,
+                                                'fingerprint': fingerprint}) if path.is_file() else None
             attempt = Attempt(id=attempt_id, experiment_id=experiment_id, task_id=task,
                               repetition_id=f'{system}:{repetition}', attempt_number=len(prior) + 1,
                               retry_of=prior[-1] if prior else None,
-                              status='failed' if run.get('error') else 'completed')
-            state = _store(connection, 'attempt', attempt)
+                              status='trace_mismatch' if mismatch else 'failed' if run.get('error') else 'completed')
+            state = store(connection, 'attempt', attempt)
             counts[state] += 1
             if state == 'conflicts':
                 continue
             attempts[attempt_id] = run
             by_key.setdefault(key, []).append(attempt_id)
-            if path.is_file():
+            if mismatch:
+                number, bad_line = mismatch
+                reject_line(connection, bad_line, number, path)
+                counts['mismatched_traces'] += 1
+                invalid_attempts.add(attempt_id)
+            elif path.is_file():
                 # Each complete trace is imported after the manifest transaction.
                 attempts[attempt_id] = (run, path)
             else:
@@ -123,6 +131,7 @@ def ingest_experiment(connection, folder: Path) -> dict:
             if external_id is not None:
                 match = canonical_argument_hash([experiment_id, external_id])
                 candidates = [match] if match in candidates else []
+            candidates = [candidate for candidate in candidates if candidate not in invalid_attempts]
             if not candidates:
                 reject_line(connection, line, index, folder / 'judgments.jsonl')
                 counts['rejected'] += 1
@@ -135,7 +144,7 @@ def ingest_experiment(connection, folder: Path) -> dict:
                 continue
             result = Outcome(id=canonical_argument_hash([attempt_id, 'judgment']), attempt_id=attempt_id,
                              checklist_coverage=float(coverage), provenance='llm_judge')
-            counts[_store(connection, 'outcome', result)] += 1
+            counts[store(connection, 'outcome', result)] += 1
         connection.execute('CREATE OR REPLACE VIEW latest_attempt AS '
                            'SELECT * FROM attempt QUALIFY row_number() OVER '
                            '(PARTITION BY experiment_id, task_id, repetition_id ORDER BY attempt_number DESC) = 1')

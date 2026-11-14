@@ -133,7 +133,13 @@ Missing event fields remain unknown. Invalid manifest rows and orphan tool resul
 rejects with only a hash of artifact identity and source-line hash, line number
 and fixed reason; no raw path, row or exception is stored. Artifact identity uses
 the resolved local path, so moving an artifact creates a new reject identity.
-Hashes of low-entropy content and predictable paths may still be guessed. Native events
-are retained in the warehouse; normalizing them into model-call/tool/evidence tables,
-complete judgment payloads, and stronger cross-artifact consistency checks remain to
-be done. #27 is not complete; do not use this importer as live evaluation evidence.
+Hashes of low-entropy content and predictable paths may still be guessed. Native
+events are retained in the warehouse; model-call usage, tool calls and
+observed evidence ranges are also normalized when their recorded values are valid.
+Tool parentage, evidence path and unrecorded timings stay null; no adjacency is
+inferred. Invalid normalized records leave the native event intact and produce a safe
+reject. Recorded run-start system, task ID and fingerprint are checked against the
+manifest when present. Mismatched traces are not imported or judged; missing identity
+fields remain unverified. Complete judgment payloads and stronger cross-artifact
+consistency checks remain to be done. #27 is not complete; do not use this
+importer as live evaluation evidence.
