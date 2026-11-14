@@ -295,7 +295,7 @@ def call_model(
             if 'client' not in holder:
                 holder['client'] = get_client(settings)
             client = holder['client']
-        if tools and any(t.get('type') != 'function' for t in tools):
+        if any(t.get('type') != 'function' for t in kwargs.get('tools', [])):
             raise BudgetError('built-in paid tools are not covered by the budget policy')
         ledger = Ledger()
         report(ledger)

@@ -218,3 +218,17 @@ def test_30m_cache_breakpoint_allows_optional_lifetime_omission(monkeypatch, bre
                                            'prompt_cache_breakpoint': breakpoint}]}]
     llm.call_model(Settings(), 'x', items)
     assert Ledger().status()['spent_usd'] == 0.0001395
+
+
+def test_paid_tool_guard_uses_the_copied_request(monkeypatch):
+    tools = [{'type': 'web_search'}]
+    client = Mock()
+    def initialize(_):
+        tools[0]['type'] = 'function'
+        return client
+    monkeypatch.setattr(llm, 'get_client', initialize)
+    with pytest.raises(llm.LLMError, match='built-in paid tools'):
+        llm.call_model(Settings(), 'x', [], tools=tools)
+    client.responses.create.assert_not_called()
+    assert Ledger().status()['reserved_usd'] == 0
+    assert Ledger().status()['spent_usd'] == 0
