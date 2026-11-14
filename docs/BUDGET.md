@@ -26,6 +26,8 @@ Rates verified on 2026-10-27 cover **gpt-6-luna and gpt-6.1-sol**, Standard proc
 
 Usage separates ordinary input, cached reads and cache writes. Cache writes replace ordinary input billing for those tokens, rather than being added twice. Reasoning is already included in output. Requests above 272,000 input tokens apply the documented long-context multipliers. Missing cache-write accounting, inconsistent usage or an unexpected service tier stops the run with the reservation retained. Legacy saved reports are not rewritten.
 
+The wrapper checks the outgoing request for cache breakpoints before reserving funds and rejects any lifetime other than 30 minutes. With that request policy verified, an aggregate cache-write count can be priced when the optional lifetime breakdown is omitted. If the breakdown is present, it must match the aggregate and report zero 12-hour writes. Missing aggregate usage or inconsistent breakdowns retain the reservation. Existing uncertain reservations are unaffected.
+
 Sources: [pricing](https://developers.openai.com/api/docs/pricing), [cache usage](https://developers.openai.com/api/docs/guides/prompt-caching), [Luna bounds](https://developers.openai.com/api/docs/models/gpt-6-luna), [Sol bounds](https://developers.openai.com/api/docs/models/gpt-6.1-sol). Review rates before changing models, tiers, cache settings or providers. Calculated cost is not a verified invoice; taxes, external usage and billing changes require account reconciliation.
 
 ## Uncertain requests and recovery
