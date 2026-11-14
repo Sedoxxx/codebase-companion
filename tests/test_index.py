@@ -134,3 +134,30 @@ def test_persistent_index_reader_sees_only_published_snapshot(repository, tmp_pa
     reader.close()
     with sqlite3.connect(path) as reopened:
         assert {hit.snapshot for hit in exact_hits(reopened, [0, 1], model_revision='fixture')} == {second['snapshot_id']}
+
+
+def test_query_keeps_validated_model_during_concurrent_publication(repository, tmp_path):
+    path = tmp_path / 'concurrent.sqlite3'
+    writer = sqlite3.connect(path)
+    update_index(writer, Snapshot.from_path(repository), lambda _: [1, 0], model_revision='old')
+    published = False
+
+    class PublishingCursor(sqlite3.Cursor):
+        def fetchall(self):
+            nonlocal published
+            rows = super().fetchall()
+            if not published:
+                published = True
+                update_index(writer, Snapshot.from_path(repository), lambda _: [0, 1], model_revision='new')
+            return rows
+
+    class PublishingReader(sqlite3.Connection):
+        def execute(self, sql, parameters=()):
+            return self.cursor(factory=PublishingCursor).execute(sql, parameters)
+
+    with sqlite3.connect(path, factory=PublishingReader) as reader:
+        hits = exact_hits(reader, [1, 0], model_revision='old')
+        assert published and all(hit.score == 1 for hit in hits)
+        with pytest.raises(ValueError, match='model revision'):
+            exact_hits(reader, [1, 0], model_revision='old')
+    writer.close()

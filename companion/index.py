@@ -100,16 +100,20 @@ def update_index(connection, snapshot, embed, *, model_revision, chunk_lines=40)
 def exact_hits(connection, query_vector, *, model_revision, limit=20):
     """Search the active snapshot with an already computed local query vector."""
     query = _vector(query_vector)
-    metadata = connection.execute('SELECT schema_version, model_revision FROM index_metadata WHERE singleton = 1').fetchone()
-    if metadata is None or metadata != (1, model_revision):
+    rows = connection.execute('SELECT m.schema_version, m.model_revision, c.snapshot_id, c.path, '
+                              'c.start, c.end, e.vector FROM index_metadata m '
+                              'LEFT JOIN chunk c ON c.snapshot_id = m.snapshot_id AND c.model_revision = m.model_revision '
+                              'LEFT JOIN embedding e ON c.model_revision = e.model_revision AND c.text_hash = e.text_hash '
+                              'WHERE m.singleton = 1').fetchall()
+    if not rows or rows[0][:2] != (1, model_revision):
         raise ValueError('query model revision must match the active index')
     if type(limit) is not int or limit < 1:
         raise ValueError('result limit must be positive')
     norm = math.sqrt(sum(x * x for x in query))
     hits = []
-    rows = connection.execute('SELECT c.snapshot_id, c.path, c.start, c.end, e.vector FROM chunk c '
-                              'JOIN embedding e ON c.model_revision = e.model_revision AND c.text_hash = e.text_hash')
-    for snapshot_id, path, start, end, raw in rows:
+    for _, _, snapshot_id, path, start, end, raw in rows:
+        if path is None:
+            continue
         vector = json.loads(raw)
         if len(vector) != len(query):
             raise ValueError('query dimensions must match the active model')
