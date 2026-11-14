@@ -20,7 +20,7 @@
 
 Codebase Companion investigates Python tickets using read-only frozen snapshots and returns evidence-backed change advice. M3 compares the M2 loop with three independent mechanisms; see [docs/M3.md](docs/M3.md) for hypotheses and evaluation gates.
 
-- `companion/agent.py`: shared loop, budgets and citation gate; `prompts.py`/`tools.py`: instructions and bounded snapshot tools.
+- `companion/agent.py`: shared loop, budgets and citation gate; `prompts.py`/`tools.py`: instructions and bounded snapshot tools. Optional `agent_memory` details: [docs/evidence-memory.md](docs/evidence-memory.md).
 - `companion/runner.py` → `agent.py` or `baseline.py` → guarded `llm.py` → `trace.py`; `cli.py` exposes `python -m companion`.
 - `companion/evaluate.py`: frozen tasks → runner → `metrics.py` and `judge.py` → `report.py`; `experiment.py` fingerprints source/data and locks resume directories.
 - `data/`: frozen M2 tasks and licensed snapshots. Never tune gold or replace tasks to improve M3 headline results.

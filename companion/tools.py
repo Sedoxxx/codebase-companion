@@ -403,6 +403,9 @@ TOOL_SCHEMAS.append(_fn('navigate_symbol',
     'Find bounded local imports, definitions, alias references and related tests. '
     'Candidates are uncertain, not a complete call graph. depth is 0, 1 or 2; max 30 results.',
     {'symbol': {'type': 'string'}, 'depth': {'type': 'integer', 'enum': [0, 1, 2]}, 'reason': REASON}))
+TOOL_SCHEMAS.append(_fn("update_memory", "Replace the task's open questions and source-linked claims. Each claim must include observed citations.",
+    {"open_questions": {"type": "array", "items": {"type": "string"}},
+     "claims": {"type": "array", "items": {"type": "string"}}, "reason": REASON}))
 
 REPO_TOOLS = {"list_files": list_files, "search": search, "read_lines": read_lines, "check_citations": check_citations,
               "ranked_search": ranked_search, "lookup_symbol": lookup_symbol}
