@@ -137,6 +137,9 @@ def ingest_experiment(connection, folder: Path) -> dict:
     config = json.loads((folder / 'config.json').read_text(encoding='utf-8'))
     if not isinstance(config, dict):
         raise ValueError('config must be an object')
+    version = config.get('schema_version', 1)
+    if type(version) is not int or version not in (1, 2):
+        raise ValueError('unsupported experiment schema version')
     fingerprint = config.get('fingerprint')
     if config.get('schema_version') == 2:
         identity_fields = ('settings', 'systems', 'runs', 'task_set', 'task_ids', 'task_file_sha256',
@@ -245,9 +248,20 @@ def ingest_experiment(connection, folder: Path) -> dict:
                 reject_line(connection, line, index, folder / 'judgments.jsonl', reason)
                 counts['rejected'] += 1
                 continue
-            key = (judgment.get('system'), judgment.get('task_id'), judgment.get('run'))
+            try:
+                system, task = _identity(judgment.get('system')), _identity(judgment.get('task_id'))
+                repetition = judgment.get('run')
+                if type(repetition) is not int or repetition < 1:
+                    raise ValueError('invalid repetition')
+                external_id = judgment.get('attempt_id')
+                if external_id is not None:
+                    external_id = _identity(external_id)
+            except ValueError:
+                reject_line(connection, line, index, folder / 'judgments.jsonl')
+                counts['rejected'] += 1
+                continue
+            key = (system, task, repetition)
             candidates = by_key.get(key, [])
-            external_id = judgment.get('attempt_id')
             if external_id is not None:
                 match = canonical_argument_hash([experiment_id, external_id])
                 candidates = [match] if match in candidates else []

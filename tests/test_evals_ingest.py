@@ -439,3 +439,29 @@ def test_config_keeps_operational_settings_without_extra_source(tmp_path):
     assert metadata['systems'] == ['agent'] and metadata['runs'] == 3
     assert 'customer code' not in raw and 'private_source' not in raw
     assert ingest_experiment(db, tmp_path)['conflicts'] == 0
+
+
+@pytest.mark.parametrize('field,value', [('system', []), ('task_id', {}), ('run', True), ('attempt_id', [])])
+def test_malformed_judgment_identity_preserves_valid_attempt(tmp_path, field, value):
+    from companion.evals.import_experiment import ingest_experiment
+    (tmp_path / 'config.json').write_text('{}')
+    run = dict(system='agent', task_id='D01', run=1, trace='trace.jsonl', attempt_id='one')
+    (tmp_path / 'runs.jsonl').write_text(json.dumps(run) + '\n')
+    (tmp_path / 'trace.jsonl').write_text('{"run_id":"one","seq":1,"event":"final"}\n')
+    judgment = dict(system='agent', task_id='D01', run=1, attempt_id='one', coverage=1)
+    judgment[field] = value
+    (tmp_path / 'judgments.jsonl').write_text(json.dumps(judgment) + '\n')
+    db = duckdb.connect(':memory:')
+    assert ingest_experiment(db, tmp_path)['rejected'] == 1
+    assert db.execute('SELECT count(*) FROM attempt').fetchone()[0] == 1
+    assert db.execute('SELECT count(*) FROM judgment_attempt').fetchone()[0] == 0
+
+
+@pytest.mark.parametrize('version', [999, True, '2', None])
+def test_unknown_config_version_is_rejected_before_import(tmp_path, version):
+    from companion.evals.import_experiment import ingest_experiment
+    (tmp_path / 'config.json').write_text(json.dumps({'schema_version': version}))
+    db = duckdb.connect(':memory:')
+    with pytest.raises(ValueError, match='unsupported experiment schema version'):
+        ingest_experiment(db, tmp_path)
+    assert db.execute('SELECT count(*) FROM experiment').fetchone()[0] == 0
