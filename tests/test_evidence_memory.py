@@ -41,7 +41,8 @@ def test_memory_rejects_unobserved_claim_and_allows_resolution(run):
     ], variant='agent_memory')
     failures = [e for e in events_of(events, 'tool_result') if not e['ok']]
     assert len(failures) == 1 and failures[0]['error_kind'] == 'unobserved_memory_citation'
-    assert [e['open_questions'] for e in events_of(events, 'memory')] == [['Where is it?'], []]
+    updates = [e for e in events_of(events, 'controller') if e.get('action') == 'memory_updated']
+    assert [e['open_questions'] for e in updates] == [['Where is it?'], []]
     assert result['memory']['claims'] == [GOOD_ANSWER]
 
 
@@ -93,3 +94,14 @@ def test_original_observation_remains_in_model_history_after_cached_read(monkeyp
     assert 'HOOKS' in observations[0]
     assert 'original observation remains above' in observations[1]
     assert result['status'] == 'complete'
+
+
+def test_memory_trace_events_remain_compatible_with_native_adapter(run):
+    from companion.evals.adapter import adapt_native
+    _, events, _ = run([
+        reply(call('update_memory', open_questions=['Where?'], claims=[])),
+        reply(call('finish', answer='Unknown.', status='partial')),
+    ], variant='agent_memory')
+    assert any(event.get('action') == 'memory_updated' for event in events)
+    for event in events:
+        assert adapt_native(event).event == event['event']

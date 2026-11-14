@@ -255,7 +255,7 @@ def run_agent(
                     updated = {"open_questions": args["open_questions"], "claims": args["claims"]}
                     new = int(updated != memory)
                     memory = updated
-                    tracer.log("memory", step=step, **memory)
+                    tracer.log("controller", step=step, action="memory_updated", **memory)
                     obs = "Memory updated. Citations identify observed lines, not verified semantic support."
             elif call.name == "ask_user":
                 clarification_pending = False
