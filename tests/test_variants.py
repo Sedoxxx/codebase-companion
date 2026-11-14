@@ -153,3 +153,4 @@ def test_runner_preserves_variant_identity_and_tool_isolation(monkeypatch, tmp_p
     assert ('find_callers' in seen[0]) == (system == 'callers')
     assert ('assess_ticket' in seen[0]) == (system == 'clarify')
     assert ('ranked_search' in seen[0]) == (system == 'agent_ranked')
+    assert 'update_memory' not in seen[0]

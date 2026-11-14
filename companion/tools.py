@@ -380,6 +380,9 @@ VARIANT_TOOL_SCHEMAS = [
         {"symbol": {"type": "string"}, "reason": REASON}),
 ]
 TOOL_SCHEMAS.extend(VARIANT_TOOL_SCHEMAS)
+TOOL_SCHEMAS.append(_fn("update_memory", "Replace the task's open questions and source-linked claims. Each claim must include observed citations.",
+    {"open_questions": {"type": "array", "items": {"type": "string"}},
+     "claims": {"type": "array", "items": {"type": "string"}}, "reason": REASON}))
 
 REPO_TOOLS = {"list_files": list_files, "search": search, "read_lines": read_lines, "check_citations": check_citations,
               "ranked_search": ranked_search, "lookup_symbol": lookup_symbol}
