@@ -106,6 +106,9 @@ def ingest_experiment(connection, folder: Path) -> dict:
                 raise ValueError('previously imported trace is missing; data was not modified')
             mismatch = _mismatched_trace(content, {'system': system, 'task_id': task,
                                                    'fingerprint': fingerprint}) if content is not None else None
+            if mismatch and connection.execute('SELECT 1 FROM trace_artifact WHERE attempt_id = ?',
+                                               [attempt_id]).fetchone():
+                raise ValueError('previously imported trace now conflicts with the manifest; data was not modified')
             attempt = Attempt(id=attempt_id, experiment_id=experiment_id, task_id=task,
                               repetition_id=f'{system}:{repetition}', attempt_number=len(prior) + 1,
                               retry_of=prior[-1] if prior else None,

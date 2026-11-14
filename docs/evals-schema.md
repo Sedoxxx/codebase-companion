@@ -145,7 +145,8 @@ reject. Recorded run-start system, task ID and fingerprint are checked against t
 manifest when present. Mismatched traces are not imported or judged; missing identity
 fields remain unverified. `trace_artifact` records each accepted trace prefix
 length and SHA-256; reimports fail if that prefix changes or disappears. A trace
-may be extended only without changing already accepted lines. Warehouses with
+may be extended only without changing already accepted lines; a newly appended
+run-start that conflicts with the manifest aborts the entire transaction. Warehouses with
 previously ingested but untracked traces cannot establish their provenance and
 require a new warehouse. Complete judgment payloads and stronger cross-artifact
 consistency checks remain to be done. #27 is not complete; do not use this

@@ -322,3 +322,26 @@ def test_old_untracked_trace_requires_new_warehouse(tmp_path):
         ingest_trace(db, trace)
     assert db.execute('SELECT count(*) FROM native_event').fetchone()[0] == 1
     assert db.execute('SELECT count(*) FROM trace_artifact').fetchone()[0] == 0
+
+
+def test_appended_mismatched_run_start_aborts_previously_imported_attempt(tmp_path):
+    from companion.evals.import_experiment import ingest_experiment
+
+    (tmp_path / 'config.json').write_text('{}')
+    run = {'system': 'agent', 'task_id': 'D01', 'run': 1, 'attempt_id': 'a', 'trace': 'trace.jsonl'}
+    (tmp_path / 'runs.jsonl').write_text(json.dumps(run) + '\n')
+    judgment = {'system': 'agent', 'task_id': 'D01', 'run': 1, 'attempt_id': 'a', 'coverage': 1}
+    (tmp_path / 'judgments.jsonl').write_text(json.dumps(judgment) + '\n')
+    trace = tmp_path / 'trace.jsonl'
+    first = {'run_id': 'a', 'seq': 1, 'event': 'run_start', 'system': 'agent', 'task_id': 'D01'}
+    trace.write_text(json.dumps(first) + '\n')
+    db = duckdb.connect(':memory:')
+    ingest_experiment(db, tmp_path)
+    tables = ('attempt', 'outcome', 'native_event', 'trace_artifact', 'ingestion_reject')
+    before = {table: db.execute(f'SELECT * FROM {table}').fetchall() for table in tables}
+    with trace.open('a') as f:
+        f.write(json.dumps({'run_id': 'a', 'seq': 2, 'event': 'run_start',
+                            'system': 'agent', 'task_id': 'D02'}) + '\n')
+    with pytest.raises(ValueError, match='previously imported trace now conflicts'):
+        ingest_experiment(db, tmp_path)
+    assert {table: db.execute(f'SELECT * FROM {table}').fetchall() for table in tables} == before
