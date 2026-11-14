@@ -68,13 +68,15 @@ def run_agent(
     ranked_tools: bool = False,
     answer_contract: bool = False,
 ) -> dict:
-    if variant not in {"agent", "clarify", "callers", "verify", "agent_ranked", "agent_contract", "agent_memory"}:
+    if variant not in {"agent", "clarify", "callers", "verify", "agent_ranked", "agent_contract", "agent_navigation", "agent_memory"}:
         raise ValueError(f"unknown agent variant {variant!r}")
     tracer.variant = variant
     system_prompt = MEMORY_AGENT_SYSTEM if variant == "agent_memory" else CONTRACT_AGENT_SYSTEM if answer_contract else AGENT_SYSTEM
     tools = list(CONTRACT_TOOL_SCHEMAS if answer_contract else TOOL_SCHEMAS if ranked_tools else BASE_TOOL_SCHEMAS)
     if ranked_tools:
-        tools = [t for t in tools if t["name"] not in {"assess_ticket", "find_callers", "update_memory"}]
+        tools = [t for t in tools if t["name"] not in {"assess_ticket", "find_callers", "navigate_symbol", "update_memory"}]
+    if variant == "agent_navigation":
+        tools.append(next(t for t in TOOL_SCHEMAS if t["name"] == "navigate_symbol"))
     if variant == "clarify":
         tools.append(next(t for t in TOOL_SCHEMAS if t["name"] == "assess_ticket"))
     elif variant == "callers":
