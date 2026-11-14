@@ -1,9 +1,10 @@
-# Evaluation schema v1 (#26)
+# Evaluation schema and native ingestion (#26–#27)
 
 This optional offline package defines the first agent-evals milestone from #25.
 It consumes existing native event vocabulary and #22's merged privacy policy.
-It does not run agents, ingest experiments into a warehouse, calculate prices,
-judge answers, or validate live-agent quality. Those remain separate issues.
+It imports native experiment artifacts into a metadata-only warehouse. It does
+not run agents, calculate prices, judge answers, or validate live-agent quality;
+those remain separate issues.
 The runtime agent and its default trace retention behavior are unchanged.
 
 ## Install and reproduce
@@ -52,21 +53,23 @@ Inspect the exact DuckDB DDL without creating a database:
 python -c 'from companion.evals.migrations import DDL_V1; print(DDL_V1)'
 ```
 
-`migrate(connection)` bootstraps all tables and a version/checksum record in a
-single DuckDB transaction. Reapplying v1 is a no-op. An unknown version, changed
-checksum or pre-existing conflicting table aborts without partial table creation.
+`migrate(connection)` bootstraps or upgrades tables and version/checksum records in
+a single DuckDB transaction. Reapplying migrations is a no-op. An unknown version,
+changed checksum or pre-existing conflicting table aborts without partial creation.
 Models provide application-level validation; SQL columns provide storage types
 and primary keys, not the whole model contract. Structured fields use JSON.
 No import of DuckDB occurs in the agent runtime. The optional extra is installed
 in the Python 3.12 CI job; the agent retains its Python 3.11/3.12/3.14 CI matrix.
 
-This is a bootstrap schema. Future changes must add explicit ordered migrations,
-not edit a deployed v1 definition or clear its checksum. Legacy native traces have
+Version 2 adds `evidence_origin` and `trace_artifact`; version 3 adds
+`experiment_config`, `judgment_attempt` and `latest_judgment`. Existing migration checksums remain
+unchanged. Future changes must add ordered migrations rather than edit a deployed
+definition or clear its checksum. Legacy native traces have
 no pipeline schema version and are handled by the v1 adapter; a native explicit
 version other than 1 is rejected. Existing experiment `config.json` schema v2 is
 a different contract and is not a native event or a pipeline database version.
-Idempotent ingestion, referential reconciliation and source conflict detection
-belong to #27. The schema does not pretend to have already ingested artifacts.
+The ingestion functions below enforce idempotency, referential reconciliation
+and source conflict detection; schema creation alone does not import artifacts.
 
 ## Privacy and adapter boundary
 
@@ -75,17 +78,17 @@ attempt identity; a caller-supplied attempt ID (for example the evaluator's trac
 filename ID) wins, then explicit `attempt_id`. Retry IDs and experiment fingerprints
 are retained when supplied; never infer them from timestamps. Event IDs are
 SHA-256 of canonical redacted `[attempt_id, seq]`. Duplicate IDs are deliberate
-identities, not proof of equal content: #27 must detect conflicting payloads.
+identities, not proof of equal content: ingestion detects conflicting payloads.
 Parent model/tool links, TTFT and duration absent from native events remain unknown
 with reasons; the adapter does not guess them from adjacency or elapsed run time.
-Native usage values and unknown provider-field names are kept separately without
+Native usage values and hashed unknown provider-field names are kept separately without
 inventing normalized billable usage or recomputed cost.
 
 The adapter sanitizes through `companion.privacy.DEFAULT_POLICY` **before**
 validation/serialization. Its default output is metadata-only: tickets, source,
 answers, arguments, explanations, nested unknown values and evidence paths are
 not retained. Numeric range/truncation provenance and redacted path hashes remain.
-Unknown legacy field names remain visible; their values are absent by default.
+Unknown legacy field names are represented by unsalted hashes; their values are absent by default. Low-entropy names can still be guessed.
 Explicit trusted local `retain_text=True` preserves a redacted copy including
 unknown legacy values. This opt-in is not permission to publish private source.
 Typed record constructors validate structure; they are not themselves a privacy
@@ -116,3 +119,52 @@ a temporary target and imported from outside the checkout: existing task/snapsho
 resources and evaluation schema/DuckDB bootstrap worked. `git diff --check` passed.
 No provider requests were made. This records local execution; remote CI is
 reported separately in the PR.
+
+## Native artifact ingestion (#27)
+
+`companion.evals.ingest.ingest_trace(connection, path)` imports a trace through the
+existing metadata-only adapter in a DuckDB transaction. `ingest_experiment` in
+`companion.evals.import_experiment` imports config, runs and judgment metadata,
+preserves retries and exposes `latest_attempt`; legacy attempt identity includes the relative
+trace path so different systems can use the same basename. A manifest and its trace
+batches commit as one transaction; interrupted imports can be resumed. Use one
+writer connection per warehouse; DuckDB rejects competing process writers. Calls return counts for duplicates, conflicts,
+invalid rows, missing traces, orphan tool results and missing finals. File paths
+outside the experiment are refused. `export_events_parquet(connection, path)` exports
+the metadata-only event table and refuses to overwrite an existing destination.
+
+Missing event fields remain unknown. Invalid manifest rows and orphan tool results are persisted as deduplicated
+rejects with only a hash of artifact identity and source-line hash, line number
+and fixed reason; no raw path, row or exception is stored. Artifact identity uses
+the resolved local path, so moving an artifact creates a new reject identity.
+Hashes of low-entropy content and predictable paths may still be guessed. Native
+events are retained in the warehouse; model-call usage, tool calls and
+observed evidence ranges are also normalized when their recorded values are valid.
+Tool parentage, evidence path and unrecorded timings stay null; no adjacency is
+inferred. `evidence_origin` links each normalized range to its source event and
+nullable hashed path, distinguishing equal ranges in different files without
+storing their paths. Invalid normalized records leave the native event intact and produce a safe
+reject. Recorded run-start system, task ID and fingerprint are checked against the
+manifest when present. Mismatched traces are not imported or judged; missing identity
+fields remain unverified. Allowed operational settings, systems and task IDs are stored in
+`experiment_config`; arbitrary extra settings are omitted. Judgment attempts retain observed numeric rubric scores,
+critical-error flags and hashed checklist IDs, excluding answer text and notes.
+All recorded attempts remain visible; `latest_judgment` exposes failure or invalid
+status rather than silently reusing a previous grade. Judgment line position is
+part of identity because the native format has no unique judge-call ID. Reported
+judge costs are provider-reported values, not recomputed charges.
+
+Versioned config fingerprints are recomputed before ingestion. Legacy configs
+without fingerprints remain unverified. `trace_artifact` records each accepted
+trace and manifest prefix length and SHA-256; reimports fail if that prefix changes or disappears. A trace
+may be extended only without changing already accepted lines; a newly appended
+run-start that conflicts with the manifest aborts the entire transaction. Warehouses with
+previously ingested but untracked traces cannot establish their provenance and
+require a new warehouse. Raw judgment text is intentionally omitted; missing
+usage and legacy identity fields remain unknown. Imported artifacts are not new
+live evaluation evidence.
+
+Validation after integration with M3 main: **204 offline tests passed** on Python
+3.12. These tests use temporary warehouses and mocked providers; no API calls were
+made. Native judge artifacts do not contain complete usage, so judgment metadata
+does not invent normalized billable judge-call records.
