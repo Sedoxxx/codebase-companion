@@ -29,7 +29,7 @@ GOOD_ANSWER = "## Current behavior\nHOOKS is defined at `src/requests/hooks.py:1
 
 @pytest.fixture
 def run(monkeypatch):
-    def _run(script, settings=None):
+    def _run(script, settings=None, variant="agent", ask_user=None):
         script = list(script)
         seen_choices = []
 
@@ -42,7 +42,8 @@ def run(monkeypatch):
 
         monkeypatch.setattr(agent, "call_model", fake_call_model)
         tracer = Tracer(None)
-        result = agent.run_agent("ticket", Snapshot.load("requests"), settings or Settings(), tracer)
+        result = agent.run_agent("ticket", Snapshot.load("requests"), settings or Settings(), tracer,
+                                 variant=variant, ask_user=ask_user)
         return result, tracer.events, seen_choices
     return _run
 
@@ -108,7 +109,7 @@ def test_tool_budget_forces_finish(run):
     result, _, choices = run([
         reply(call("search", query="hooks", path_filter=None)),
         reply(call("search", query="dispatch_hook", path_filter=None)),
-        reply(call("finish", answer=GOOD_ANSWER, status="partial")),
+        reply(call("finish", answer="Investigation incomplete.", status="partial")),
     ], settings=s)
     assert choices[-1] == {"type": "function", "name": "finish"}
     assert result["stop_reason"] == "forced_finish:tool_call_budget"

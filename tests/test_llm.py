@@ -87,16 +87,56 @@ def test_quota_error_is_not_retried(monkeypatch):
     assert client.responses.create.call_count == 1
 
 
-def test_provider_message_is_sanitized_and_useful(monkeypatch):
+def test_bad_request_retains_sanitized_provider_message(monkeypatch):
     monkeypatch.setenv('OPENAI_API_KEY', 'private-api-credential')
     response = httpx.Response(400, request=httpx.Request('POST', 'https://example.org'))
-    error = BadRequestError('private source', response=response, body={'error': {'message':
-        'Unsupported parameter: temperature. api_key="private-api-credential" '
-        'Authorization: Bearer unknown-bearer-token sk-another-secret'}, 'request': 'private source'})
+    error = BadRequestError('SDK request contains private source', response=response, body={
+        'error': {'message': 'Unsupported parameter: temperature.\n'
+                  'api_key="private-api-credential" password=super-secret '
+                  'Authorization: Bearer unknown-bearer-token sk-another-secret'},
+        'request': {'input': 'private source'},
+    })
     fake_client(monkeypatch, error)
     with pytest.raises(llm.LLMError) as caught:
         llm.call_model(Settings(), 't', [])
     message = str(caught.value)
-    assert 'Unsupported parameter: temperature.' in message
-    for secret in ('private-api-credential', 'unknown-bearer-token', 'sk-another-secret', 'private source'):
+    assert 'BadRequestError (status 400): Unsupported parameter: temperature.' in message
+    assert '[REDACTED]' in message
+    uncertain = next(e for e in caught.value.events if e['action'] == 'budget_uncertain')
+    assert uncertain['reserved_usd'] > 0
+    assert llm.budget_diagnostics(caught.value.events)['settled_cost_usd'] == 0
+    for secret in ('private-api-credential', 'super-secret', 'unknown-bearer-token',
+                   'sk-another-secret', 'private source'):
         assert secret not in message
+
+
+def test_retry_logs_bounded_sanitized_message(monkeypatch):
+    from test_budget import response as budget_response
+
+    response = httpx.Response(429, request=httpx.Request('POST', 'https://example.org'))
+    error = RateLimitError('SDK detail', response=response,
+                          body={'message': 'Rate limit exceeded. token="private token" ' + 'x' * 1000})
+    fake_client(monkeypatch, [error, budget_response()])
+    monkeypatch.setattr(llm.time, 'sleep', lambda wait: None)
+    result = llm.call_model(Settings(), 't', [])
+    retry = next(e for e in result.events if e['action'] == 'api_retry')
+    assert retry['error'].startswith('RateLimitError (status 429): Rate limit exceeded.')
+    assert 'private token' not in retry['error']
+    assert len(retry['error']) <= 550
+    diagnostics = llm.budget_diagnostics(result.events)
+    assert diagnostics['reserved_usd'] > 0
+    assert len(diagnostics['uncertain_reservations']) == 1
+    assert diagnostics['settled_cost_usd'] == result.cost_usd
+
+
+def test_usage_failure_keeps_finally_reservation_diagnostics(monkeypatch):
+    from test_budget import response as budget_response
+
+    response = budget_response()
+    response.usage = None
+    fake_client(monkeypatch, [response])
+    with pytest.raises(llm.LLMError, match='missing usage') as caught:
+        llm.call_model(Settings(), 't', [])
+    diagnostics = llm.budget_diagnostics(caught.value.events)
+    assert diagnostics['reserved_usd'] > 0
+    assert len(diagnostics['uncertain_reservations']) == 1

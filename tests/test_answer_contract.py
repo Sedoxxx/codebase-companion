@@ -93,7 +93,7 @@ def test_empty_interactive_reply_stays_unresolved(monkeypatch, capsys):
 
     monkeypatch.setattr(cli, 'run_cancellable', local_run)
     cli.cmd_ask(Namespace(trace=None, repo='requests', question='Question',
-                          system='agent_contract', repo_path=None))
+                          system='agent_contract', variant=None, repo_path=None))
     assert 'status=needs_clarification' in capsys.readouterr().out
 
 
@@ -143,7 +143,7 @@ def test_cli_run_missing_clarification_uses_default_reply(monkeypatch, capsys):
                                ask_user=lambda question: user_reply, answer_contract=True), tracer
 
     monkeypatch.setattr(cli, 'run_cancellable', local_run)
-    cli.cmd_run(Namespace(trace=None, task_id='R01', system='agent_contract'))
+    cli.cmd_run(Namespace(trace=None, task_id='R01', system='agent_contract', variant=None))
     assert 'status=needs_clarification' in capsys.readouterr().out
 
 

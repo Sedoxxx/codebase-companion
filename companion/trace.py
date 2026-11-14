@@ -10,13 +10,14 @@ from .privacy import DEFAULT_POLICY
 
 
 class Tracer:
-    def __init__(self, path: Path | None, run_id: str | None = None, *, retention: str = "redacted", event_sink=None):
+    def __init__(self, path: Path | None, run_id: str | None = None, *, variant: str = "agent", retention: str = "redacted", event_sink=None):
         if retention not in {"redacted", "metadata", "off"}:
             raise ValueError("unknown trace retention mode")
         self.event_sink = event_sink
         self.retention = retention
         self.path = Path(path) if path and retention != "off" else None
         self.run_id = run_id or uuid.uuid4().hex[:12]
+        self.variant = variant
         self.seq = 0
         self.events: list[dict] = []
         if self.path:
@@ -27,12 +28,12 @@ class Tracer:
 
     def log(self, event: str, **data) -> dict:
         self.seq += 1
-        rec = {"seq": self.seq, "ts": round(time.time(), 3), "run_id": self.run_id, "event": event, "retention": self.retention, **data}
+        rec = {"seq": self.seq, "ts": round(time.time(), 3), "run_id": self.run_id, "event": event, "retention": self.retention, **data, "variant": self.variant}
         if self.retention == "off":
-            return {k: rec[k] for k in ("seq", "ts", "run_id", "event")}
+            return {k: rec[k] for k in ("seq", "ts", "run_id", "event", "variant")}
         rec = DEFAULT_POLICY.sanitize_value(rec)
         if self.retention == "metadata":
-            rec = {k: v for k, v in rec.items() if k in {"seq", "ts", "run_id", "event", "retention", "step", "tool", "ok", "error_kind", "chars", "new_evidence", "new_lines", "no_progress_streak", "model_call", "input_items", "usage", "cost_usd", "latency_s", "status", "stop_reason", "totals"}}
+            rec = {k: v for k, v in rec.items() if k in {"seq", "ts", "run_id", "event", "variant", "retention", "step", "tool", "ok", "error_kind", "chars", "new_evidence", "new_lines", "no_progress_streak", "model_call", "input_items", "usage", "cost_usd", "latency_s", "status", "stop_reason", "totals"}}
         self.events.append(rec)
         if self.event_sink is not None:
             self.event_sink(rec)

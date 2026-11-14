@@ -25,7 +25,7 @@ from openai import (
 )
 
 from .config import Settings
-from .budget import BudgetError, Ledger, report
+from .budget import BudgetError, Ledger, SCALE, report
 from .privacy import DEFAULT_POLICY, sanitize_api_items
 
 RETRYABLE = (RateLimitError, APITimeoutError, APIConnectionError, InternalServerError)
@@ -37,7 +37,7 @@ class LLMError(RuntimeError):
     def __init__(self, message: str, *, retryable: bool = True, events: list | None = None):
         super().__init__(message)
         self.retryable = retryable
-        self.events = events or []
+        self.events = events if events is not None else []
 
 
 class DeadlineExceeded(LLMError):
@@ -190,19 +190,43 @@ def retry_delay(error: APIError, attempt: int) -> float:
 def _api_error_message(error: OpenAIError) -> str:
     summary = f"{type(error).__name__} (status {getattr(error, 'status_code', None)})"
     body = getattr(error, 'body', None)
-    detail = body.get('error', body) if isinstance(body, dict) else None
+    if not isinstance(body, dict):
+        return summary
+    detail = body.get('error', body)
     message = detail.get('message') if isinstance(detail, dict) else None
     if not isinstance(message, str):
         return summary
+    # Read only the provider's message, never the SDK's request/body representation.
     for name, value in os.environ.items():
         if len(value) >= 4 and re.search(r'KEY|TOKEN|SECRET|PASSWORD|CREDENTIAL|AUTH', name, re.I):
             message = message.replace(value, '[REDACTED]')
     message = DEFAULT_POLICY.sanitize_text(message)
-    message = re.sub(r"\bBearer\s+[^\s'\"<>,;]+", 'Bearer [REDACTED]', message, flags=re.I)
+    message = re.sub(r'\bBearer\s+[^\s\'\"<>,;]+', 'Bearer [REDACTED]', message, flags=re.I)
     message = re.sub(r'\bsk-[A-Za-z0-9_-]+', '[REDACTED]', message)
-    message = re.sub(r"(\b(?:token|secret|authorization)['\"]?\s*[:=]\s*)(?:\"[^\"]*\"|'[^']*'|[^\s,;}]+)",
-                     r'\1[REDACTED]', message, flags=re.I)
+    message = re.sub(
+        r'(\b(?:api[_-]?key|access[_-]?token|refresh[_-]?token|token|password|secret|authorization)'
+        r'[\'\"]?\s*[:=]\s*)(?:\"[^\"]*\"|\'[^\']*\'|[^\s,;}]+)',
+        r'\1[REDACTED]', message, flags=re.I)
     return f"{summary}: {' '.join(message.split())[:500]}"
+
+
+def _record_uncertain(ledger: Ledger, reservation: str, events: list) -> None:
+    ledger.uncertain(reservation)
+    row = next((r for r in ledger.status()['unsettled'] if r['id'] == reservation), None)
+    events.append({'action': 'budget_uncertain', 'reservation_id': reservation,
+                   'reserved_usd': row['reserved_n'] / SCALE if row else None})
+
+
+def budget_diagnostics(events: list[dict]) -> dict:
+    settled = [e for e in events if e.get('action') == 'budget_settled']
+    uncertain = {e['reservation_id']: e.get('reserved_usd') for e in events
+                 if e.get('action') == 'budget_uncertain'}
+    reserved = None
+    if (settled or uncertain) and all(v is not None for v in uncertain.values()):
+        reserved = sum(uncertain.values())
+    return {'settled_cost_usd': sum(e['cost_usd'] for e in settled) if settled or uncertain else None,
+            'reserved_usd': reserved,
+            'uncertain_reservations': list(uncertain)}
 
 
 def call_model(
@@ -275,21 +299,20 @@ def call_model(
                 break
             except APIError as e:
                 # Timeouts/failed requests may have been billed. Never silently refund.
-                ledger.uncertain(reservation)
+                _record_uncertain(ledger, reservation, events)
                 report(ledger)
                 reservation = None
                 status = getattr(e, 'status_code', 0) or 0
                 retryable = isinstance(e, RETRYABLE) or status in {408, 409} or status >= 500
                 if getattr(e, 'code', None) in {'insufficient_quota', 'billing_hard_limit_reached'}:
                     retryable = False
-                # SDK exception strings may contain request data or credentials; do not log them.
                 message = _api_error_message(e)
                 if not retryable or attempt == settings.api_retries:
                     raise LLMError(message, retryable=retryable, events=events) from e
                 wait = retry_delay(e, attempt)
                 remaining = deadline - time.perf_counter() if deadline is not None else float('inf')
                 if wait >= remaining:
-                    raise DeadlineExceeded("deadline prevents another API retry", retryable=False,
+                    raise DeadlineExceeded(f"deadline prevents another API retry: {message}", retryable=False,
                                            events=events) from e
                 events.append({"action": "api_retry", "attempt": attempt + 1,
                                "error": message, "wait_s": wait})
@@ -308,8 +331,7 @@ def call_model(
     finally:
         try:
             if reservation is not None and ledger is not None:
-                # A process crash leaves pending, which consumes the same reservation.
-                ledger.uncertain(reservation)
+                _record_uncertain(ledger, reservation, events)
                 report(ledger)
         finally:
             if owned and client is not None:

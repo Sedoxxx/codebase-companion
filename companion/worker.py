@@ -67,7 +67,7 @@ def run_cancellable(system: str, ticket: str, repo: str, settings: Settings,
     context = mp.get_context('spawn')
     connection, child = context.Pipe(duplex=True)
     stopped = context.Event()
-    tracer = Tracer(trace_path)  # Exclusive claim BEFORE spawning any paid work.
+    tracer = Tracer(trace_path, variant=system)  # Exclusive claim BEFORE spawning any paid work.
     request = dict(system=system, ticket=ticket, repo=repo, settings=settings,
                    task_id=task_id, repo_path=repo_path)
     process = context.Process(target=_target or _investigate, args=(child, stopped, request))

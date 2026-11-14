@@ -63,16 +63,26 @@ def run_agent(
     tracer: Tracer,
     ask_user: Callable[[str], str] | None = None,
     task_id: str | None = None,
+    variant: str = "agent",
     ranked_tools: bool = False,
     answer_contract: bool = False,
 ) -> dict:
+    if variant not in {"agent", "clarify", "callers", "verify", "agent_ranked", "agent_contract"}:
+        raise ValueError(f"unknown agent variant {variant!r}")
+    tracer.variant = variant
     system_prompt = CONTRACT_AGENT_SYSTEM if answer_contract else AGENT_SYSTEM
-    schemas = CONTRACT_TOOL_SCHEMAS if answer_contract else TOOL_SCHEMAS if ranked_tools else BASE_TOOL_SCHEMAS
+    tools = list(CONTRACT_TOOL_SCHEMAS if answer_contract else TOOL_SCHEMAS if ranked_tools else BASE_TOOL_SCHEMAS)
+    if ranked_tools:
+        tools = [t for t in tools if t["name"] not in {"assess_ticket", "find_callers"}]
+    if variant == "clarify":
+        tools.append(next(t for t in TOOL_SCHEMAS if t["name"] == "assess_ticket"))
+    elif variant == "callers":
+        tools.append(next(t for t in TOOL_SCHEMAS if t["name"] == "find_callers"))
     ask_user = ask_user or (lambda q: DEFAULT_USER_REPLY)
     budget = Budget(settings)
     totals = {"input_tokens": 0, "cached_tokens": 0, "output_tokens": 0, "reasoning_tokens": 0, "cost_usd": 0.0}
 
-    tracer.log("run_start", system="agent_contract" if answer_contract else "agent_ranked" if ranked_tools else "agent", task_id=task_id, snapshot=snapshot.label, model=settings.model,
+    tracer.log("run_start", system=variant, task_id=task_id, snapshot=snapshot.label, model=settings.model,
                reasoning_effort=settings.reasoning_effort, prompt_version=CONTRACT_PROMPT_VERSION if answer_contract else PROMPT_VERSION,
                settings=settings.to_dict(), ticket=ticket, system_prompt=system_prompt)
 
@@ -84,6 +94,12 @@ def run_agent(
     nudges = 0
     gate_repairs = 0
     tool_choice: str | dict = "auto"
+    assessment_pending = variant == "clarify"
+    clarification_pending = False
+    review_requested = False
+    review_skipped = False
+    if assessment_pending:
+        tool_choice = {"type": "function", "name": "assess_ticket"}
     forced_why = None
     final = None
     clarification_asked = False
@@ -97,7 +113,7 @@ def run_agent(
             stop_reason = "wall_time"
             break
         reason = budget.exhausted()
-        if reason and tool_choice == "auto":
+        if reason and (tool_choice == "auto" or assessment_pending or clarification_pending):
             # Out of budget: the next call must be finish.
             tool_choice = {"type": "function", "name": "finish"}
             forced_why = reason
@@ -109,7 +125,7 @@ def run_agent(
             break
 
         try:
-            resp = call_model(settings, system_prompt, items, tools=schemas, tool_choice=tool_choice,
+            resp = call_model(settings, system_prompt, items, tools=tools, tool_choice=tool_choice,
                               deadline=budget.start + settings.max_wall_seconds)
         except LLMError as e:
             for ev in e.events:
@@ -160,7 +176,28 @@ def run_agent(
                 items.append({"type": "function_call_output", "call_id": call.call_id, "output": obs})
                 continue
 
+            if call.name not in {t["name"] for t in tools} or (
+                    assessment_pending and forced_why is None and call.name != "assess_ticket") or (
+                    clarification_pending and forced_why is None and call.name != "ask_user"):
+                obs = "ERROR: use the tool required for the current decision phase."
+                tracer.log("tool_result", step=step, tool=call.name, ok=False, error_kind="unavailable_tool",
+                           observation=obs, chars=len(obs), new_evidence=False)
+                items.append({"type": "function_call_output", "call_id": call.call_id, "output": obs})
+                continue
+
             if call.name == "finish":
+                if variant == "verify" and not review_requested:
+                    if budget.model_calls < settings.max_model_calls and budget.elapsed() < settings.max_wall_seconds:
+                        review_requested = True
+                        obs = ("Review this draft against the source lines already observed. Check each code claim, "
+                               "branch condition and example for contradictions; distinguish missing evidence from facts. "
+                               "Remove unsupported claims and unrelated recommendations. Read more only if the remaining "
+                               "budget permits, then call finish with the corrected final answer.\nDraft:\n" + args["answer"])
+                        tracer.log("controller", step=step, action="claim_review_requested", draft=args["answer"])
+                        items.append({"type": "function_call_output", "call_id": call.call_id, "output": obs})
+                        break
+                    review_skipped = True
+                    tracer.log("controller", step=step, action="claim_review_skipped", why="budget")
                 gate = check_answer(snapshot, args.get("answer", ""), evidence)
                 problems = gate["invalid"] + [{"citation": c, "why": "lines not fully observed"} for c in gate["unobserved"]]
                 if problems and gate_repairs < settings.max_gate_repairs and \
@@ -178,7 +215,7 @@ def run_agent(
                     answer = annotate_citations(answer, gate)
                     action = "annotated"
                 tracer.log("gate", step=step, action=action, **gate)
-                status = "partial" if problems else args["status"]
+                status = "partial" if problems or review_skipped else args["status"]
                 if answer_contract and clarification_unresolved and status == "complete":
                     status = "needs_clarification"
                     answer += ("\n\nClarification remains unresolved: no usable developer reply was available. "
@@ -195,7 +232,19 @@ def run_agent(
                        reason=args.get("reason"), repeated=repeated)
 
             ok, kind, new, ev = True, None, 0, []
-            if call.name == "ask_user":
+            if call.name == "assess_ticket":
+                assessment_pending = False
+                clarification_pending = args["decision"] == "ask"
+                tool_choice = {"type": "function", "name": "ask_user"} if clarification_pending else "auto"
+                obs = (f"Ask the developer now: {args['question']}" if clarification_pending else
+                       "Assessment recorded. Investigate the ticket with repository tools.")
+                tracer.log("controller", step=step, action="ticket_assessed", decision=args["decision"],
+                           question=args["question"], reason=args["reason"])
+                new = 1
+            elif call.name == "ask_user":
+                clarification_pending = False
+                if forced_why is None:
+                    tool_choice = "auto"
                 if not answer_contract:
                     reply = ask_user(args.get("question", ""))
                     obs = f"Developer reply: {reply}"
@@ -212,7 +261,7 @@ def run_agent(
                            "finish with needs_clarification or partial; do not assume it is resolved."
                            if clarification_unresolved else f"Developer reply: {reply}")
                     new = 0 if clarification_unresolved else 1
-            elif call.name in REPO_TOOLS and (ranked_tools or call.name not in {"ranked_search", "lookup_symbol"}):
+            elif call.name in REPO_TOOLS:
                 if budget.repo_chars >= settings.max_repo_chars:
                     break
                 tool_settings = replace(settings, max_observation_chars=max(1, min(
@@ -251,6 +300,16 @@ def run_agent(
 
     if final is None:
         final = {"answer": "", "status": "partial", "reason": stop_reason}
+
+    if assessment_pending or clarification_pending:
+        final["status"] = "partial"
+        tracer.log("controller", step=step, action="clarification_incomplete",
+                   phase="assessment" if assessment_pending else "ask_user", why=stop_reason)
+    if review_requested:
+        if stop_reason == "finish" or (stop_reason or "").startswith("forced_finish:"):
+            tracer.log("controller", step=step, action="claim_review_completed")
+        else:
+            tracer.log("controller", step=step, action="claim_review_incomplete", why=stop_reason)
 
     if stop_reason == "no_finish_call":
         gate = check_answer(snapshot, final["answer"], evidence)

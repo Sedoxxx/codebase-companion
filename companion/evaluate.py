@@ -20,6 +20,7 @@ from pathlib import Path
 from .config import Settings
 from .experiment import ensure_config, experiment_config, experiment_lock
 from .judge import judge_answer
+from .llm import budget_diagnostics
 from .metrics import compute_metrics
 from .report import _latest, write_report
 from .runner import run_system, scripted_user
@@ -44,19 +45,27 @@ def _read_rows(path: Path) -> list[dict]:
 def _one_run(out: Path, settings: Settings, system: str, task: dict, k: int) -> dict:
     trace_path = out / "traces" / system / f"{task['id']}__r{k}_{uuid.uuid4().hex}.jsonl"
     snapshot = Snapshot.load(task["repo"])
+    events = []
     try:
         result, tracer = run_system(system, task["ticket"], task["repo"], settings, trace_path,
                                     ask_user=scripted_user(task), task_id=task["id"])
-        metrics = compute_metrics(task, result, tracer.events, snapshot)
+        events = tracer.events
+        metrics = compute_metrics(task, result, events, snapshot)
         error = result['stop_reason'] if result['stop_reason'] in {'api_error', 'wall_time', 'cancelled'} else None
         retryable = any(e.get('retryable') for e in tracer.events if e.get('action') == 'api_error_stop')
     except Exception as e:  # keep the evaluation going, record the crash
         result, metrics, error = {"answer": ""}, {}, f"{type(e).__name__}: {e}"
         retryable = False
         traceback.print_exc()
-    return {"system": system, "task_id": task["id"], "run": k, "repo": task["repo"], "category": task["category"],
+        if trace_path.exists():
+            events = load_trace(trace_path)
+    diagnostics = budget_diagnostics(events)
+    if diagnostics['settled_cost_usd'] is not None:
+        metrics['cost_usd'] = diagnostics['settled_cost_usd']
+    return {"system": system, "variant": system, "task_id": task["id"], "run": k, "repo": task["repo"], "category": task["category"],
             "trace": trace_path.relative_to(out).as_posix(), "error": error, "retryable": retryable, "answer": result.get("answer", ""),
-            **metrics}
+            **metrics, "reserved_usd": diagnostics["reserved_usd"],
+            "uncertain_reservations": diagnostics["uncertain_reservations"]}
 
 
 def evaluate(out: Path, settings: Settings, systems: list[str], runs: int = 1, task_set: str = "eval",
@@ -100,9 +109,11 @@ def _evaluate(out, settings, systems, runs, task_set, workers, only, judge):
             row['git_commit'] = config['git_commit']
             row['attempt_id'] = Path(row['trace']).stem
             _append(runs_path, row)
+            cost = row.get('cost_usd')
+            cost_text = f"known ${cost:.4f}" if cost is not None else "cost unknown"
             print(f"[{i}/{len(jobs)}] {row['system']:<11} {row['task_id']} r{row['run']}  "
                   f"loc={row.get('localization')} cites={row.get('n_citations')} "
-                  f"${row.get('cost_usd', 0):.4f} {row.get('latency_s')}s {row['error'] or ''}", flush=True)
+                  f"{cost_text} {row.get('latency_s')}s {row['error'] or ''}", flush=True)
 
     if judge:
         by_id = {t["id"]: t for t in tasks}
@@ -113,12 +124,16 @@ def _evaluate(out, settings, systems, runs, task_set, workers, only, judge):
         print(f"judging {len(todo)} answers with {settings.judge_model}")
 
         def _judge(row):
-            key = {"system": row["system"], "task_id": row["task_id"], "run": row["run"], "attempt_id": row.get("attempt_id")}
+            key = {"system": row["system"], "variant": row["system"], "task_id": row["task_id"], "run": row["run"], "attempt_id": row.get("attempt_id")}
             try:
                 return {**key, **judge_answer(by_id[row["task_id"]], row["answer"], Snapshot.load(row["repo"]),
                                               settings), "error": None}
             except Exception as e:
-                return {**key, "error": f"{type(e).__name__}: {e}"}
+                diagnostics = budget_diagnostics(getattr(e, 'events', []))
+                return {**key, "error": f"{type(e).__name__}: {e}",
+                        "judge_cost_usd": diagnostics['settled_cost_usd'],
+                        "reserved_usd": diagnostics['reserved_usd'],
+                        "uncertain_reservations": diagnostics['uncertain_reservations']}
 
         with ThreadPoolExecutor(max_workers=workers) as pool:
             for f in as_completed([pool.submit(_judge, r) for r in todo]):

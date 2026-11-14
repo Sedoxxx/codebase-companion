@@ -2,6 +2,7 @@
 
 import csv
 import json
+import math
 import statistics
 from pathlib import Path
 
@@ -48,6 +49,17 @@ def _fmt(v, pct=False, digits=2, pct_digits=0) -> str:
     return str(v)
 
 
+def _measured_mean(rows: list[dict], field: str) -> float | None:
+    values = [r.get(field) for r in rows]
+    return _mean(values) if all(v is not None for v in values) else None
+
+
+def _pass_rate(rows: list[dict]) -> float | None:
+    if not rows or any(r["pass"] is None or r.get("error") == "not_run" for r in rows):
+        return None
+    return _mean([r["pass"] for r in rows])
+
+
 def merged_rows(out: Path) -> list[dict]:
     runs = _latest(_read(out / "runs.jsonl"))
     judg = _latest(_read(out / "judgments.jsonl"))
@@ -62,12 +74,13 @@ def merged_rows(out: Path) -> list[dict]:
     for key, original in sorted(runs.items()):
         r = dict(original)
         for field in ('n_citations', 'citation_validity', 'localization', 'evidence_recall', 'retrieval_recall',
-                      'tool_errors', 'empty_results', 'repeated_calls', 'nudges', 'cost_usd', 'steps',
-                      'model_calls', 'tool_calls', 'input_tokens', 'cached_tokens', 'output_tokens'):
+                      'tool_errors', 'empty_results', 'repeated_calls', 'nudges'):
             r.setdefault(field, 0)
         for field in ('forced_finish', 'asked_user', 'clarification_ok'):
             r.setdefault(field, False)
-        r.setdefault('latency_s', None)
+        for field in ('cost_usd', 'steps', 'model_calls', 'tool_calls', 'input_tokens', 'cached_tokens',
+                      'output_tokens', 'latency_s', 'reserved_usd'):
+            r.setdefault(field, None)
         j = judg.get(key, {})
         if (j.get('error') or r.get('error') or j.get('attempt_id') != r.get('attempt_id')):
             j = {}
@@ -109,15 +122,16 @@ def _write_report(out: Path) -> str:
                  f"{sum(bool(r.get('error')) and r['error'] != 'not_run' for r in rs)} | "
                  f"{sum(r.get('error') == 'not_run' for r in rs)} | "
                  f"{sum(not r.get('error') and 'coverage' not in r for r in rs)} |")
-    L.append("\nPass rate counts failed/unrun slots as failures. Coverage/claim scores average available "
-             "judgments only. Missing judgments remain ungraded; cost totals contain recorded spend only.\n")
+    L.append("\nPass rates are ungraded (–) until every included slot has a verdict; failed runs count as failures, "
+             "unrun slots and missing judgments do not establish failure. Coverage/claim scores average available "
+             "judgments only. Cost totals contain recorded spend only.\n")
     L.append("## Quality\n")
     L.append("| system | runs | pass rate | coverage | grounded claim precision | grounded citation rate | citation validity | "
              "localization | evidence recall | recommendation (0-2) | critical errors |")
     L.append("|---|---|---|---|---|---|---|---|---|---|---|")
     for sy in systems:
         rs = by_sys[sy]
-        L.append(f"| {sy} | {len(rs)} | {_fmt(sum(r['pass'] is True for r in rs) / len(rs) if rs else None, True)} | "
+        L.append(f"| {sy} | {len(rs)} | {_fmt(_pass_rate(rs), True)} | "
                  f"{_fmt(_mean([r.get('coverage') for r in rs]), True)} | "
                  f"{_fmt(_mean([r.get('grounded_claim_precision') for r in rs]), True)} | "
                  f"{_fmt(_mean([r.get('grounded_citation_rate') for r in rs]), True, pct_digits=2)} | "
@@ -128,22 +142,37 @@ def _write_report(out: Path) -> str:
                  f"{sum(1 for r in rs if r.get('critical_error'))} |")
 
     L.append("\n## Cost per task (mean, with median / max latency)\n")
-    L.append("| system | steps | model calls | tool calls | input tokens | cached | output tokens | $ per task | "
+    L.append("A mean is unavailable (–) when any expected slot lacks that measurement. Settled costs "
+             "exclude unresolved reservations; the accounting table includes earlier failed attempts.\n")
+    L.append("| system | steps | model calls | tool calls | input tokens | cached | output tokens | settled $ per task | "
              "latency s (mean / median / max) |")
     L.append("|---|---|---|---|---|---|---|---|---|")
     for sy in systems:
         rs = by_sys[sy]
         lat = [r["latency_s"] for r in rs if r.get("latency_s") is not None]
-        L.append(f"| {sy} | {_fmt(_mean([r['steps'] for r in rs]), digits=1)} | "
-                 f"{_fmt(_mean([r['model_calls'] for r in rs]), digits=1)} | "
-                 f"{_fmt(_mean([r['tool_calls'] for r in rs]), digits=1)} | "
-                 f"{_mean([r['input_tokens'] for r in rs]):.0f} | {_mean([r['cached_tokens'] for r in rs]):.0f} | "
-                 f"{_mean([r['output_tokens'] for r in rs]):.0f} | ${_mean([r['cost_usd'] for r in rs]):.4f} | "
-                 f"{_fmt(_mean(lat), digits=1)} / {_fmt(statistics.median(lat) if lat else None, digits=1)} / {_fmt(max(lat) if lat else None, digits=1)} |")
-    # Spend includes every recorded attempt, even when a later retry replaces it for scoring.
-    judge_cost = sum(r.get("judge_cost_usd", 0) for r in _read(out / 'judgments.jsonl'))
-    run_cost = sum(r.get("cost_usd", 0) for r in _read(out / 'runs.jsonl'))
-    L.append(f"\nTotal spend: runs ${run_cost:.3f}, judge ${judge_cost:.3f}.\n")
+        L.append(f"| {sy} | {_fmt(_measured_mean(rs, 'steps'), digits=1)} | "
+                 f"{_fmt(_measured_mean(rs, 'model_calls'), digits=1)} | "
+                 f"{_fmt(_measured_mean(rs, 'tool_calls'), digits=1)} | "
+                 f"{_fmt(_measured_mean(rs, 'input_tokens'), digits=0)} | {_fmt(_measured_mean(rs, 'cached_tokens'), digits=0)} | "
+                 f"{_fmt(_measured_mean(rs, 'output_tokens'), digits=0)} | {_fmt(_measured_mean(rs, 'cost_usd'), digits=4)} | "
+                 f"{_fmt(_measured_mean(rs, 'latency_s'), digits=1)} / {_fmt(statistics.median(lat) if lat else None, digits=1)} / {_fmt(max(lat) if lat else None, digits=1)} |")
+    L.append("\n## Recorded accounting (all attempts)\n")
+    L.append("Known settled charges and reservation amounts recorded at attempt time are separate. "
+             "Reservations may later be reconciled; the shared ledger is authoritative. Missing accounting "
+             "is unknown, never free. Totals exclude missing charges.\n")
+    L.append("| system | attempts | known settled $ | unknown spend attempts | recorded reserved $ | unknown reservation status |")
+    L.append("|---|---|---|---|---|---|")
+    for label, path, cost_field in (("runs", out / 'runs.jsonl', 'cost_usd'),
+                                    ("judge", out / 'judgments.jsonl', 'judge_cost_usd')):
+        attempts = _read(path)
+        for sy in systems:
+            recorded = [r for r in attempts if r['system'] == sy]
+            costs = [r[cost_field] for r in recorded if r.get(cost_field) is not None]
+            reserves = [r['reserved_usd'] for r in recorded if r.get('reserved_usd') is not None]
+            L.append(f"| {sy} {label} | {len(recorded)} | {_fmt(sum(costs) if costs else None, digits=6)} | "
+                     f"{len(recorded) - len(costs)} | {_fmt(sum(reserves) if reserves else None, digits=6)} | "
+                     f"{len(recorded) - len(reserves)} |")
+    L.append("")
 
     L.append("## Path level\n")
     L.append("| system | retrieval recall | first gold hit (median step) | tool errors / run | empty results / run | "
@@ -178,7 +207,7 @@ def _write_report(out: Path) -> str:
         cells = []
         for sy in systems:
             rs = [r for r in by_sys[sy] if r["category"] == c]
-            cells.append(f"{_fmt(sum(r['pass'] is True for r in rs) / len(rs) if rs else None, True)} / {_fmt(_mean([r.get('coverage') for r in rs]), True)}")
+            cells.append(f"{_fmt(_pass_rate(rs), True)} / {_fmt(_mean([r.get('coverage') for r in rs]), True)}")
         n = len({r["task_id"] for r in rows if r["category"] == c})
         L.append(f"| {c} | {n} | " + " | ".join(cells) + " |")
 
@@ -186,9 +215,54 @@ def _write_report(out: Path) -> str:
     L.append("| system | " + " | ".join(f"run {k}" for k in sorted({r['run'] for r in rows})) + " |")
     L.append("|---|" + "---|" * len({r['run'] for r in rows}))
     for sy in systems:
-        cells = [_fmt(_mean([r["pass"] is True for r in by_sys[sy] if r["run"] == k]), True)
+        cells = [_fmt(_pass_rate([r for r in by_sys[sy] if r["run"] == k]), True)
                  for k in sorted({r["run"] for r in rows})]
         L.append(f"| {sy} | " + " | ".join(cells) + " |")
+
+    L.append("\n## Repeated-run reliability (pass^k)\n")
+    L.append("For each fully graded task with n repeated runs and c passes, estimate the probability of "
+             "k independent successes by C(c,k)/C(n,k), then average tasks equally. This assumes independent "
+             "runs under unchanged conditions; it is not pass@k (at least one success). Tasks with missing "
+             "verdicts or fewer than k runs are excluded. With three runs, pass^3 is only an all-three-pass "
+             "frequency and has substantial sampling uncertainty.\n")
+    L.append("| system | k | eligible tasks | pass^k |")
+    L.append("|---|---|---|---|")
+    for sy, rs in by_sys.items():
+        for k in range(1, max(r["run"] for r in rows) + 1):
+            estimates = []
+            for tid in sorted({r["task_id"] for r in rs}):
+                task_rows = [r for r in rs if r["task_id"] == tid]
+                if len(task_rows) >= k and _pass_rate(task_rows) is not None:
+                    c = sum(r["pass"] for r in task_rows)
+                    estimates.append(math.comb(c, k) / math.comb(len(task_rows), k))
+            L.append(f"| {sy} | {k} | {len(estimates)} | {_fmt(_mean(estimates), True)} |")
+
+    if "agent" in by_sys:
+        L.append("\n## Paired comparison to agent\n")
+        L.append("Pair by task and repetition, using only slots with verdicts in both systems; average "
+                 "differences within each task, then across tasks. Positive success differences favor the "
+                 "variant. Incomplete pairs are excluded, so these are descriptive comparisons, not proof "
+                 "of a population improvement. Compare with the repetition table above; no winner is "
+                 "selected automatically.\n")
+        L.append("| system | paired tasks | paired slots | success difference (pp) | settled cost difference ($/task) |")
+        L.append("|---|---|---|---|---|")
+        baseline = {(r["task_id"], r["run"]): r for r in by_sys["agent"]}
+        for sy, rs in by_sys.items():
+            if sy == "agent":
+                continue
+            pairs = [(r, baseline[(r["task_id"], r["run"])]) for r in rs
+                     if (r["task_id"], r["run"]) in baseline
+                     and _pass_rate([r, baseline[(r["task_id"], r["run"])]]) is not None]
+            task_deltas, cost_deltas = [], []
+            for tid in sorted({r["task_id"] for r, b in pairs}):
+                matched = [(r, b) for r, b in pairs if r["task_id"] == tid]
+                task_deltas.append(_mean([r["pass"] - b["pass"] for r, b in matched]))
+                costs = [r["cost_usd"] - b["cost_usd"] for r, b in matched
+                         if r["cost_usd"] is not None and b["cost_usd"] is not None]
+                cost_deltas.append(_mean(costs) if len(costs) == len(matched) else None)
+            delta = _mean(task_deltas)
+            L.append(f"| {sy} | {len(task_deltas)} | {len(pairs)} | "
+                     f"{_fmt(100 * delta if delta is not None else None)} | {_fmt(_mean(cost_deltas) if all(c is not None for c in cost_deltas) else None, digits=5)} |")
 
     L.append("\n## Per task (passes / runs, mean coverage)\n")
     L.append("| task | category | " + " | ".join(systems) + " |")
@@ -202,11 +276,15 @@ def _write_report(out: Path) -> str:
             rs = [r for r in by_sys[sy] if r["task_id"] == tid]
             p = sum(1 for r in rs if r["pass"])
             cov = _mean([r.get("coverage") for r in rs])
-            cells.append(f"{p}/{len(rs)}, {_fmt(cov, True)}")
+            cells.append(f"{p}/{len(rs)}, {_fmt(cov, True)}" + (" (ungraded)" if _pass_rate(rs) is None else ""))
             csv_row[f"{sy}_passes"] = p
             csv_row[f"{sy}_runs"] = len(rs)
             csv_row[f"{sy}_coverage"] = round(cov, 3) if cov is not None else ""
-            csv_row[f"{sy}_cost_usd"] = round(_mean([r["cost_usd"] for r in rs]) or 0, 5)
+            csv_row[f"{sy}_pass_rate"] = _pass_rate(rs)
+            for field in ("cost_usd", "steps", "model_calls", "tool_calls", "input_tokens", "cached_tokens",
+                          "output_tokens", "latency_s"):
+                value = _measured_mean(rs, field)
+                csv_row[f"{sy}_{field}"] = round(value, 5) if value is not None else ""
         L.append(f"| {tid} | {cat} | " + " | ".join(cells) + " |")
         table.append(csv_row)
 

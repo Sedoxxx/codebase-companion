@@ -7,6 +7,7 @@ change locations and open questions. Every claim cites `path:start-end`.
 
 - **M1** (plan): [docs/M1.md](docs/M1.md)
 - **M2** (working agent, tracing, first evaluation, failure analysis): [docs/M2.md](docs/M2.md)
+- **M3** (variant hypotheses, implementation and comparison protocol): [docs/M3.md](docs/M3.md)
 - **Try it yourself:** [docs/TRY_AGENT.md](docs/TRY_AGENT.md)
 - **Review fixes and deterministic rescore:** [docs/M2-rescore.md](docs/M2-rescore.md)
 
@@ -55,6 +56,11 @@ python -m companion ask "How does requests decide when to strip the Authorizatio
 # the two baselines on the same task
 python -m companion run R05 --system retrieval
 python -m companion run R05 --system closed_book
+
+# M3: independent mechanisms over the same loop
+python -m companion run R05 --variant clarify
+python -m companion run F05 --variant callers
+python -m companion run R01 --variant verify
 
 # read a trace step by step
 python -m companion show results/m2-eval/traces/agent/R05__r1.jsonl
@@ -132,8 +138,8 @@ docker run --rm --env-file .env -v "$(pwd)/results:/app/results" codebase-compan
 pytest
 ```
 
-The tests cover the tools (path safety, empty results, timeouts, line ranges), citation
-parsing and the task file. They do not call the API.
+The tests cover bounded tools, citation checks, task data, variant decisions, comparative
+reporting and mocked API/accounting failures. They do not call the API.
 
 ## Repository layout
 
@@ -153,7 +159,7 @@ data/
   snapshots/         frozen copies of requests 2.32.3 and flask 3.0.3 (see snapshots.json)
   tasks/             eval_tasks.json (24 frozen tasks), dev_tasks.json (3 tuning tasks)
 results/m2-eval/     committed M2 evaluation: traces, scores, summary
-docs/                M1 and M2 reports, architecture figure
+docs/                M1–M3 reports, architecture figure, budget policy
 tests/               unit tests (no API calls)
 ```
 

@@ -7,7 +7,7 @@ import uuid
 from pathlib import Path
 
 from .config import RESULTS_DIR, Settings
-from .runner import SYSTEMS
+from .runner import SYSTEMS, VARIANTS
 from .agent import DEFAULT_USER_REPLY
 from .worker import run_cancellable
 from .trace import format_trace, load_trace
@@ -44,6 +44,8 @@ def _print_result(result: dict, trace_path: Path) -> None:
 
 
 def cmd_ask(args) -> None:
+    system = args.variant or args.system
+
     def on_question(question):
         print(f"\n[agent asks] {question}\nyour answer> ", end='', flush=True)
 
@@ -59,7 +61,7 @@ def cmd_ask(args) -> None:
                     print()
                     reply = ''.join(pending)
                     pending.clear()
-                    return reply.strip() if args.system == "agent_contract" else reply or "No preference, use your best judgement."
+                    return reply.strip() if system == "agent_contract" else reply or "No preference, use your best judgement."
                 if char == '\b':
                     if pending:
                         pending.pop()
@@ -68,11 +70,11 @@ def cmd_ask(args) -> None:
             return None
         import select
         if select.select([sys.stdin], [], [], 0)[0]:
-            return sys.stdin.readline().strip() or ("" if args.system == "agent_contract" else "No preference, use your best judgement.")
+            return sys.stdin.readline().strip() or ("" if system == "agent_contract" else "No preference, use your best judgement.")
         return None
 
-    trace = Path(args.trace) if args.trace else _default_trace(f"ask_{args.repo}")
-    result, _ = run_cancellable(args.system, args.question, args.repo, _settings(args), trace,
+    trace = Path(args.trace) if args.trace else _default_trace(f"{system}_ask_{args.repo}")
+    result, _ = run_cancellable(system, args.question, args.repo, _settings(args), trace,
                            on_question=on_question if sys.stdin.isatty() else None,
                            poll_reply=poll_reply if sys.stdin.isatty() else None,
                            repo_path=Path(args.repo_path) if args.repo_path else None)
@@ -83,9 +85,11 @@ def cmd_run(args) -> None:
     from .tasks import get_task
 
     task = get_task(args.task_id)
-    trace = Path(args.trace) if args.trace else _default_trace(f"{args.system}_{task['id']}")
-    result, _ = run_cancellable(args.system, task["ticket"], task["repo"], _settings(args), trace,
-                           user_reply=task.get("clarification") or (DEFAULT_USER_REPLY if args.system == "agent_contract" else "No preference, use your best judgement."), task_id=task["id"])
+    system = args.variant or args.system
+    trace = Path(args.trace) if args.trace else _default_trace(f"{system}_{task['id']}")
+    reply = task.get("clarification") or (DEFAULT_USER_REPLY if system in VARIANTS or system == "agent_contract" else "No preference, use your best judgement.")
+    result, _ = run_cancellable(system, task["ticket"], task["repo"], _settings(args), trace,
+                           user_reply=reply, task_id=task["id"])
     _print_result(result, trace)
 
 
@@ -127,6 +131,7 @@ def main(argv=None) -> None:
     a.add_argument("--repo", default="requests", choices=["requests", "flask"])
     a.add_argument("--repo-path", help="Git repository root: read a frozen copy of tracked working-tree text")
     a.add_argument("--system", default="agent", choices=SYSTEMS)
+    a.add_argument("--variant", choices=VARIANTS, help="agent mechanism (overrides --system)")
     a.add_argument("--trace", help="where to write the JSONL trace")
     model_opts(a, worker=True)
     a.set_defaults(func=cmd_ask)
@@ -134,6 +139,7 @@ def main(argv=None) -> None:
     r = sub.add_parser("run", help="run one task from data/tasks by id (e.g. R01)")
     r.add_argument("task_id")
     r.add_argument("--system", default="agent", choices=SYSTEMS)
+    r.add_argument("--variant", choices=VARIANTS, help="agent mechanism (overrides --system)")
     r.add_argument("--trace")
     model_opts(r, worker=True)
     r.set_defaults(func=cmd_run)
