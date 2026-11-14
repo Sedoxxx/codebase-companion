@@ -46,7 +46,7 @@ def adapt_native(raw: dict, *, attempt_id: str | None = None, retain_text: bool 
     if isinstance(clean.get('usage'), dict):
         metadata['usage'] = {k: v for k, v in clean['usage'].items()
                              if k in _USAGE and (v is None or type(v) is int and v >= 0)}
-        metadata['usage_unknown_fields'] = sorted(set(clean['usage']) - _USAGE)
+        metadata['usage_unknown_fields'] = sorted(canonical_argument_hash(k) for k in set(clean['usage']) - _USAGE)
     metadata['unknown_legacy'] = {k: 'not instrumented in native event' for k in
         ('parent_model_call_id', 'duration_s', 'ttft_s') if k not in clean}
     if clean.get('usage') is None:
@@ -55,17 +55,20 @@ def adapt_native(raw: dict, *, attempt_id: str | None = None, retain_text: bool 
         metadata['argument_hash'] = canonical_argument_hash(clean['args'])
     # Preserve evidence provenance, omit source-bearing paths by default.
     if isinstance(clean.get('evidence'), list):
+        evidence = [dict(path=e[0], start=e[1], end=e[2])
+                    if isinstance(e, (list, tuple)) and len(e) == 3 else e
+                    for e in clean['evidence']]
         metadata['evidence'] = [{k: e[k] for k in ('start', 'end', 'start_line', 'end_line',
             'fully_observed', 'truncated') if k in e and (type(e[k]) in (int, bool) or e[k] is None)}
-            for e in clean['evidence'] if isinstance(e, dict)]
-        metadata['evidence_path_hashes'] = [canonical_argument_hash(e.get('path'))
-            for e in clean['evidence'] if isinstance(e, dict)]
+            for e in evidence if isinstance(e, dict)]
+        metadata['evidence_path_hashes'] = [canonical_argument_hash(e['path']) if isinstance(e.get('path'), str) else None
+            for e in evidence if isinstance(e, dict)]
     seq = clean.get('seq')
     return NativeEvent.model_validate({
         'attempt_id': identity, 'event_id': canonical_argument_hash([identity, seq]),
         'seq': seq, 'ts': clean.get('ts'), 'event': clean.get('event'),
         'synthetic': clean.get('synthetic', False), 'metadata': metadata,
-        'legacy_fields': sorted(set(clean) - _RESERVED - set(_SCALARS)),
+        'legacy_fields': sorted(canonical_argument_hash(k) for k in set(clean) - _RESERVED - set(_SCALARS)),
         'redacted_payload': clean if retain_text else None,
     })
 
