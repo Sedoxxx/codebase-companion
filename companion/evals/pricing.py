@@ -174,9 +174,13 @@ def _request_accounting(connection, table, price_hash, providers):
         old = connection.execute('''SELECT attempt_id, action, reservation_ref, reserved_usd,
             runtime_pricing_version, model_call_id, recomputed_usd, reported_usd, difference_usd, unknown_reason
             FROM eval_request_accounting WHERE event_id=? AND price_hash=?''', [event_id, price_hash]).fetchone()
-        if old is not None and old != row:
-            raise ValueError('conflicting request accounting for existing event and price version')
-        if old is None:
+        if old is not None:
+            if old[:5] + old[6:] != row[:5] + row[6:]:
+                raise ValueError('conflicting request accounting for existing event and price version')
+            if old[5] != matched:
+                connection.execute('UPDATE eval_request_accounting SET model_call_id = ? '
+                                   'WHERE event_id = ? AND price_hash = ?', [matched, event_id, price_hash])
+        else:
             connection.execute('INSERT INTO eval_request_accounting VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)',
                                [event_id, price_hash, *row])
         counts['settled_agent_requests' if action == 'budget_settled' else 'uncertain_agent_requests'] += 1

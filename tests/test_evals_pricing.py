@@ -321,3 +321,31 @@ def test_huge_integer_accounting_values_do_not_overflow_adapter():
     event = adapt_native({'run_id': 'a', 'seq': 1, 'event': 'controller',
                           'action': 'budget_uncertain', 'reserved_usd': 10**310})
     assert event.metadata['accounting_reserved_usd'] == str(10**310)
+
+
+def test_resumed_trace_can_enrich_accounting_link(tmp_path):
+    import json
+    duckdb = pytest.importorskip('duckdb')
+    from companion.evals.ingest import ingest_trace
+    from companion.evals.pricing import recompute_warehouse
+
+    trace = tmp_path / 'resumed.jsonl'
+    events = [{'run_id': 'r', 'seq': 1, 'event': 'run_start'},
+              {'run_id': 'r', 'seq': 2, 'event': 'controller', 'step': 1,
+               'action': 'budget_settled', 'reservation_id': 'reservation', 'cost_usd': .001}]
+    trace.write_text(''.join(json.dumps(event) + '\n' for event in events))
+    db = duckdb.connect(':memory:')
+    ingest_trace(db, trace)
+    table, _ = load_pricing()
+    recompute_warehouse(db, table)
+    before = db.execute('SELECT * FROM eval_request_accounting').fetchone()
+    assert before[7] is None
+    events.append({'run_id': 'r', 'seq': 3, 'event': 'model_call', 'step': 1, 'model_call': 1})
+    trace.write_text(''.join(json.dumps(event) + '\n' for event in events))
+    assert ingest_trace(db, trace)['conflicts'] == 0
+    recompute_warehouse(db, table)
+    after = db.execute('SELECT * FROM eval_request_accounting').fetchone()
+    assert after[7] is not None and before[:7] + before[8:] == after[:7] + after[8:]
+    recompute_warehouse(db, table)
+    assert db.execute('SELECT * FROM eval_request_accounting').fetchall() == [after]
+    db.close()
