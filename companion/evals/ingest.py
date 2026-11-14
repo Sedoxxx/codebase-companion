@@ -65,7 +65,8 @@ def reject_line(connection, line: str, number: int, artifact: Path, reason: str 
                                               line=number, reason=reason), artifact)
 
 
-def assert_trace_prefix(connection, attempt_id: str, content: bytes, *, event_attempt_id: str | None = None) -> None:
+def assert_trace_prefix(connection, attempt_id: str, content: bytes, *,
+                        event_attempt_id: str | None = None, manifest: bool = False) -> None:
     previous = connection.execute('SELECT size_bytes, content_hash FROM trace_artifact WHERE attempt_id = ?',
                                   [attempt_id]).fetchone()
     if previous:
@@ -75,8 +76,15 @@ def assert_trace_prefix(connection, attempt_id: str, content: bytes, *, event_at
         prefix, suffix = content[:length], content[length:]
         if suffix and prefix and not prefix.endswith(b'\n') and not suffix.startswith((b'\n', b'\r\n')):
             previous_line = prefix.rsplit(b'\n', 1)[-1].decode('utf-8')
-            if not isinstance(adapt_line(previous_line, line_number=1), IngestionReject):
-                raise ValueError('cannot extend a previously accepted trace line')
+            if manifest:
+                try:
+                    accepted = isinstance(json.loads(previous_line), dict)
+                except ValueError:
+                    accepted = False
+            else:
+                accepted = not isinstance(adapt_line(previous_line, line_number=1), IngestionReject)
+            if accepted:
+                raise ValueError('cannot extend a previously accepted artifact line')
     elif connection.execute('SELECT 1 FROM native_event WHERE attempt_id = ? LIMIT 1',
                             [event_attempt_id or attempt_id]).fetchone():
         raise ValueError('cannot verify a trace imported before artifact tracking; use a new warehouse')

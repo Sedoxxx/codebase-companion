@@ -37,5 +37,7 @@ Reports distinguish known settled cost, missing measurements and unresolved rese
 
 Main also offers optional `agent_ranked` and `agent_contract` systems; neither is a preregistered M3 variant. CLI investigations use cancellable workers, with trace records sanitized and tagged by system. Match the M3 baseline and variants on the integrated source because privacy and cancellation changed since historical M2.
 Optional `companion.evals` uses metadata-only privacy by default; `ingest_trace`
-and `ingest_experiment` import native artifacts in resumable transactions. Some
-normalization and consistency checks remain unimplemented (issue #27).
+and `ingest_experiment` import native artifacts in resumable transactions.
+Judgments keep numeric scores and hashed checklist IDs; text is omitted. Use
+`latest_judgment` to distinguish failed/invalid retries from graded results.
+Artifact prefixes are immutable; old untracked traces require a new warehouse.

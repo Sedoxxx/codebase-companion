@@ -39,6 +39,12 @@ CHECKSUM_V1 = hashlib.sha256(DDL_V1.encode()).hexdigest()
 DDL_V2 = ("CREATE TABLE evidence_origin (evidence_id VARCHAR PRIMARY KEY, native_event_id VARCHAR NOT NULL, path_hash VARCHAR);"
           "CREATE TABLE trace_artifact (attempt_id VARCHAR PRIMARY KEY, size_bytes BIGINT NOT NULL, content_hash VARCHAR NOT NULL);")
 CHECKSUM_V2 = hashlib.sha256(DDL_V2.encode()).hexdigest()
+DDL_V3 = ("CREATE TABLE experiment_config (experiment_id VARCHAR PRIMARY KEY, metadata JSON NOT NULL);"
+          "CREATE TABLE judgment_attempt (id VARCHAR PRIMARY KEY, attempt_id VARCHAR NOT NULL, "
+          "source_line BIGINT NOT NULL, status VARCHAR NOT NULL, metadata JSON NOT NULL);"
+          "CREATE VIEW latest_judgment AS SELECT * FROM judgment_attempt QUALIFY row_number() OVER "
+          "(PARTITION BY attempt_id ORDER BY source_line DESC) = 1;")
+CHECKSUM_V3 = hashlib.sha256(DDL_V3.encode()).hexdigest()
 
 
 def migrate(connection) -> None:
@@ -48,7 +54,8 @@ def migrate(connection) -> None:
         connection.execute('CREATE TABLE IF NOT EXISTS eval_schema_migration '
                            '(version INTEGER PRIMARY KEY, checksum VARCHAR NOT NULL)')
         versions = connection.execute('SELECT version, checksum FROM eval_schema_migration ORDER BY version').fetchall()
-        if versions not in ([], [(1, CHECKSUM_V1)], [(1, CHECKSUM_V1), (2, CHECKSUM_V2)]):
+        expected = [(1, CHECKSUM_V1), (2, CHECKSUM_V2), (3, CHECKSUM_V3)]
+        if versions != expected[:len(versions)]:
             raise ValueError('unsupported or modified evaluation schema')
         if not versions:
             connection.execute(DDL_V1)
@@ -56,6 +63,9 @@ def migrate(connection) -> None:
         if len(versions) < 2:
             connection.execute(DDL_V2)
             connection.execute('INSERT INTO eval_schema_migration VALUES (2, ?)', [CHECKSUM_V2])
+        if len(versions) < 3:
+            connection.execute(DDL_V3)
+            connection.execute('INSERT INTO eval_schema_migration VALUES (3, ?)', [CHECKSUM_V3])
         connection.execute('COMMIT')
     except BaseException:
         connection.execute('ROLLBACK')

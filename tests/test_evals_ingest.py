@@ -1,7 +1,8 @@
 import json
 
-import duckdb
 import pytest
+
+duckdb = pytest.importorskip('duckdb')
 
 from companion.evals.ingest import ingest_trace
 
@@ -279,7 +280,7 @@ def test_append_cannot_change_a_previously_accepted_unterminated_line(tmp_path):
     ingest_trace(db, trace)
     with trace.open('a') as f:
         f.write(' invalid')
-    with pytest.raises(ValueError, match='previously accepted trace line'):
+    with pytest.raises(ValueError, match='previously accepted artifact line'):
         ingest_trace(db, trace)
     assert db.execute('SELECT count(*) FROM native_event').fetchone()[0] == 1
 
@@ -345,3 +346,96 @@ def test_appended_mismatched_run_start_aborts_previously_imported_attempt(tmp_pa
     with pytest.raises(ValueError, match='previously imported trace now conflicts'):
         ingest_experiment(db, tmp_path)
     assert {table: db.execute(f'SELECT * FROM {table}').fetchall() for table in tables} == before
+
+
+def test_judgment_attempts_preserve_retry_metadata_and_missing_grades(tmp_path):
+    from companion.evals.import_experiment import ingest_experiment
+
+    (tmp_path / 'config.json').write_text('{}')
+    run = {'system': 'agent', 'task_id': 'D01', 'run': 1, 'attempt_id': 'a', 'trace': 'trace.jsonl'}
+    (tmp_path / 'runs.jsonl').write_text(json.dumps(run) + '\n')
+    (tmp_path / 'trace.jsonl').write_text(json.dumps({'run_id': 'a', 'seq': 1, 'event': 'final'}) + '\n')
+    key = {'system': 'agent', 'task_id': 'D01', 'run': 1, 'attempt_id': 'a'}
+    judgments = [dict(key, coverage=.5, recommendation=1, critical_error=False, claims_total=3,
+                      claims_unsupported=1, items=[{'id': 'private checklist', 'covered': False,
+                      'note': 'private explanation'}, {'id': 'b', 'covered': True}]),
+                 dict(key, error='private provider error')]
+    (tmp_path / 'judgments.jsonl').write_text(''.join(json.dumps(row) + '\n' for row in judgments))
+    db = duckdb.connect(':memory:')
+    assert ingest_experiment(db, tmp_path)['conflicts'] == 0
+    rows = db.execute('SELECT status, metadata FROM judgment_attempt ORDER BY source_line').fetchall()
+    assert [row[0] for row in rows] == ['graded', 'failed']
+    assert json.loads(rows[0][1])['recommendation'] == 1
+    assert len(json.loads(rows[0][1])['items']) == 2
+    assert all('private' not in str(row) for row in rows)
+    assert db.execute('SELECT status FROM latest_judgment').fetchone()[0] == 'failed'
+    assert db.execute('SELECT count(*) FROM outcome').fetchone()[0] == 1
+    assert ingest_experiment(db, tmp_path)['conflicts'] == 0
+    assert db.execute('SELECT count(*) FROM judgment_attempt').fetchone()[0] == 2
+    with (tmp_path / 'judgments.jsonl').open('a') as f:
+        f.write(json.dumps(dict(key, coverage='invalid private source')) + '\n')
+    assert ingest_experiment(db, tmp_path)['rejected'] == 1
+    assert db.execute('SELECT status FROM latest_judgment').fetchone()[0] == 'invalid'
+    assert 'private' not in str(db.execute('SELECT * FROM judgment_attempt').fetchall())
+
+
+def test_changed_manifests_fail_without_changing_existing_warehouse(tmp_path):
+    from companion.evals.import_experiment import ingest_experiment
+
+    (tmp_path / 'config.json').write_text('{}')
+    run = {'system': 'agent', 'task_id': 'D01', 'run': 1, 'attempt_id': 'a', 'trace': 'trace.jsonl'}
+    runs = tmp_path / 'runs.jsonl'
+    runs.write_text(json.dumps(run) + '\n')
+    judgment = {'system': 'agent', 'task_id': 'D01', 'run': 1, 'attempt_id': 'a', 'coverage': 1}
+    judgments = tmp_path / 'judgments.jsonl'
+    judgments.write_text(json.dumps(judgment) + '\n')
+    (tmp_path / 'trace.jsonl').write_text('{"run_id":"a","seq":1,"event":"final"}\n')
+    db = duckdb.connect(':memory:')
+    ingest_experiment(db, tmp_path)
+    tables = ('attempt', 'judgment_attempt', 'outcome', 'native_event', 'trace_artifact')
+    before = {table: db.execute(f'SELECT * FROM {table}').fetchall() for table in tables}
+    judgment['coverage'] = 0
+    judgments.write_text(json.dumps(judgment) + '\n')
+    with pytest.raises(ValueError, match='artifact changed'):
+        ingest_experiment(db, tmp_path)
+    assert before == {table: db.execute(f'SELECT * FROM {table}').fetchall() for table in tables}
+    judgments.unlink()
+    with pytest.raises(ValueError, match='manifest is missing'):
+        ingest_experiment(db, tmp_path)
+
+
+def test_fingerprinted_configuration_is_verified_before_import(tmp_path):
+    from companion.evals.import_experiment import ingest_experiment
+    from companion.experiment import canonical_hash
+
+    identity = {'settings': {}, 'systems': ['agent'], 'runs': 1, 'task_set': 'dev',
+                'task_ids': ['D01'], 'task_file_sha256': 'tasks', 'prompt_version': 'p',
+                'source_sha256': 'source', 'data_sha256': 'data'}
+    config = {**identity, 'schema_version': 2, 'fingerprint': canonical_hash(identity)}
+    path = tmp_path / 'config.json'
+    path.write_text(json.dumps(config))
+    db = duckdb.connect(':memory:')
+    ingest_experiment(db, tmp_path)
+    assert db.execute('SELECT count(*) FROM experiment').fetchone()[0] == 1
+    config['source_sha256'] = 'altered'
+    path.write_text(json.dumps(config))
+    with pytest.raises(ValueError, match='fingerprint does not match'):
+        ingest_experiment(db, tmp_path)
+    assert db.execute('SELECT count(*) FROM experiment').fetchone()[0] == 1
+
+
+def test_config_keeps_operational_settings_without_extra_source(tmp_path):
+    from companion.evals.import_experiment import ingest_experiment
+
+    config = {'settings': {'model': 'gpt-6-luna', 'max_model_calls': 24,
+                           'extra': {'private_source': 'customer code'}},
+              'systems': ['agent'], 'runs': 3, 'task_ids': ['D01'], 'task_set': 'dev'}
+    (tmp_path / 'config.json').write_text(json.dumps(config))
+    db = duckdb.connect(':memory:')
+    ingest_experiment(db, tmp_path)
+    raw = db.execute('SELECT metadata FROM experiment_config').fetchone()[0]
+    metadata = json.loads(raw)
+    assert metadata['settings'] == {'model': 'gpt-6-luna', 'max_model_calls': 24}
+    assert metadata['systems'] == ['agent'] and metadata['runs'] == 3
+    assert 'customer code' not in raw and 'private_source' not in raw
+    assert ingest_experiment(db, tmp_path)['conflicts'] == 0

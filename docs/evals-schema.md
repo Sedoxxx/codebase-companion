@@ -1,4 +1,4 @@
-# Evaluation schema v1 (#26)
+# Evaluation schema and native ingestion (#26–#27)
 
 This optional offline package defines the first agent-evals milestone from #25.
 It consumes existing native event vocabulary and #22's merged privacy policy.
@@ -60,8 +60,9 @@ and primary keys, not the whole model contract. Structured fields use JSON.
 No import of DuckDB occurs in the agent runtime. The optional extra is installed
 in the Python 3.12 CI job; the agent retains its Python 3.11/3.12/3.14 CI matrix.
 
-Version 2 adds `evidence_origin` and `trace_artifact` without changing the v1
-checksum. Future changes must add ordered migrations rather than edit a deployed
+Version 2 adds `evidence_origin` and `trace_artifact`; version 3 adds
+`experiment_config`, `judgment_attempt` and `latest_judgment`. Existing migration checksums remain
+unchanged. Future changes must add ordered migrations rather than edit a deployed
 definition or clear its checksum. Legacy native traces have
 no pipeline schema version and are handled by the v1 adapter; a native explicit
 version other than 1 is rejected. Existing experiment `config.json` schema v2 is
@@ -122,7 +123,7 @@ reported separately in the PR.
 
 `companion.evals.ingest.ingest_trace(connection, path)` imports a trace through the
 existing metadata-only adapter in a DuckDB transaction. `ingest_experiment` in
-`companion.evals.import_experiment` imports config, runs and judgment coverage,
+`companion.evals.import_experiment` imports config, runs and judgment metadata,
 preserves retries and exposes `latest_attempt`; legacy attempt identity includes the relative
 trace path so different systems can use the same basename. A manifest and its trace
 batches commit as one transaction; interrupted imports can be resumed. Calls return counts for duplicates, conflicts,
@@ -143,11 +144,20 @@ nullable hashed path, distinguishing equal ranges in different files without
 storing their paths. Invalid normalized records leave the native event intact and produce a safe
 reject. Recorded run-start system, task ID and fingerprint are checked against the
 manifest when present. Mismatched traces are not imported or judged; missing identity
-fields remain unverified. `trace_artifact` records each accepted trace prefix
-length and SHA-256; reimports fail if that prefix changes or disappears. A trace
+fields remain unverified. Allowed operational settings, systems and task IDs are stored in
+`experiment_config`; arbitrary extra settings are omitted. Judgment attempts retain observed numeric rubric scores,
+critical-error flags and hashed checklist IDs, excluding answer text and notes.
+All recorded attempts remain visible; `latest_judgment` exposes failure or invalid
+status rather than silently reusing a previous grade. Judgment line position is
+part of identity because the native format has no unique judge-call ID. Reported
+judge costs are provider-reported values, not recomputed charges.
+
+Versioned config fingerprints are recomputed before ingestion. Legacy configs
+without fingerprints remain unverified. `trace_artifact` records each accepted
+trace and manifest prefix length and SHA-256; reimports fail if that prefix changes or disappears. A trace
 may be extended only without changing already accepted lines; a newly appended
 run-start that conflicts with the manifest aborts the entire transaction. Warehouses with
 previously ingested but untracked traces cannot establish their provenance and
-require a new warehouse. Complete judgment payloads and stronger cross-artifact
-consistency checks remain to be done. #27 is not complete; do not use this
-importer as live evaluation evidence.
+require a new warehouse. Raw judgment text is intentionally omitted; missing
+usage and legacy identity fields remain unknown. Imported artifacts are not new
+live evaluation evidence.
