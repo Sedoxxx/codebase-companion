@@ -25,6 +25,7 @@ Codebase Companion investigates Python tickets using read-only frozen snapshots 
 - `companion/evaluate.py`: frozen tasks → runner → `metrics.py` and `judge.py` → `report.py`; `experiment.py` fingerprints source/data and locks resume directories.
 - `data/`: frozen M2 tasks and licensed snapshots. Never tune gold or replace tasks to improve M3 headline results.
 - `results/m2-eval/`: archival results; never resume or overwrite. `results/m3-eval/`: intended new comparison output.
+- `companion/index.py`: optional offline SQLite snapshot/chunk/vector persistence; invariants in [docs/index.md](docs/index.md).
 - `tests/`: mocked model behavior and temporary ledgers only. `docs/`: milestone reports and budget instructions.
 
 Activate `.venv`; install with `pip install -r requirements-dev.txt` and `pip install -e . --no-deps`. Run `python -m pytest -q`; no separate lint/build check is configured. CLI help: `python -m companion --help`. Offline report: `python -m companion report --out <folder>`.
