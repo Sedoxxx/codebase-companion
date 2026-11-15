@@ -1,0 +1,240 @@
+{
+  "systems": {
+    "agent": {
+      "runs": 72,
+      "graded": 71,
+      "pass_rate": 0.7887323943661971,
+      "coverage": 0.8093896713615024,
+      "critical_errors": 3,
+      "grounded_precision": 0.918090119951019,
+      "cost_per_task": 0.0018681077083333333,
+      "cost_per_pass": 0.0024018527678571428,
+      "latency": 19.855138888888888,
+      "model_calls": 10.152777777777779,
+      "tool_calls": 9.125,
+      "input_tokens": 39825.25,
+      "output_tokens": 1263.3472222222222
+    },
+    "clarify": {
+      "runs": 72,
+      "graded": 71,
+      "pass_rate": 0.7887323943661971,
+      "coverage": 0.8492957746478873,
+      "critical_errors": 6,
+      "grounded_precision": 0.9043312944354231,
+      "cost_per_task": 0.002202374027777778,
+      "cost_per_pass": 0.00283162375,
+      "latency": 23.05638888888889,
+      "model_calls": 12.25,
+      "tool_calls": 11.152777777777779,
+      "input_tokens": 52087.40277777778,
+      "output_tokens": 1495.986111111111
+    },
+    "callers": {
+      "runs": 72,
+      "graded": 71,
+      "pass_rate": 0.8028169014084507,
+      "coverage": 0.8453051643192488,
+      "critical_errors": 3,
+      "grounded_precision": 0.9232188765269914,
+      "cost_per_task": 0.0020824256944444444,
+      "cost_per_pass": 0.002630432456140351,
+      "latency": 21.170694444444443,
+      "model_calls": 10.652777777777779,
+      "tool_calls": 9.527777777777779,
+      "input_tokens": 45844.416666666664,
+      "output_tokens": 1440.1666666666667
+    },
+    "verify": {
+      "runs": 72,
+      "graded": 70,
+      "pass_rate": 0.7142857142857143,
+      "coverage": 0.7942857142857143,
+      "critical_errors": 2,
+      "grounded_precision": 0.9420159073952845,
+      "cost_per_task": 0.0026069613194444445,
+      "cost_per_pass": 0.0037540243,
+      "latency": 27.492222222222225,
+      "model_calls": 11.38888888888889,
+      "tool_calls": 9.26388888888889,
+      "input_tokens": 50547.125,
+      "output_tokens": 2133.9166666666665
+    }
+  },
+  "paired": {
+    "clarify": {
+      "tasks": 24,
+      "pass_diff": 0.0,
+      "pass_ci": [
+        -0.1111111111111111,
+        0.1111111111111111
+      ],
+      "coverage_diff": 0.04108796296296296,
+      "coverage_ci": [
+        0.012499999999999992,
+        0.06851851851851852
+      ],
+      "task_wins": 5,
+      "task_losses": 4,
+      "task_ties": 15
+    },
+    "callers": {
+      "tasks": 24,
+      "pass_diff": 0.013888888888888888,
+      "pass_ci": [
+        -0.13888888888888887,
+        0.16666666666666666
+      ],
+      "coverage_diff": 0.035416666666666666,
+      "coverage_ci": [
+        -0.009722222222222217,
+        0.08055555555555556
+      ],
+      "task_wins": 5,
+      "task_losses": 6,
+      "task_ties": 13
+    },
+    "verify": {
+      "tasks": 24,
+      "pass_diff": -0.08333333333333333,
+      "pass_ci": [
+        -0.20833333333333334,
+        0.027777777777777776
+      ],
+      "coverage_diff": -0.02071759259259259,
+      "coverage_ci": [
+        -0.0787037037037037,
+        0.03275462962962963
+      ],
+      "task_wins": 2,
+      "task_losses": 4,
+      "task_ties": 18
+    }
+  },
+  "within_flip": {
+    "agent": 0.11428571428571428,
+    "clarify": 0.2571428571428571,
+    "callers": 0.17142857142857143,
+    "verify": 0.17647058823529413
+  },
+  "between_flip": {
+    "agent vs clarify": 0.22535211267605634,
+    "agent vs callers": 0.23943661971830985,
+    "agent vs verify": 0.21428571428571427,
+    "clarify vs callers": 0.23943661971830985,
+    "clarify vs verify": 0.24285714285714285,
+    "callers vs verify": 0.2857142857142857
+  },
+  "per_repetition": {
+    "agent": [
+      0.75,
+      0.875,
+      0.7391304347826086
+    ],
+    "clarify": [
+      0.8333333333333334,
+      0.75,
+      0.782608695652174
+    ],
+    "callers": [
+      0.875,
+      0.7916666666666666,
+      0.7391304347826086
+    ],
+    "verify": [
+      0.75,
+      0.6666666666666666,
+      0.7272727272727273
+    ]
+  },
+  "mechanisms": {
+    "agent": {
+      "assess_ask": 0,
+      "assess_proceed": 0,
+      "assess_ask_ambiguous": 0,
+      "assessed_ambiguous": 0,
+      "ask_user_ambiguous": 0,
+      "ask_user_clear": 0,
+      "needs_clarification_ambiguous": 2,
+      "runs_ambiguous": 6,
+      "runs_clear": 66,
+      "find_callers_runs": 0,
+      "find_callers_calls": 0,
+      "review_requested": 0,
+      "review_completed": 0,
+      "review_incomplete": 0,
+      "review_changed": 0,
+      "caller_item_coverage": 0.0,
+      "caller_items_graded": 6,
+      "verify_task_critical": 0,
+      "verify_task_runs": 6,
+      "ambiguous_pass": 0.3333333333333333
+    },
+    "clarify": {
+      "assess_ask": 0,
+      "assess_proceed": 72,
+      "assess_ask_ambiguous": 0,
+      "assessed_ambiguous": 6,
+      "ask_user_ambiguous": 0,
+      "ask_user_clear": 0,
+      "needs_clarification_ambiguous": 1,
+      "runs_ambiguous": 6,
+      "runs_clear": 66,
+      "find_callers_runs": 0,
+      "find_callers_calls": 0,
+      "review_requested": 0,
+      "review_completed": 0,
+      "review_incomplete": 0,
+      "review_changed": 0,
+      "caller_item_coverage": 0.16666666666666666,
+      "caller_items_graded": 6,
+      "verify_task_critical": 2,
+      "verify_task_runs": 6,
+      "ambiguous_pass": 0.6666666666666666
+    },
+    "callers": {
+      "assess_ask": 0,
+      "assess_proceed": 0,
+      "assess_ask_ambiguous": 0,
+      "assessed_ambiguous": 0,
+      "ask_user_ambiguous": 2,
+      "ask_user_clear": 0,
+      "needs_clarification_ambiguous": 1,
+      "runs_ambiguous": 6,
+      "runs_clear": 66,
+      "find_callers_runs": 3,
+      "find_callers_calls": 3,
+      "review_requested": 0,
+      "review_completed": 0,
+      "review_incomplete": 0,
+      "review_changed": 0,
+      "caller_item_coverage": 0.3333333333333333,
+      "caller_items_graded": 6,
+      "verify_task_critical": 0,
+      "verify_task_runs": 6,
+      "ambiguous_pass": 0.16666666666666666
+    },
+    "verify": {
+      "assess_ask": 0,
+      "assess_proceed": 0,
+      "assess_ask_ambiguous": 0,
+      "assessed_ambiguous": 0,
+      "ask_user_ambiguous": 3,
+      "ask_user_clear": 0,
+      "needs_clarification_ambiguous": 0,
+      "runs_ambiguous": 6,
+      "runs_clear": 66,
+      "find_callers_runs": 0,
+      "find_callers_calls": 0,
+      "review_requested": 72,
+      "review_completed": 72,
+      "review_incomplete": 0,
+      "review_changed": 72,
+      "caller_item_coverage": 0.0,
+      "caller_items_graded": 6,
+      "verify_task_critical": 0,
+      "verify_task_runs": 6,
+      "ambiguous_pass": 0.3333333333333333
+    }
+  }
+}
