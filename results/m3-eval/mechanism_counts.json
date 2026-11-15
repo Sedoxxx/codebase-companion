@@ -1,0 +1,51 @@
+{
+  "provenance": "Observed projected trace event counts, not causal quality effects.",
+  "counts": {
+    "verify": {
+      "controller:budget_settled": 844,
+      "tool:search": 288,
+      "tool:read_lines": 389,
+      "controller:claim_review_requested": 72,
+      "controller:claim_review_completed": 72,
+      "tool:list_files": 14,
+      "controller:no_progress_reassess": 6,
+      "tool:check_citations": 1,
+      "controller:nudge_no_tool_call": 2,
+      "tool:ask_user": 1
+    },
+    "clarify": {
+      "controller:budget_settled": 923,
+      "tool:assess_ticket": 72,
+      "controller:ticket_assessed": 72,
+      "tool:search": 327,
+      "tool:list_files": 27,
+      "tool:read_lines": 419,
+      "controller:budget_uncertain": 1,
+      "controller:api_retry": 1,
+      "controller:no_progress_reassess": 10,
+      "tool:check_citations": 2
+    },
+    "agent": {
+      "controller:budget_settled": 785,
+      "tool:search": 277,
+      "tool:read_lines": 398,
+      "tool:list_files": 26,
+      "tool:ask_user": 3,
+      "controller:no_progress_reassess": 4,
+      "controller:nudge_no_tool_call": 1,
+      "tool:check_citations": 1
+    },
+    "callers": {
+      "controller:budget_settled": 766,
+      "tool:search": 253,
+      "tool:read_lines": 396,
+      "tool:list_files": 29,
+      "controller:nudge_no_tool_call": 1,
+      "controller:no_progress_reassess": 4,
+      "tool:find_callers": 6,
+      "tool:ask_user": 2,
+      "controller:budget_uncertain": 1,
+      "controller:api_retry": 1
+    }
+  }
+}
