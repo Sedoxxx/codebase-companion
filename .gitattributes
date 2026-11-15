@@ -1,3 +1,6 @@
 # Keep line endings stable so snapshot line numbers never shift between OSes
 * text=auto eol=lf
 *.png binary
+
+# Preserve byte-pinned upstream source, including its original whitespace.
+evaluation/contract-v1/snapshots/** -whitespace
