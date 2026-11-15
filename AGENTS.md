@@ -49,3 +49,5 @@ and `ingest_experiment` import native artifacts in resumable transactions.
 Judgments keep numeric scores and hashed checklist IDs; text is omitted. Use
 `latest_judgment` to distinguish failed/invalid retries from graded results.
 Artifact prefixes are immutable; old untracked traces require a new warehouse.
+
+Model escalation stays manual: the fixed-development trial failed the cost gate; [docs/model-escalation-results.md](docs/model-escalation-results.md). Runtime prices come only from the guarded budget controller; unknown models fail closed.

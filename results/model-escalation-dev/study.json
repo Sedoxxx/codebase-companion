@@ -1,0 +1,42 @@
+{
+  "kind": "development_stronger_model_trial",
+  "source": {
+    "git_commit": "0ecba9cfa59b6aed6740a575eeb0d716dacb1724",
+    "source_sha256": "cbe8b3fe83b9079c7bdab7905604b6d1e9dfb84a624ab0b3bb4c4acda7784339",
+    "data_sha256": "ff82dbc4b0866481224fa31ecb65b372254792ff8602d233964b2ff19ad11e4f"
+  },
+  "baseline_fingerprint": "0f25b2dc66ed40c9e10cd95be3bfafefc04e51b50adc0db0d48b22526f056161",
+  "baseline_runs_sha256": "b796bb3456bf75a59ec0dfb02240eb333de2460914644ddf8f84fc5279d09c64",
+  "actor": "gpt-6.1-sol",
+  "task_ids": [
+    "D01",
+    "D02",
+    "D03"
+  ],
+  "judge": false,
+  "workers": 1,
+  "settings": {
+    "model": "gpt-6.1-sol",
+    "reasoning_effort": "low",
+    "judge_model": "gpt-6.1-sol",
+    "max_tool_calls": 20,
+    "max_model_calls": 24,
+    "max_repo_tokens": 12000,
+    "max_wall_seconds": 600,
+    "no_progress_limit": 3,
+    "max_read_lines": 200,
+    "max_search_hits": 30,
+    "search_timeout_s": 5.0,
+    "max_gate_repairs": 1,
+    "api_retries": 3,
+    "api_timeout_s": 120.0,
+    "max_output_tokens": 4096,
+    "max_observation_chars": 16000,
+    "max_file_bytes": 2000000,
+    "extra": {}
+  },
+  "launch_id": "61a61fc3bb9a42cfabf5dd6ea60e7bba",
+  "operational_settled_cap_usd": "1.00",
+  "guarded_launch_ceiling": "unchanged default $10",
+  "script_sha256": "5f74d7e1d0d92183615e507fc1cfed169c3cadb80c6e209b732f0d3891094abb"
+}
