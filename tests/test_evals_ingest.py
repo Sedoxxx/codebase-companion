@@ -486,3 +486,16 @@ def test_generated_optional_prompt_identity_imports_and_rejects_tampering(tmp_pa
     with pytest.raises(ValueError, match='fingerprint does not match'):
         ingest_experiment(db, tmp_path)
     assert db.execute('SELECT * FROM experiment').fetchall() == before
+
+
+def test_oversized_diagnostic_integer_does_not_abort_valid_peers(tmp_path):
+    connection = duckdb.connect(':memory:')
+    path = tmp_path / 'trace.jsonl'
+    rows = [{'run_id': 'one', 'seq': 1, 'event': 'run_start'},
+            {'run_id': 'one', 'seq': 2, 'event': 'controller',
+             'action': 'user_wait', 'started_at': 10**310, 'ended_at': 2},
+            {'run_id': 'one', 'seq': 3, 'event': 'run_end'}]
+    path.write_text(''.join(json.dumps(row) + '\n' for row in rows))
+    counts = ingest_trace(connection, path)
+    assert counts['inserted'] == 3 and counts['rejected'] == 0
+    assert connection.execute('SELECT COUNT(*) FROM native_event').fetchone()[0] == 3

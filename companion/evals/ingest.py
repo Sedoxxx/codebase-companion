@@ -151,12 +151,14 @@ def ingest_trace_batch(connection, path: Path, *, attempt_id: str | None = None,
         if old:
             previous = json.loads(old[0])
             if previous != data:
-                accounting = {'accounting_action', 'reservation_ref', 'accounting_pricing_version',
-                              'accounting_reserved_usd', 'accounting_reported_usd'}
+                enrichable = {'accounting_action', 'reservation_ref', 'accounting_pricing_version',
+                              'accounting_reserved_usd', 'accounting_reported_usd', 'diagnostics'}
                 old_metadata = previous.pop('metadata')
                 new_metadata = data['metadata']
-                stripped = {k: v for k, v in new_metadata.items() if k not in accounting}
-                if previous != {k: v for k, v in data.items() if k != 'metadata'} or old_metadata != stripped:
+                old_core = {k: v for k, v in old_metadata.items() if k not in enrichable}
+                new_core = {k: v for k, v in new_metadata.items() if k not in enrichable}
+                changed = any(new_metadata.get(k) != v for k, v in old_metadata.items() if k in enrichable)
+                if previous != {k: v for k, v in data.items() if k != 'metadata'} or old_core != new_core or changed:
                     counts['conflicts'] += 1
                     continue
                 # The unchanged artifact prefix proves the old metadata can be enriched safely.

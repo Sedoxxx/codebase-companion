@@ -26,6 +26,15 @@ _USAGE = {'input_tokens', 'cached_tokens', 'output_tokens', 'reasoning_tokens', 
 _RESERVED = {'seq', 'ts', 'event', 'run_id', 'schema_version', 'synthetic'}
 
 
+def finite_number(value):
+    if type(value) not in (int, float):
+        return False
+    try:
+        return math.isfinite(value)
+    except OverflowError:
+        return False
+
+
 def canonical_argument_hash(args) -> str:
     """SHA-256 over canonical JSON of redacted arguments, never original secrets."""
     clean = DEFAULT_POLICY.sanitize_value(args)
@@ -70,6 +79,26 @@ def adapt_native(raw: dict, *, attempt_id: str | None = None, retain_text: bool 
         reported = clean.get('cost_usd')
         if (type(reported) is int or type(reported) is float and math.isfinite(reported)) and reported >= 0:
             metadata['accounting_reported_usd'] = str(reported)
+    diagnostic = {}
+    if clean.get('event') == 'controller' and isinstance(action, str) and action in {
+            'api_retry', 'api_error_stop', 'cancelled_stop', 'worker_error', 'worker_stop',
+            'force_finish', 'no_progress_reassess', 'context_overflow', 'context_compacted',
+            'context_reused', 'memory_updated', 'user_wait', 'idle_interval'}:
+        diagnostic['action'] = clean['action']
+    if isinstance(clean.get('why'), str) and clean['why'] in {'tool_budget', 'model_budget', 'context_budget', 'tool_call_budget', 'model_call_budget',
+            'model_call_budget_hard', 'repo_text_budget', 'wall_time', 'no_progress'}:
+        diagnostic['why'] = clean['why']
+    for key in ('repeated', 'usage_complete', 'context_events_complete'):
+        if type(clean.get(key)) is bool:
+            diagnostic[key] = clean[key]
+    for key in ('started_at', 'ended_at', 'duration_s'):
+        value = clean.get(key)
+        if finite_number(value) and (key != 'duration_s' or value >= 0):
+            diagnostic[key] = value
+    if type(clean.get('context_tokens')) is int and clean['context_tokens'] >= 0:
+        diagnostic['context_tokens'] = clean['context_tokens']
+    if diagnostic:
+        metadata['diagnostics'] = diagnostic
     if 'args' in clean:
         metadata['argument_hash'] = canonical_argument_hash(clean['args'])
     # Preserve evidence provenance, omit source-bearing paths by default.
