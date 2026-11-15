@@ -1,0 +1,99 @@
+{
+  "schema_version": 1,
+  "kind": "offline_configuration_capture",
+  "provenance": {
+    "git_commit": "18ac1bc095452058849b925ca2187f9aef21c719",
+    "source_sha256": "cbe8b3fe83b9079c7bdab7905604b6d1e9dfb84a624ab0b3bb4c4acda7784339",
+    "data_sha256": "ff82dbc4b0866481224fa31ecb65b372254792ff8602d233964b2ff19ad11e4f"
+  },
+  "working_tree_status": [],
+  "prompt_version": "m2-v2",
+  "system_prompt_sha256": "62d9b96380c92e074d68e5aeb06e6f54da6a0a7b455b89b09165869c6f77c58a",
+  "settings": {
+    "model": "gpt-6-luna",
+    "reasoning_effort": "low",
+    "judge_model": "gpt-6.1-sol",
+    "max_tool_calls": 20,
+    "max_model_calls": 24,
+    "max_repo_tokens": 12000,
+    "max_wall_seconds": 600,
+    "no_progress_limit": 3,
+    "max_read_lines": 200,
+    "max_search_hits": 30,
+    "search_timeout_s": 5.0,
+    "max_gate_repairs": 1,
+    "api_retries": 3,
+    "api_timeout_s": 120.0,
+    "max_output_tokens": 4096,
+    "max_observation_chars": 16000,
+    "max_file_bytes": 2000000,
+    "extra": {}
+  },
+  "packages": {
+    "openai": "3.37.0",
+    "python-dotenv": "1.2.4",
+    "pytest": "9.1.1"
+  },
+  "task_sets": {
+    "dev_tasks.json": {
+      "sha256": "c42c3199a2a5d0ae1a6c9a55e5f336d453468263dd37228d43bce7d1a66d3462",
+      "count": 3,
+      "repositories": [
+        "flask",
+        "requests"
+      ],
+      "ids": [
+        "D01",
+        "D02",
+        "D03"
+      ]
+    },
+    "eval_tasks.json": {
+      "sha256": "fda7a9f6771fa1b2542e8038d6aac2537303d0dfede805246038c4967532e4fd",
+      "count": 24,
+      "repositories": [
+        "flask",
+        "requests"
+      ],
+      "ids": [
+        "R01",
+        "R02",
+        "R03",
+        "R04",
+        "R05",
+        "R06",
+        "R07",
+        "R08",
+        "R09",
+        "R10",
+        "R11",
+        "R12",
+        "F01",
+        "F02",
+        "F03",
+        "F04",
+        "F05",
+        "F06",
+        "F07",
+        "F08",
+        "F09",
+        "F10",
+        "F11",
+        "F12"
+      ]
+    }
+  },
+  "evaluation_contract": {
+    "release": "contract-v1",
+    "fingerprint": "ef50b66a51eb52a0fe776f697278437f68a677e8ebb295c93cf960fb9298c315",
+    "review_status": "pending_independent_source_review",
+    "n_tasks": 30
+  },
+  "fresh_model_investigation_run": false,
+  "limitations": [
+    "Configuration capture is not a model reproduction.",
+    "Legacy dev/eval share repositories and are not repository-held-out.",
+    "The separate contract release has not yet been evaluated live.",
+    "Independent source review status is recorded, not implied by validation."
+  ]
+}

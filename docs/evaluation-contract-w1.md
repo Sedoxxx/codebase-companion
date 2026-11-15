@@ -83,3 +83,12 @@ to a task remain undefined rather than becoming a perfect score.
 Independent source review and real reproduction evidence are release gates. The
 manifest currently records pending review; do not close #4 merely because all source
 spans resolve. W4's 60-task/six-repository extension remains #15.
+
+Observed offline validation after integration with `aec3756`: **280 tests passed**.
+`baseline_manifest.json` captures clean source commit `18ac1bc`, including unchanged
+M3 data hash and separate contract fingerprint. `offline_reproduction.json` records
+an executed 216-attempt archival rescore and the preserved R05 saved answer hash;
+legacy passes were 59/72 agent, 31/72 retrieval and 3/72 closed-book. These are
+recomputed historical results, not 216 new runs. No provider calls were made by
+this implementation work. Independent gold/source review and fresh investigation
+evidence remain required before closing #4.

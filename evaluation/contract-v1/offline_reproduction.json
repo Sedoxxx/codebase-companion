@@ -1,0 +1,38 @@
+{
+  "kind": "offline_deterministic_rescore",
+  "command": "python scripts/reproduce_m2.py --out <new-folder>",
+  "source_archive": "results/m2-eval",
+  "provenance": {
+    "git_commit": "18ac1bc095452058849b925ca2187f9aef21c719",
+    "source_sha256": "cbe8b3fe83b9079c7bdab7905604b6d1e9dfb84a624ab0b3bb4c4acda7784339",
+    "data_sha256": "ff82dbc4b0866481224fa31ecb65b372254792ff8602d233964b2ff19ad11e4f"
+  },
+  "provider_calls": 0,
+  "original_traces_and_judgments_preserved": true,
+  "systems": {
+    "agent": {
+      "attempts": 72,
+      "legacy_passes": 59,
+      "changed_observation_rows": 6
+    },
+    "retrieval": {
+      "attempts": 72,
+      "legacy_passes": 31,
+      "changed_observation_rows": 14
+    },
+    "closed_book": {
+      "attempts": 72,
+      "legacy_passes": 3,
+      "changed_observation_rows": 0
+    }
+  },
+  "saved_task": {
+    "task_id": "R05",
+    "system": "agent",
+    "run": 2,
+    "answer_sha256": "e3f99c1a9cae51c8bea6cbaf2f6875f2ec6bbe9265b03f5f8ec0d4f73191af35",
+    "fully_observed_citation_rate": 1.0,
+    "legacy_pass": true
+  },
+  "limitation": "Archived model answers and judgments were reused. This is neither a fresh model investigation nor a new human semantic review."
+}
