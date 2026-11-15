@@ -29,6 +29,7 @@ Codebase Companion investigates Python tickets using read-only frozen snapshots 
 - `companion/index.py`: optional offline SQLite snapshot/chunk/vector persistence; invariants in [docs/index.md](docs/index.md).
 - `companion/evaluation_contract.py` and `evaluation/contract-v1/`: separate repository-held-out release; [docs/evaluation-contract-w1.md](docs/evaluation-contract-w1.md). Never tune on holdout labels.
 - `tests/`: mocked model behavior and temporary ledgers only. `docs/`: milestone reports and budget instructions.
+- `companion/evals/metrics.py`: contract review dimensions, metadata-only diagnostics and overlap-safe timing; [docs/evals-metrics.md](docs/evals-metrics.md). Missing review/timing remains unknown.
 - `companion/evals/pricing.py`: independent offline cost recomputation; see [docs/evals-pricing.md](docs/evals-pricing.md) for historical pricing, NULL semantics and ledger limits.
 
 Activate `.venv`; install with `pip install -r requirements-dev.txt` and `pip install -e . --no-deps`. Run `python -m pytest -q`; no separate lint/build check is configured. CLI help: `python -m companion --help`. Offline report: `python -m companion report --out <folder>`.
