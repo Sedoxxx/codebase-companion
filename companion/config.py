@@ -14,16 +14,6 @@ SNAPSHOT_DIR = DATA_DIR / "snapshots"
 TASK_DIR = DATA_DIR / "tasks"
 RESULTS_DIR = Path.cwd() / "results"
 
-# USD per 1M tokens (input, cached input, output), standard tier.
-# Source: https://developers.openai.com/api/docs/pricing (checked 2026-10-25)
-PRICES = {
-    "gpt-6-luna": (0.10, 0.01, 0.50),
-    "gpt-6-sol": (2.00, 0.20, 10.00),
-    "gpt-6.1-sol": (2.00, 0.10, 10.00),
-    "gpt-5.6-luna": (0.20, 0.02, 1.20),
-}
-
-
 @dataclass
 class Settings:
     model: str = "gpt-6-luna"
@@ -67,10 +57,3 @@ class Settings:
     def to_dict(self) -> dict:
         return asdict(self)
 
-
-def cost_usd(model: str, input_tokens: int, cached_tokens: int, output_tokens: int) -> float:
-    if model not in PRICES:
-        return 0.0
-    p_in, p_cached, p_out = PRICES[model]
-    uncached = max(input_tokens - cached_tokens, 0)
-    return (uncached * p_in + cached_tokens * p_cached + output_tokens * p_out) / 1_000_000
