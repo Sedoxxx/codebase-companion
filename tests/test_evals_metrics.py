@@ -220,3 +220,14 @@ def test_generic_llm_stop_preserves_timeout_cause(tmp_path):
     assert row['failures']['primary'] == 'timeout'
     assert row['failures']['primary_provenance'] == 'observed'
     assert all(label['label'] != 'api_error' for label in row['failures']['labels'])
+
+
+def test_oversized_legacy_fraction_is_unknown(tmp_path):
+    task, result, trace, snapshot = investigation(tmp_path)
+    row = quality_metrics(task, result, trace, snapshot,
+                          legacy_judgment={'coverage': 10**310,
+                                           'grounded_claim_precision': -(10**310),
+                                           'critical_error': False})
+    assert row['legacy_judge']['coverage'] is None
+    assert row['legacy_judge']['grounded_claim_precision'] is None
+    assert row['legacy_m2_pass'] is None

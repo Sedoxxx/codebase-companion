@@ -1,6 +1,5 @@
 """Contract quality labels and metadata-only diagnostics; no agent or judge calls."""
 import json
-import math
 from collections import Counter
 from decimal import Decimal
 
@@ -8,7 +7,7 @@ from companion.citations import Citation, fully_observed
 from companion.metrics import compute_metrics
 from companion.report import passed
 
-from .adapter import adapt_native
+from .adapter import adapt_native, finite_number as _finite
 from .pricing import reconcile_attribution
 from .schema import NativeEvent, Outcome
 
@@ -67,10 +66,6 @@ def _union_seconds(intervals):
         total += max(0, stop - max(start, end if end is not None else start))
         end = max(stop, end if end is not None else stop)
     return total
-
-
-def _finite(value):
-    return type(value) in (int, float) and math.isfinite(value)
 
 
 def timing_metrics(events):
