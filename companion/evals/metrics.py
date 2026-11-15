@@ -215,8 +215,15 @@ def trace_diagnostics(events, *, estimated_tool_costs=None, repeat_reviews=None,
 def _clarification(task, diagnostics, review, asked):
     required = task['expected_decision'] == 'clarify'
     observed = True if asked else False if diagnostics['trace_complete'] else None
-    correct = (False if observed is False or observed is True and (review['decision_appropriate'] is False or review['targeted_clarification'] is False)
-               else True if observed is True and review['decision_appropriate'] is True and review['targeted_clarification'] is True else None)
+    correct = None
+    if observed is False:
+        correct = False
+    elif observed is True:
+        verdicts = review['decision_appropriate'], review['targeted_clarification']
+        if False in verdicts:
+            correct = False
+        elif all(value is True for value in verdicts):
+            correct = True
     return {'required': required, 'asked': observed, 'correct': correct,
             'unexpected_question': observed is True and not required}
 
@@ -285,8 +292,11 @@ def _failure_labels(events, diagnostics, deterministic, reviewed, clarification,
         partial = any(event.event == 'final' and event.metadata.get('status') in {'partial', 'needs_clarification'} for event in events)
         primary = next((label for label in FAILURE_PRECEDENCE if label in terminal),
                        'unresolved' if diagnostics['trace_complete'] and (partial or reviewed['actionable_success'] is False) else 'unknown')
-    basis = labels.get(primary, reviewed['provenance'] if primary == 'unresolved' and reviewed['actionable_success'] is False
-                       else 'observed' if primary == 'unresolved' else 'ungraded' if primary == 'unknown' else None)
+    basis = labels.get(primary)
+    if basis is None and primary == 'unknown':
+        basis = 'ungraded'
+    elif basis is None and primary == 'unresolved':
+        basis = reviewed['provenance'] if reviewed['actionable_success'] is False else 'observed'
     return {'primary': primary, 'primary_provenance': basis, 'review_conflict': reviewed['actionable_success'] is True and bool(terminal), 'labels': [{'label': label, 'provenance': labels[label], 'terminal': label in terminal}
                                           for label in FAILURE_PRECEDENCE if label in labels]}
 
@@ -322,8 +332,12 @@ def quality_metrics(task, result, events, snapshot, *, review=None, legacy_judgm
     native = [adapt_native(event) for event in events]
     diagnostics = trace_diagnostics(native, **diagnostic_options)
     clarification = _clarification(task, diagnostics, reviewed, deterministic['asked_user'])
-    known_legacy = legacy and not legacy['error'] and legacy['coverage'] is not None and legacy['critical_error'] is not None
-    legacy_pass = False if result.get('error') else passed({**deterministic, **legacy}) if known_legacy else None
+    known_legacy = legacy is not None and not legacy['error'] and legacy['coverage'] is not None and legacy['critical_error'] is not None
+    legacy_pass = None
+    if result.get('error'):
+        legacy_pass = False
+    elif known_legacy:
+        legacy_pass = passed({**deterministic, **legacy})
     return {'metric_version': METRIC_VERSION, 'deterministic': deterministic, 'review': reviewed,
             'clarification': clarification, 'legacy_m2_pass': legacy_pass, 'legacy_judge': legacy, 'diagnostics': diagnostics,
             'failures': _failure_labels(native, diagnostics, deterministic, reviewed, clarification, legacy)}
