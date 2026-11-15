@@ -6,6 +6,19 @@ The offline experiment uses [CodeRankEmbed](https://huggingface.co/nomic-ai/Code
 
 `experiments/hybrid_dev.py` evaluates only D01–D03 of the separate development set, drawn from familiar Requests and Flask repositories. A checklist item counts as retrieved when any top-10 chunk overlaps its gold source span; this coarse overlap does not prove the relevant fact was found or an actionable answer can be produced. Timing includes repeated hybrid retrieval in the rerank path, index construction is reported separately, and CPU timings depend on concurrent load. Do not tune using holdout tasks. Real answer quality needs a separate, guarded, bounded agent comparison; offline retrieval or synthetic fixtures cannot substitute for it.
 
+## Development retrieval result
+
+The [recorded offline run](../results/hybrid-dev/retrieval.json) used runtime commit `74fa326`, macOS 26.2 arm64 CPU, four PyTorch threads, 512-token encoder truncation and 40-line chunks. Top-10 checklist-span overlap was:
+
+| Task | Lexical | Hybrid | Hybrid + lexical rerank |
+|---|---:|---:|---:|
+| D01 | 3/3 | 3/3 | 0/3 |
+| D02 | 2/2 | 2/2 | 1/2 |
+| D03 | 0/3 | 0/3 | 3/3 |
+| Total | 5/8 | 5/8 | 4/8 |
+
+The hybrid did not improve this coarse overlap over lexical; reranking helped D03 but missed more on the other tasks. In particular, an overlap can touch an unrelated part of a long function or a part of a chunk beyond encoder truncation. These counts therefore overstate what can be concluded about retrieved evidence. In one warm run, lexical / hybrid / reranked latency was 0.221 / 1.274 / 1.288 s for D01, 0.365 / 0.757 / 0.707 s for D02, and 0.307 / 0.627 / 0.743 s for D03. Hybrid timings include a shared query-embedding measurement; reranking reruns the retrieval work. These single measurements are noisy, not a benchmark. The 479-chunk Flask cold index took about 453 s; the 289-chunk Requests cold time was not retained. Local inference incurred no API charge; hardware and electricity costs were not measured. Keep semantic search opt-in. The answer-quality study remains pending.
+
 To build the development indexes and run the retrieval-only comparison, install the pinned experiment requirements in an isolated environment and run from the repository root:
 
 ```sh
