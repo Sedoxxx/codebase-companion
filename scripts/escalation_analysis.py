@@ -112,7 +112,7 @@ def analyse(m3: Path, trial: Path) -> str:
     enable = (routed_cpc is not None and luna_cpc is not None and routed_cpc < luna_cpc
               and rp >= luna_pass - TOLERANCE_PP and len(fired) > 0)
 
-    L.append("\n## Expected effect of routing on the 72 baseline runs\n")
+    L.append(f"\n## Expected effect of routing on the {n} graded baseline runs\n")
     L.append("| policy | pass rate | $ per task | $ per correct answer |")
     L.append("|---|---|---|---|")
     L.append(f"| gpt-6-luna only | {100 * luna_pass:.1f}% | ${luna_cost:.4f} | ${luna_cpc:.4f} |")

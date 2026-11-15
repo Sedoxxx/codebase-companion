@@ -34,6 +34,47 @@ python -m companion run F05 --system agent_escalate
 python -m companion run F05 --system agent_escalate --escalation-model gpt-6.1-sol --max-run-usd 0.05
 ```
 
-## Trial
+## Trial (declared on issue #14 before any paid call)
 
-See the end of this file (added after the trial).
+**Question:** does escalating weak first answers from `gpt-6-luna` to `gpt-6.1-sol` lower cost per
+correct answer without lowering the pass rate (tolerance 0 pp)? Trial cap $2, same local ledger as the
+M3 rerun, unchanged M2 judge.
+
+1. **Free replay:** we applied the rule to the 71 judged baseline `agent` runs of the M3 comparison
+   (`results/m3-eval`), using only their saved traces.
+2. **Stronger model on the hardest development tasks:** the plain M2 agent with
+   `--model gpt-6.1-sol` on F04, F05, F07, F10, R01 and F11, one run each ([results/escalation-trial/](../results/escalation-trial/summary.md)).
+   We chose these as the lowest M2 agent pass rates, the M2 critical-error task R01, and F11, where the
+   rule fired once.
+3. **Live `agent_escalate`:** two runs on F05 and F11 ([results/escalation-live/](../results/escalation-live/summary.md)).
+
+Full output: [results/escalation-trial/escalation_analysis.md](../results/escalation-trial/escalation_analysis.md).
+
+| finding | number |
+|---|---|
+| baseline runs where the rule fires | 1/71 (F11 r1, `partial`) |
+| baseline failures (judge) caught by the rule | **0/15** |
+| `gpt-6.1-sol` on the six hard tasks | 6/6 pass, coverage 97%, 0 critical errors |
+| cost per run, `gpt-6.1-sol` vs `gpt-6-luna` | $0.038–$0.059 vs ~$0.0019 (about 27×) |
+| live `agent_escalate` (F05, F11) | both kept the first answer ("passed every cheap check"), both passed, $0.0022 each |
+
+| policy (71 baseline runs) | pass rate | $ per task | $ per correct answer |
+|---|---|---|---|
+| `gpt-6-luna` only | 78.9% | $0.0019 | $0.0024 |
+| luna, escalate on the cheap rule | 78.9% | $0.0024 | $0.0030 |
+
+**Decision: routing stays off by default.**
+
+- **Why the rule fails:** the baseline's failures are content errors (missed callers, wrong claims,
+  no clarification), and none of them shows up as a partial status, a forced finish or a bad citation.
+  So the rule only adds cost.
+- **Why "always use the stronger model" is not the answer:** it passed all six hard tasks, but at
+  about $0.05 per task. Even at a 100% pass rate that is about $0.05 per correct answer, roughly 20×
+  the luna-only $0.0024.
+- **Caveat:** the stronger model is also the judge here, so its 6/6 may be optimistic.
+
+A useful router would need a trigger that sees content quality, for example the `verify` self-check
+or a judge-like check, and that check costs money on every ticket. That is future work.
+
+Spend for the whole trial (6 Sol runs, 2 live runs, 8 judgments) is in the ledger status reported on
+issue #14.
