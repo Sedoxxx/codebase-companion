@@ -13,19 +13,25 @@ agent review, not human judge agreement.
 ## Executed live runs
 
 Both runs used the guarded default `agent`, `gpt-6-luna`, low reasoning, original
-M2 prompt `m2-v2`, shared $200 ledger and default $10 process ceiling, with no judge.
-The earlier D01 development-task smoke was reused rather than requested again.
+M2 prompt `m2-v2`, shared $200 ledger and default $10 process ceiling. The earlier
+D01 development-task smoke and its existing Sol judgment were reused rather than
+requested again. The fresh local investigation requested no model judge.
 
-| Evidence | Runtime commit | Calls / tools | Latency | Observed settled charge |
-|---|---|---:|---:|---:|
-| Saved D01 task rerun | `aec3756` | 13 / 12 | 22.76 s | $0.00204609 |
-| Fresh public local repository question | `63481d2` | 10 / 9 | 21.35 s | $0.00150355 |
+| Evidence | Runtime commit | Agent calls / tools | Agent latency | Agent charge | Existing judge charge |
+|---|---|---:|---:|---:|---:|
+| Saved D01 task rerun | `aec3756` | 13 / 12 | 22.76 s | $0.00204609 | $0.008481 |
+| Fresh public local repository question | `63481d2` | 10 / 9 | 21.35 s | $0.00150355 | Not requested |
 
 D01's original config/fingerprint, attempt row, answer and trace are preserved in
 `evaluation/contract-v1/completion_evidence/saved_task`. Its experiment fingerprint
 is `454a695bf906963173cffe150e381a2d1e8a02e02d2e0091108b13c6bc8cf3dd`.
-It completed with valid, fully observed citations; no model judgment was requested.
-The earlier R05 archival replay remains separately labeled offline evidence.
+It completed with valid, fully observed citations, while its existing Sol judgment
+marked 2 of 12 claims unsupported (precision 0.8333): a source-wide absence claim
+and a precedence claim whose implementation had not been shown. The judge reported
+full checklist coverage, recommendation score 2 and no critical error. These labels
+are preserved model judgments, not human agreement or a reason to erase the two
+unsupported claims. This also demonstrates why citation observation and semantic
+support stay separate. The earlier R05 archival replay remains offline evidence.
 
 The fresh question traces Session context-manager exit through adapter cleanup,
 then distinguishes Requests' delegation from urllib3's external implementation.

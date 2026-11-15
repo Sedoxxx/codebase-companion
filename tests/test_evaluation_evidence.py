@@ -18,6 +18,9 @@ def test_preserved_execution_artifacts_have_matching_hashes_and_fingerprints():
     assert result['experiment_fingerprint'] == config['fingerprint']
     assert result['source_sha256'] == config['source_sha256']
     assert (saved / result['trace']).is_file()
+    judgment, = [json.loads(line) for line in (saved / 'judgments.jsonl').read_text().splitlines()]
+    assert judgment['attempt_id'] == result['attempt_id']
+    assert result['grounded_citation_rate'] == 1 and judgment['grounded_claim_precision'] < 1
     fresh = json.loads((root / 'fresh_local/config.json').read_text())
     assert canonical_hash({key: value for key, value in fresh.items() if key != 'fingerprint'}) == fresh['fingerprint']
     assert fresh['judge'] is False and fresh['paid_question_count'] == 1
