@@ -1,0 +1,23 @@
+# Evidence-memory development comparison (#11)
+
+Prepared before new measurements. This is a separate development study, not the frozen M3 comparison. Use D01–D03 from `data/tasks/dev_tasks.json`, with one run each of `agent` and `agent_memory` on the same checkout, settings, snapshots and task file. The comparison asks whether the optional memory mode reduces total provider-reported agent input tokens and cost while retaining the source evidence and actionability needed for each answer. Three tasks and one repetition provide a smoke-level observation, not a reliable estimate of general performance.
+
+The initial D01 smoke stopped before an answer. A later D01 baseline smoke at commit `aec3756` has `error: null`, final status `complete`, stop reason `finish`, and a nonempty answer; it has not been independently source-audited. Its source fingerprint differs from the planned `0ecba9c` checkout, so use a fresh paired baseline. Record checkout commit, experiment fingerprint, task file and snapshot hashes, model, settings and the shared ledger status before and after. Keep errors, partial attempts and uncertain reservations; do not impute zero usage or drop failures.
+
+Predeclared evaluation and decision:
+
+- Compare per-task and total `input_tokens` and settled agent `cost_usd`; include cached input, output, model/tool calls and latency as context. Report incomplete or unknown accounting separately, never as zero.
+- For each answer, have an independent agent audit each answer against the original source and apply the existing task checklist, citation validity and M2 recommendation rubric (0–2), using the referenced original snapshot lines. Record coverage, localization, critical errors, unsupported claims and recommendation with brief evidence and reviewer identity. Report the M2 task pass rule (coverage >= 0.75, localized, nonempty valid citations, no critical error). There is no paid judge in this first pass. These are source-audited agent assessments, not human labels, automated M2 judge results, or human agreement.
+- Before seeing results, reject promotion of memory mode if it loses any checklist item covered by the paired baseline, loses a necessary supporting source span, introduces a critical error, loses M2 pass where baseline passes, or scores lower on recommendation for any task. A failed or incomplete attempt yields no comparison for that pair and is not evidence of success. Investigate unsupported claims and citation defects directly against the source.
+- If the quality gates hold, report whether total input tokens and costs decrease, including absolute and percentage changes, without claiming a general improvement from three unreplicated cases. If savings are absent or quality gates fail, retain the baseline. Review observed duplicate-read events and their original source spans to determine whether any loss arose from compaction.
+
+Use source commit `0ecba9cfa59b6aed6740a575eeb0d716dacb1724` in the isolated `/private/tmp/evidence-memory-evaluation` checkout. Keep the controller default $10 per-process ceiling unchanged. The approved study cap is $0.10 in settled spend across the six runs; this is an operational stop threshold and does not replace reservation checks or authorize spending beyond it. Since the evaluator does not enforce that separate study threshold, the coordinator must monitor settled spend after each run and stop before starting another run once the cap is reached. If a single call or run could cross the remaining cap, do not dispatch it. After checking the shared ledger and source fingerprint, the existing guarded runner can execute the six agent runs serially with no judge:
+
+```sh
+COMPANION_BUDGET_DB=/Users/danielkonev/Documents/ChatGPT/agen/work/private-api-budget.sqlite3 \
+python -m companion eval --out /Users/danielkonev/Documents/ChatGPT/agen/work/evidence-memory-dev-20261115 --systems agent agent_memory \
+  --tasks dev --only D01,D02,D03 --runs 1 --workers 1 --no-judge \
+  --model gpt-6-luna --effort low
+```
+
+Run from `/private/tmp/evidence-memory-evaluation` so the local `companion` package takes precedence; verify the imported module path and commit before launch. Use the repository's documented key and budget procedure, and preflight a one-task smoke if the coordinator deems it necessary. This command is a proposal, not an authorization to bypass any spending limit or to use a new ledger. A single failed call can retain its full reservation, so stop and inspect the ledger rather than repeatedly resuming blindly. The default evaluator proceeds across jobs after failures; monitor the run and interrupt it on accounting errors. No API calls were made in preparing this plan.
