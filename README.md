@@ -62,6 +62,9 @@ python -m companion run R05 --variant clarify
 python -m companion run F05 --variant callers
 python -m companion run R01 --variant verify
 
+# optional, not an M3 variant: rerun weak answers with a stronger model (docs/escalation.md)
+python -m companion run F05 --system agent_escalate
+
 # read a trace step by step
 python -m companion show results/m2-eval/traces/agent/R05__r1.jsonl
 ```
