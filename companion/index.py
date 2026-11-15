@@ -25,11 +25,7 @@ def _vector(value):
     return vector
 
 
-def update_index(connection, snapshot, embed, *, model_revision, chunk_lines=40):
-    """Atomically replace active chunks; embed must be a trusted local function."""
-    if not isinstance(model_revision, str) or not model_revision or type(chunk_lines) is not int or chunk_lines < 1:
-        raise ValueError('a model revision and positive chunk size are required')
-    chunker_revision = f'lines-v1:{chunk_lines}'
+def _snapshot_files(snapshot):
     files = {}
     for path in sorted(snapshot.files()):
         captured = snapshot.lines(path)
@@ -38,6 +34,15 @@ def update_index(connection, snapshot, embed, *, model_revision, chunk_lines=40)
         files[path] = (lines, hashlib.sha256(json.dumps(lines, ensure_ascii=False).encode()).hexdigest())
     snapshot_id = hashlib.sha256(json.dumps([(path, blob) for path, (_, blob) in files.items()],
                                           separators=(',', ':')).encode()).hexdigest()
+    return files, snapshot_id
+
+
+def update_index(connection, snapshot, embed, *, model_revision, chunk_lines=40):
+    """Atomically replace active chunks; embed must be a trusted local function."""
+    if not isinstance(model_revision, str) or not model_revision or type(chunk_lines) is not int or chunk_lines < 1:
+        raise ValueError('a model revision and positive chunk size are required')
+    chunker_revision = f'lines-v1:{chunk_lines}'
+    files, snapshot_id = _snapshot_files(snapshot)
     counts = {'reused_files': 0, 'changed_files': 0, 'embedded_chunks': 0, 'cached_chunks': 0}
     connection.execute('BEGIN IMMEDIATE')
     try:

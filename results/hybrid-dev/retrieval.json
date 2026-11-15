@@ -1,0 +1,585 @@
+{
+  "runtime_commit": "74fa326bbde46784d5a9e6094049a4ebdb1b6d6e",
+  "sha256": {
+    "data/tasks/dev_tasks.json": "c42c3199a2a5d0ae1a6c9a55e5f336d453468263dd37228d43bce7d1a66d3462",
+    "companion/hybrid.py": "a2249a02a824346c1ccd97133c81c884c8d61ea5632f0362f353a780edbdc6ae",
+    "companion/index.py": "447dc3275c42bba1ba1a7c27bd8e40db71f7d78ff58d82aa2e12950dea047c0f",
+    "experiments/hybrid_dev.py": "890477036b926c39a3ca80c8aa041208e35029876876089b787a7133f7793a43",
+    "experiments/hybrid-requirements.txt": "7f4849c57b317d05981602a38640d18d32c26aa4d2d084ca3560640ff0ae13c3"
+  },
+  "platform": "macOS 26.2 arm64, CPU, 4 PyTorch threads; MPS unavailable",
+  "model": "nomic-ai/CodeRankEmbed@3c4b60807d71f79b43f3c4363786d9493691f8b1",
+  "settings": {
+    "chunk_lines": 40,
+    "encoder_max_tokens": 512,
+    "batch_size": 4,
+    "fusion_k": 60,
+    "candidate_limit": 100,
+    "top_k": 10,
+    "reranker": "distinct query-token overlap"
+  },
+  "cost_usd": 0,
+  "cost_note": "local inference only; compute/electricity cost not measured",
+  "cold_index_seconds": {
+    "requests": null,
+    "flask": 452.686889124976
+  },
+  "cold_index_chunks": {
+    "requests": 289,
+    "flask": 479
+  },
+  "rows": [
+    {
+      "task_id": "D01",
+      "repo": "requests",
+      "snapshot_id": "8e8620379b99e6a181dc003df569938b3ff614eeaebe7b6962996370230b0592",
+      "index_seconds": null,
+      "index_stats": {
+        "snapshot_id": "8e8620379b99e6a181dc003df569938b3ff614eeaebe7b6962996370230b0592",
+        "reused_index": true
+      },
+      "lexical_hits": [
+        [
+          "src/requests/utils.py",
+          881,
+          920
+        ],
+        [
+          "src/requests/adapters.py",
+          161,
+          200
+        ],
+        [
+          "src/requests/exceptions.py",
+          41,
+          80
+        ],
+        [
+          "src/requests/sessions.py",
+          721,
+          760
+        ],
+        [
+          "tests/test_requests.py",
+          481,
+          520
+        ],
+        [
+          "tests/test_requests.py",
+          2321,
+          2360
+        ],
+        [
+          "tests/test_requests.py",
+          2361,
+          2400
+        ],
+        [
+          "src/requests/sessions.py",
+          441,
+          480
+        ],
+        [
+          "src/requests/certs.py",
+          1,
+          17
+        ],
+        [
+          "src/requests/structures.py",
+          81,
+          99
+        ]
+      ],
+      "hybrid_hits": [
+        [
+          "tests/test_requests.py",
+          481,
+          520
+        ],
+        [
+          "src/requests/utils.py",
+          881,
+          920
+        ],
+        [
+          "src/requests/certs.py",
+          1,
+          17
+        ],
+        [
+          "tests/test_requests.py",
+          361,
+          400
+        ],
+        [
+          "src/requests/sessions.py",
+          321,
+          360
+        ],
+        [
+          "tests/test_requests.py",
+          401,
+          440
+        ],
+        [
+          "src/requests/sessions.py",
+          41,
+          80
+        ],
+        [
+          "tests/test_requests.py",
+          321,
+          360
+        ],
+        [
+          "src/requests/sessions.py",
+          721,
+          760
+        ],
+        [
+          "src/requests/sessions.py",
+          441,
+          480
+        ]
+      ],
+      "reranked_hits": [
+        [
+          "src/requests/adapters.py",
+          161,
+          200
+        ],
+        [
+          "src/requests/adapters.py",
+          401,
+          440
+        ],
+        [
+          "src/requests/cookies.py",
+          161,
+          200
+        ],
+        [
+          "src/requests/adapters.py",
+          521,
+          560
+        ],
+        [
+          "src/requests/adapters.py",
+          561,
+          600
+        ],
+        [
+          "src/requests/api.py",
+          1,
+          40
+        ],
+        [
+          "src/requests/cookies.py",
+          41,
+          80
+        ],
+        [
+          "src/requests/exceptions.py",
+          41,
+          80
+        ],
+        [
+          "src/requests/sessions.py",
+          321,
+          360
+        ],
+        [
+          "src/requests/sessions.py",
+          521,
+          560
+        ]
+      ],
+      "lexical_overlap": [
+        true,
+        true,
+        true
+      ],
+      "hybrid_overlap": [
+        true,
+        true,
+        true
+      ],
+      "reranked_overlap": [
+        false,
+        false,
+        false
+      ],
+      "lexical_seconds": 0.22084883297793567,
+      "hybrid_seconds": 1.273715417017229,
+      "reranked_seconds": 1.2880697089713067,
+      "query_seconds": 0.8507510839845054
+    },
+    {
+      "task_id": "D02",
+      "repo": "flask",
+      "snapshot_id": "34f28f0ab0cd47b0f7c7f7f7160a4224becbeb6f764270f907bc5d5ed57ede24",
+      "index_seconds": null,
+      "index_stats": {
+        "snapshot_id": "34f28f0ab0cd47b0f7c7f7f7160a4224becbeb6f764270f907bc5d5ed57ede24",
+        "reused_index": true
+      },
+      "lexical_hits": [
+        [
+          "src/flask/config.py",
+          81,
+          120
+        ],
+        [
+          "src/flask/config.py",
+          41,
+          80
+        ],
+        [
+          "tests/test_config.py",
+          161,
+          200
+        ],
+        [
+          "tests/test_config.py",
+          241,
+          250
+        ],
+        [
+          "src/flask/config.py",
+          161,
+          200
+        ],
+        [
+          "tests/test_config.py",
+          1,
+          40
+        ],
+        [
+          "src/flask/config.py",
+          241,
+          280
+        ],
+        [
+          "src/flask/app.py",
+          561,
+          600
+        ],
+        [
+          "src/flask/config.py",
+          121,
+          160
+        ],
+        [
+          "src/flask/cli.py",
+          561,
+          600
+        ]
+      ],
+      "hybrid_hits": [
+        [
+          "tests/test_config.py",
+          241,
+          250
+        ],
+        [
+          "src/flask/config.py",
+          81,
+          120
+        ],
+        [
+          "src/flask/config.py",
+          241,
+          280
+        ],
+        [
+          "tests/test_config.py",
+          161,
+          200
+        ],
+        [
+          "src/flask/config.py",
+          161,
+          200
+        ],
+        [
+          "src/flask/config.py",
+          41,
+          80
+        ],
+        [
+          "src/flask/config.py",
+          121,
+          160
+        ],
+        [
+          "tests/test_config.py",
+          1,
+          40
+        ],
+        [
+          "tests/test_config.py",
+          41,
+          80
+        ],
+        [
+          "tests/test_config.py",
+          121,
+          160
+        ]
+      ],
+      "reranked_hits": [
+        [
+          "src/flask/config.py",
+          41,
+          80
+        ],
+        [
+          "src/flask/config.py",
+          81,
+          120
+        ],
+        [
+          "src/flask/config.py",
+          121,
+          160
+        ],
+        [
+          "src/flask/config.py",
+          241,
+          280
+        ],
+        [
+          "src/flask/app.py",
+          561,
+          600
+        ],
+        [
+          "src/flask/cli.py",
+          481,
+          520
+        ],
+        [
+          "src/flask/cli.py",
+          561,
+          600
+        ],
+        [
+          "tests/test_config.py",
+          1,
+          40
+        ],
+        [
+          "src/flask/app.py",
+          81,
+          120
+        ],
+        [
+          "src/flask/blueprints.py",
+          41,
+          80
+        ]
+      ],
+      "lexical_overlap": [
+        true,
+        true
+      ],
+      "hybrid_overlap": [
+        true,
+        true
+      ],
+      "reranked_overlap": [
+        false,
+        true
+      ],
+      "lexical_seconds": 0.36529508302919567,
+      "hybrid_seconds": 0.7565768759814091,
+      "reranked_seconds": 0.7068260840023868,
+      "query_seconds": 0.11010233400156721
+    },
+    {
+      "task_id": "D03",
+      "repo": "flask",
+      "snapshot_id": "34f28f0ab0cd47b0f7c7f7f7160a4224becbeb6f764270f907bc5d5ed57ede24",
+      "index_seconds": null,
+      "index_stats": {
+        "snapshot_id": "34f28f0ab0cd47b0f7c7f7f7160a4224becbeb6f764270f907bc5d5ed57ede24",
+        "reused_index": true
+      },
+      "lexical_hits": [
+        [
+          "tests/test_basic.py",
+          841,
+          880
+        ],
+        [
+          "tests/test_basic.py",
+          1001,
+          1040
+        ],
+        [
+          "src/flask/sansio/scaffold.py",
+          601,
+          640
+        ],
+        [
+          "src/flask/sansio/app.py",
+          121,
+          160
+        ],
+        [
+          "tests/test_basic.py",
+          921,
+          960
+        ],
+        [
+          "tests/test_blueprints.py",
+          1,
+          40
+        ],
+        [
+          "tests/test_blueprints.py",
+          81,
+          120
+        ],
+        [
+          "tests/test_blueprints.py",
+          801,
+          840
+        ],
+        [
+          "tests/test_blueprints.py",
+          1001,
+          1040
+        ],
+        [
+          "tests/test_helpers.py",
+          161,
+          200
+        ]
+      ],
+      "hybrid_hits": [
+        [
+          "tests/test_basic.py",
+          841,
+          880
+        ],
+        [
+          "tests/test_basic.py",
+          921,
+          960
+        ],
+        [
+          "tests/test_basic.py",
+          1241,
+          1280
+        ],
+        [
+          "tests/test_helpers.py",
+          201,
+          240
+        ],
+        [
+          "tests/test_regression.py",
+          1,
+          30
+        ],
+        [
+          "tests/test_helpers.py",
+          161,
+          200
+        ],
+        [
+          "tests/test_basic.py",
+          1081,
+          1120
+        ],
+        [
+          "tests/typing/typing_error_handler.py",
+          1,
+          33
+        ],
+        [
+          "tests/test_basic.py",
+          881,
+          920
+        ],
+        [
+          "tests/test_blueprints.py",
+          81,
+          120
+        ]
+      ],
+      "reranked_hits": [
+        [
+          "src/flask/helpers.py",
+          121,
+          160
+        ],
+        [
+          "src/flask/helpers.py",
+          241,
+          280
+        ],
+        [
+          "src/flask/sansio/app.py",
+          121,
+          160
+        ],
+        [
+          "src/flask/app.py",
+          681,
+          720
+        ],
+        [
+          "src/flask/app.py",
+          881,
+          920
+        ],
+        [
+          "src/flask/globals.py",
+          1,
+          40
+        ],
+        [
+          "src/flask/helpers.py",
+          521,
+          560
+        ],
+        [
+          "src/flask/sansio/app.py",
+          321,
+          360
+        ],
+        [
+          "src/flask/sansio/app.py",
+          361,
+          400
+        ],
+        [
+          "src/flask/sansio/app.py",
+          481,
+          520
+        ]
+      ],
+      "lexical_overlap": [
+        false,
+        false,
+        false
+      ],
+      "hybrid_overlap": [
+        false,
+        false,
+        false
+      ],
+      "reranked_overlap": [
+        true,
+        true,
+        true
+      ],
+      "lexical_seconds": 0.30678504199022427,
+      "hybrid_seconds": 0.6267023340333253,
+      "reranked_seconds": 0.7432886670576409,
+      "query_seconds": 0.13207204203354195
+    }
+  ]
+}

@@ -27,6 +27,7 @@ Codebase Companion investigates Python tickets using read-only frozen snapshots 
 - `results/m2-eval/`: archival results; never resume or overwrite. `results/m3-eval/`: intended new comparison output.
 - `companion/navigation.py`: bounded uncertain local import/alias candidates; [docs/navigation.md](docs/navigation.md).
 - `companion/index.py`: optional offline SQLite snapshot/chunk/vector persistence; invariants in [docs/index.md](docs/index.md).
+- `companion/hybrid.py`: optional local chunk fusion and bounded reranking; [docs/hybrid-retrieval.md](docs/hybrid-retrieval.md).
 - `companion/evaluation_contract.py` and `evaluation/contract-v1/`: separate repository-held-out release; [docs/evaluation-contract-w1.md](docs/evaluation-contract-w1.md). Never tune on holdout labels.
 - `tests/`: mocked model behavior and temporary ledgers only. `docs/`: milestone reports and budget instructions.
 - `companion/evals/pricing.py`: independent offline cost recomputation; see [docs/evals-pricing.md](docs/evals-pricing.md) for historical pricing, NULL semantics and ledger limits.

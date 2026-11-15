@@ -68,13 +68,15 @@ def run_agent(
     ranked_tools: bool = False,
     answer_contract: bool = False,
 ) -> dict:
-    if variant not in {"agent", "clarify", "callers", "verify", "agent_ranked", "agent_contract", "agent_navigation", "agent_memory"}:
+    if variant not in {"agent", "clarify", "callers", "verify", "agent_ranked", "agent_contract", "agent_navigation", "agent_memory", "agent_hybrid", "agent_hybrid_rerank"}:
         raise ValueError(f"unknown agent variant {variant!r}")
     tracer.variant = variant
     system_prompt = MEMORY_AGENT_SYSTEM if variant == "agent_memory" else CONTRACT_AGENT_SYSTEM if answer_contract else AGENT_SYSTEM
     tools = list(CONTRACT_TOOL_SCHEMAS if answer_contract else TOOL_SCHEMAS if ranked_tools else BASE_TOOL_SCHEMAS)
     if ranked_tools:
-        tools = [t for t in tools if t["name"] not in {"assess_ticket", "find_callers", "navigate_symbol", "update_memory"}]
+        tools = [t for t in tools if t["name"] not in {"assess_ticket", "find_callers", "navigate_symbol", "update_memory", "hybrid_search"}]
+    if variant in {"agent_hybrid", "agent_hybrid_rerank"}:
+        tools.append(next(t for t in TOOL_SCHEMAS if t["name"] == "hybrid_search"))
     if variant == "agent_navigation":
         tools.append(next(t for t in TOOL_SCHEMAS if t["name"] == "navigate_symbol"))
     if variant == "clarify":
@@ -288,6 +290,8 @@ def run_agent(
                     tool_settings = replace(settings, max_observation_chars=max(1, min(
                         settings.max_observation_chars, settings.max_repo_chars - budget.repo_chars)))
                     fn_args = {k: v for k, v in args.items() if k != "reason"}
+                    if call.name == "hybrid_search":
+                        fn_args['rerank'] = variant == "agent_hybrid_rerank"
                     try:
                         obs, ev = REPO_TOOLS[call.name](snapshot, tool_settings, **fn_args)
                         evidence.extend(ev)

@@ -11,7 +11,7 @@ from .tools import Snapshot
 from .trace import Tracer
 
 VARIANTS = ("agent", "clarify", "callers", "verify")
-SYSTEMS = ("agent", "retrieval", "closed_book", "agent_ranked", "agent_contract", "agent_navigation", "agent_memory", *VARIANTS[1:])
+SYSTEMS = ("agent", "retrieval", "closed_book", "agent_ranked", "agent_contract", "agent_navigation", "agent_memory", "agent_hybrid", "agent_hybrid_rerank", *VARIANTS[1:])
 
 
 def scripted_user(task: dict) -> Callable[[str], str]:
@@ -26,7 +26,7 @@ def run_system(system: str, ticket: str, repo: str, settings: Settings, trace_pa
     snapshot.max_file_bytes = settings.max_file_bytes
     tracer = Tracer(trace_path, variant=system, event_sink=_event_sink)
     with client_session(settings):
-        if system in VARIANTS or system in {"agent_ranked", "agent_contract", "agent_navigation", "agent_memory"}:
+        if system in VARIANTS or system in {"agent_ranked", "agent_contract", "agent_navigation", "agent_memory", "agent_hybrid", "agent_hybrid_rerank"}:
             result = run_agent(ticket, snapshot, settings, tracer, ask_user=ask_user, task_id=task_id,
                                variant=system, ranked_tools=system == "agent_ranked",
                                answer_contract=system == "agent_contract")
