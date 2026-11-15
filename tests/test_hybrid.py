@@ -1,4 +1,5 @@
 import sqlite3
+from contextlib import closing
 
 import pytest
 
@@ -75,7 +76,7 @@ def test_tool_reads_prebuilt_index_and_only_reports_complete_lines(tmp_path, mon
     command(['git', '-C', str(tmp_path), 'add', '.'], check=True)
     snapshot = Snapshot.from_path(tmp_path)
     dbpath = tmp_path / f'hybrid-{snapshot.name}-{hybrid.MODEL_REVISION.replace(":", "-")}.sqlite3'
-    with sqlite3.connect(dbpath) as db:
+    with closing(sqlite3.connect(dbpath)) as db, db:
         update_index(db, snapshot, lambda text: [1, 0], model_revision=hybrid.MODEL_REVISION)
     class Vector:
         def tolist(self):

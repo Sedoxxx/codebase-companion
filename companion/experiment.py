@@ -18,7 +18,8 @@ def canonical_hash(value) -> str:
 
 def tree_hash(root: Path) -> str:
     digest = hashlib.sha256()
-    for path in sorted(root.rglob('*')):
+    # sort by posix parts, windows paths compare case-insensitively otherwise
+    for path in sorted(root.rglob('*'), key=lambda p: p.relative_to(root).parts):
         if not path.is_file() or '__pycache__' in path.parts or path.suffix == '.pyc':
             continue
         digest.update(path.relative_to(root).as_posix().encode() + b'\0')

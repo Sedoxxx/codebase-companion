@@ -56,7 +56,7 @@ def test_hung_process_deadline_preserves_partial_and_no_lingering_child(tmp_path
     assert result['evidence'] == [['file.py', 1, 2]]
     assert result['usage_complete'] is False
     assert load_trace(tmp_path / 'trace')[-1]['usage_complete'] is False
-    assert 'syntheticCanary' not in (tmp_path / 'trace').read_text()
+    assert 'syntheticCanary' not in (tmp_path / 'trace').read_text(encoding='utf-8')
     assert {p.pid for p in mp.active_children()} == before
 
 
@@ -67,7 +67,7 @@ def test_cancel_cooperatively_closes_resources_and_preserves_attempt(tmp_path):
                      on_question=lambda _: cancelled.set(), poll_reply=lambda: None,
                      repo_path=marker, shutdown_grace_s=1)
     assert result['stop_reason'] == 'cancelled'
-    assert marker.read_text() == 'closed'
+    assert marker.read_text(encoding='utf-8') == 'closed'
 
 
 def test_precancelled_attempt_does_not_spawn_or_erase_existing_output(tmp_path):
@@ -100,7 +100,7 @@ def test_concurrent_claim_one_writer_and_independent_attempt_after_failure(tmp_p
     resumed, _ = _run(tmp_path / 'resumed', 'success')
     assert resumed['answer'] == 'answer'
     assert ids.isdisjoint({e['run_id'] for e in load_trace(tmp_path / 'resumed')})
-    assert 'private exception' not in (tmp_path / 'failed').read_text()
+    assert 'private exception' not in (tmp_path / 'failed').read_text(encoding='utf-8')
 
 
 def test_question_roundtrip_without_blocking_callback(tmp_path):

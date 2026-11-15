@@ -42,6 +42,14 @@ OPENAI_API_KEY=sk-...
 `.env` is git-ignored. The key is only read from the environment (the code also looks
 for a `.env` in the current directory or its parents).
 
+On Windows, snapshot and task hashes are checked byte for byte, so the checkout must use
+LF line endings. `.gitattributes` does this for fresh clones. A clone made before that
+file existed may still have CRLF files; with a clean working tree, refresh it once:
+
+```bash
+git rm --cached -r -q . && git reset --hard -q
+```
+
 ## Run the agent
 
 One documented entry point: `python -m companion` (same as the `companion` command).
