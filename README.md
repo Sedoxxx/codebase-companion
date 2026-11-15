@@ -7,7 +7,8 @@ change locations and open questions. Every claim cites `path:start-end`.
 
 - **M1** (plan): [docs/M1.md](docs/M1.md)
 - **M2** (working agent, tracing, first evaluation, failure analysis): [docs/M2.md](docs/M2.md)
-- **M3** (variant hypotheses, implementation and comparison protocol): [docs/M3.md](docs/M3.md)
+- **M3** (three variants, side-by-side comparison, judge agreement, rational winner): [docs/M3.md](docs/M3.md),
+  results in [results/m3-eval/](results/m3-eval/summary.md)
 - **Try it yourself:** [docs/TRY_AGENT.md](docs/TRY_AGENT.md)
 - **Review fixes and deterministic rescore:** [docs/M2-rescore.md](docs/M2-rescore.md)
 
@@ -102,6 +103,31 @@ reason, tool call, observation, controller actions, citation gate, final answer,
 Exact numbers vary between runs because the model is not deterministic.
 
 ## Run the evaluation
+
+M3 comparison (the committed results in `results/m3-eval/`): 24 frozen tasks × 4 variants × 3 runs,
+same M2 judge. Paid commands need the budget ledger ([docs/BUDGET.md](docs/BUDGET.md)):
+
+```bash
+export COMPANION_BUDGET_DB=/absolute/path/to/private-budget.sqlite3   # same ledger for every process
+python -m companion.budget status
+# smoke check: one development task per variant (~$0.007 in total)
+python -m companion run D01 --variant agent
+python -m companion run D01 --variant clarify
+python -m companion run D01 --variant callers
+python -m companion run D01 --variant verify
+# all agent runs first (288 runs, ~1.5 h with 4 workers, ~$0.63)
+python -m companion eval --out results/my-m3 --systems agent clarify callers verify --runs 3 --workers 4 --no-judge
+# then the judge in a resume pass; one Sol judge reservation fits under the $10 launch ceiling
+python -m companion eval --out results/my-m3 --systems agent clarify callers verify --runs 3 --workers 1
+python scripts/m3_analysis.py results/my-m3        # CIs, within vs between variant noise, mechanisms
+python -m companion.budget status
+```
+
+Expected files: `config.json`, `runs.jsonl`, `judgments.jsonl`, `summary.md`, `per_task.csv`,
+`analysis.md` and `traces/<variant>/*.jsonl`, with the variant name in every trace record. Exact
+answers, scores and costs vary between runs.
+
+M2 evaluation:
 
 ```bash
 # everything: 24 tasks x 3 systems x 3 runs, then the LLM judge
