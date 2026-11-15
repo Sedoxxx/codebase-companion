@@ -167,7 +167,7 @@ def test_normalize_real_native_trace_without_inventing_parentage():
     from pathlib import Path
 
     trace = Path(__file__).resolve().parent.parent / 'results/m2-eval/traces/agent/R01__r1.jsonl'
-    lines = [json.loads(line) for line in trace.read_text().splitlines()]
+    lines = [json.loads(line) for line in trace.read_text(encoding='utf-8').splitlines()]
     model = next(e for e in lines if e['event'] == 'model_call')
     spans = [span for e in lines if e['event'] == 'tool_result' for span in e.get('evidence', [])]
     db = duckdb.connect(':memory:')

@@ -81,7 +81,10 @@ def test_parent_symlinks_are_rejected(tmp_path):
     target = tmp_path / 'actual'
     target.mkdir()
     (target / 'x.py').write_text('fixture')
-    (tmp_path / 'link').symlink_to(target, target_is_directory=True)
+    try:
+        (tmp_path / 'link').symlink_to(target, target_is_directory=True)
+    except OSError:
+        pytest.skip('creating symlinks needs extra rights on this os')
     snap = Snapshot('t', tmp_path, 'c', 't')
     with pytest.raises(ToolError, match='symlink'):
         snap.lines('link/x.py')

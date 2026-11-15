@@ -114,7 +114,7 @@ def test_rescore_preserves_source_and_failed_attempts(tmp_path):
     trace = 'traces/agent/R05__r2.jsonl'
     (source / trace).parent.mkdir(parents=True)
     (source / trace).write_bytes((ROOT / 'results/m2-eval' / trace).read_bytes())
-    old = [json.loads(l) for l in (ROOT / 'results/m2-eval/runs.jsonl').read_text().splitlines()]
+    old = [json.loads(l) for l in (ROOT / 'results/m2-eval/runs.jsonl').read_text(encoding='utf-8').splitlines()]
     success = next(r for r in old if r['system'] == 'agent' and r['task_id'] == 'R05' and r['run'] == 2)
     failed = row(task_id='R05', run=1, error='original crash')
     write_rows(source / 'runs.jsonl', [failed, success])

@@ -1,4 +1,5 @@
 """Optional chunk-level lexical/vector fusion over an existing local index."""
+from contextlib import closing
 from functools import lru_cache
 
 from .index import _snapshot_files, exact_hits
@@ -91,7 +92,8 @@ def hybrid_search(snapshot, settings, query, *, rerank=False):
         model = _embedding_model()
         vector = model.encode(PREFIX + query).tolist()
         scorer = lexical_rerank if rerank else None
-        with sqlite3.connect(index.as_uri() + '?mode=ro', uri=True) as connection:
+        # closing releases the file, the plain context manager only commits
+        with closing(sqlite3.connect(index.as_uri() + '?mode=ro', uri=True)) as connection:
             hits = hybrid_hits(connection, snapshot, query, vector, model_revision=MODEL_REVISION,
                                limit=min(10, settings.max_search_hits), candidates=100, rerank=scorer,
                                chunk_lines=40)
