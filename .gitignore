@@ -19,6 +19,8 @@ venv/
 results/*
 !results/m2-eval/
 !results/m3-eval/
+!results/escalation-trial/
+!results/escalation-live/
 !results/review-validation/
 
 # Editors / OS
