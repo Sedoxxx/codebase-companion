@@ -4,10 +4,11 @@
   "fresh_local/config.json": "725abd894a78db0161a65ee8ffa8043c41060d2e5fc74ec9148d60668a582d75",
   "fresh_local/result.json": "b6458b3720fb9a7bda11d056e0d3fbe0e379ac78832b4fd27ac35bbf98e88964",
   "fresh_local/source_inspection.json": "137ccaf63ecaaf471e9b36a01ada389175f45e6b0340ca42882ff9cbf5763ae0",
-  "fresh_local/trace.jsonl": "313258d2853d8b215d70c4f2fa7bd8405b687c4962c7bc7eeb78cb46f53a8de1",
+  "fresh_local/trace.jsonl": "e0a2775ab4dfcf82bb9b22d4a6b3cbb681be0de6ca52fac0b1818f8ed1102883",
   "saved_task/answer.md": "9bdefb9ca94165acdf30b20df923d1ceafd72165b53d869e54327191b39abf49",
   "saved_task/config.json": "1149dfe7b8af6b5433589c9277f2b68a910159d695c40e4f8e8fafd252179c67",
   "saved_task/judgments.jsonl": "83439197f88193251074037ef9a4d503299453d8137887eba345f6f1daf28adc",
   "saved_task/runs.jsonl": "1f54922ce0ee71aece107e96777e5a85fa284b912fcaf14721af4a06386dcc51",
-  "saved_task/traces/agent/D01__r1_325f5efabce34e0097096d9120f2b281.jsonl": "37eb0c91537579e08f7145617d19b3a8a9514c0dcd5b57030b2e2b92dc6b16a7"
+  "saved_task/traces/agent/D01__r1_325f5efabce34e0097096d9120f2b281.jsonl": "69545e6bfc45da6a712be3c10c1f28cb2aecfeaabc2d4a963635edfa822a09f1",
+  "trace_publication.json": "77e6e235b754cd037fcdf67fa2b1b1a313c301b6214c42b1abab163bbcc952a2"
 }

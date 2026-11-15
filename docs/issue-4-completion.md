@@ -22,7 +22,7 @@ requested again. The fresh local investigation requested no model judge.
 | Saved D01 task rerun | `aec3756` | 13 / 12 | 22.76 s | $0.00204609 | $0.008481 |
 | Fresh public local repository question | `63481d2` | 10 / 9 | 21.35 s | $0.00150355 | Not requested |
 
-D01's original config/fingerprint, attempt row, answer and trace are preserved in
+D01's original config/fingerprint, attempt row and answer are preserved in
 `evaluation/contract-v1/completion_evidence/saved_task`. Its experiment fingerprint
 is `454a695bf906963173cffe150e381a2d1e8a02e02d2e0091108b13c6bc8cf3dd`.
 It completed with valid, fully observed citations, while its existing Sol judgment
@@ -77,6 +77,13 @@ concurrently, so global before/after differences must not be assigned to this ru
 `fresh_local/accounting_snapshot.json` preserves the completion-time global snapshot,
 including older unresolved reservations; it is not the current account balance.
 No uncertain charges were released by this work.
+
+Published traces are metadata projections: prompt, ticket, source observations, tool
+arguments and free-text model payloads are omitted. Event order, actions, usage,
+costs and evidence ranges remain. The original full execution traces are retained
+privately unchanged; `trace_publication.json` records both original and published
+SHA-256 values and the removed fields. These projections support execution audit
+but cannot independently reconstruct every model input.
 
 Artifact hashes are recorded in `completion_evidence/artifact_hashes.json`. Offline
 tests verify preserved fingerprints/hashes, public-only capture and citation evidence.

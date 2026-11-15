@@ -1,0 +1,30 @@
+{
+  "kind": "metadata_projection",
+  "removed_fields": [
+    "answer",
+    "args",
+    "decisions",
+    "input_items",
+    "model_reason",
+    "observation",
+    "reason",
+    "system_prompt",
+    "text",
+    "ticket"
+  ],
+  "original_traces": "Private local execution outputs retained unchanged; hashes identify originals. Published metadata retains event order, action, usage, evidence ranges and accounting, not prompts or source observations.",
+  "traces": [
+    {
+      "path": "fresh_local/trace.jsonl",
+      "original_sha256": "313258d2853d8b215d70c4f2fa7bd8405b687c4962c7bc7eeb78cb46f53a8de1",
+      "published_sha256": "e0a2775ab4dfcf82bb9b22d4a6b3cbb681be0de6ca52fac0b1818f8ed1102883",
+      "events": 42
+    },
+    {
+      "path": "saved_task/traces/agent/D01__r1_325f5efabce34e0097096d9120f2b281.jsonl",
+      "original_sha256": "37eb0c91537579e08f7145617d19b3a8a9514c0dcd5b57030b2e2b92dc6b16a7",
+      "published_sha256": "69545e6bfc45da6a712be3c10c1f28cb2aecfeaabc2d4a963635edfa822a09f1",
+      "events": 54
+    }
+  ]
+}

@@ -39,3 +39,16 @@ def test_fresh_answer_evidence_and_later_source_review_are_separate():
     assert review['release_fingerprint'] == manifest['fingerprint']
     assert review['human_judge_agreement'] is False
     assert manifest['review_status'] == 'pending_independent_source_review'
+
+
+def test_published_traces_omit_prompt_and_source_payloads():
+    root = RELEASE_DIR / 'completion_evidence'
+    publication = json.loads((root / 'trace_publication.json').read_text())
+    for trace in publication['traces']:
+        path = root / trace['path']
+        assert hashlib.sha256(path.read_bytes()).hexdigest() == trace['published_sha256']
+        assert trace['original_sha256'] != trace['published_sha256']
+        rows = [json.loads(line) for line in path.read_text().splitlines()]
+        assert len(rows) == trace['events']
+        assert all(not set(publication['removed_fields']) & row.keys() for row in rows)
+        assert any(row.get('event') == 'tool_result' and row.get('evidence') for row in rows)
