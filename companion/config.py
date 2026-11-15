@@ -56,4 +56,3 @@ class Settings:
 
     def to_dict(self) -> dict:
         return asdict(self)
-
