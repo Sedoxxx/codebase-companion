@@ -53,7 +53,8 @@ def investigate(out):
                       'script_sha256': hashlib.sha256(Path(__file__).read_bytes()).hexdigest(),
                       'source_capture': 'tracked temporary copy of public package source; no target code executed',
                       'upstream': {'url': 'https://github.com/psf/requests', 'commit': source.commit, 'tag': source.tag},
-                      'public_file_sha256': hashes, 'snapshot_digest': captured.commit,
+                      'public_file_sha256': hashes, 'captured_files': captured.files(),
+                      'snapshot_digest': captured.commit,
                       'paid_question_count': 1, 'judge': False, 'launch_id': LAUNCH_ID}
             config['fingerprint'] = canonical_hash(config)
             (out / 'config.json').write_text(json.dumps(config, indent=2) + '\n')

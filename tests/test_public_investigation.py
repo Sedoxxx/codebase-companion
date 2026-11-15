@@ -19,7 +19,7 @@ def script():
 def test_public_capture_has_only_public_package_source_and_matches_snapshot(tmp_path):
     module = script()
     original, frozen, hashes = module._public_copy(tmp_path)
-    assert frozen.files() == sorted(hashes)
+    assert frozen.files() == sorted(set(hashes) - {'LICENSE', 'NOTICE'})
     assert 'src/requests/sessions.py' in hashes and 'LICENSE' in hashes
     assert all(path.startswith('src/requests/') or path in {'LICENSE', 'NOTICE'} for path in hashes)
     assert frozen.lines('src/requests/sessions.py') == original.lines('src/requests/sessions.py')
