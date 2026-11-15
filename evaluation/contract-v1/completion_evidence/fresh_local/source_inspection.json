@@ -1,0 +1,33 @@
+{
+  "kind": "implementation_agent_source_inspection",
+  "reviewed_public_commit": "0e322af87745eff34caffe4df68456ebc20d9068",
+  "valid_and_fully_observed_citations": 7,
+  "unsupported_by_citation_validation_alone": "Semantic correctness still needs independent PR review; this is not a human label or model quality estimate.",
+  "inspected_call_chain": [
+    {
+      "path": "src/requests/sessions.py",
+      "lines": [
+        446,
+        455
+      ],
+      "observation": "Default HTTP/HTTPS adapters and __exit__ calling close."
+    },
+    {
+      "path": "src/requests/sessions.py",
+      "lines": [
+        794,
+        797
+      ],
+      "observation": "Session.close delegates to each mounted adapter."
+    },
+    {
+      "path": "src/requests/adapters.py",
+      "lines": [
+        536,
+        545
+      ],
+      "observation": "HTTPAdapter.close clears the pool manager and proxy managers; external clear implementation not present."
+    }
+  ],
+  "limitations": "Custom adapter exceptions can interrupt normal cleanup; the inspected answer is not an exhaustive exception-path analysis."
+}

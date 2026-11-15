@@ -1,0 +1,11 @@
+{
+  "kind": "independent_agent_source_review",
+  "release_fingerprint": "ef50b66a51eb52a0fe776f697278437f68a677e8ebb295c93cf960fb9298c315",
+  "reviewed_head": "ec8e95307c3c7ae73846197989827d2636620cfe",
+  "review_url": "https://github.com/Sedoxxx/codebase-companion/pull/53#pullrequestreview-5910328984",
+  "review_submitted_at": "2026-11-15T10:54:11Z",
+  "merged_head": "0ecba9cfa59b6aed6740a575eeb0d716dacb1724",
+  "scope": "All 39 new holdout facts, unchanged 15 reused development checklists, required steps, splits, source bytes/licenses and metric definitions.",
+  "human_judge_agreement": false,
+  "historical_manifest_note": "manifest.json and baseline_manifest.json retain their recorded pending status; this later record supplies source review evidence without rewriting the freeze history."
+}
