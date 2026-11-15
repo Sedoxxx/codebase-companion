@@ -406,6 +406,8 @@ TOOL_SCHEMAS.append(_fn('navigate_symbol',
 TOOL_SCHEMAS.append(_fn("update_memory", "Replace the task's open questions and source-linked claims. Each claim must include observed citations.",
     {"open_questions": {"type": "array", "items": {"type": "string"}},
      "claims": {"type": "array", "items": {"type": "string"}}, "reason": REASON}))
+TOOL_SCHEMAS.append(_fn('hybrid_search', 'Search indexed source chunks using lexical and semantic ranks. Read returned source lines as evidence.',
+                        {'query': {'type': 'string'}, 'reason': REASON}))
 
 REPO_TOOLS = {"list_files": list_files, "search": search, "read_lines": read_lines, "check_citations": check_citations,
               "ranked_search": ranked_search, "lookup_symbol": lookup_symbol}
@@ -413,3 +415,6 @@ REPO_TOOLS = {"list_files": list_files, "search": search, "read_lines": read_lin
 REPO_TOOLS["find_callers"] = find_callers
 
 REPO_TOOLS["navigate_symbol"] = navigate_symbol
+
+from .hybrid import hybrid_search
+REPO_TOOLS['hybrid_search'] = hybrid_search
