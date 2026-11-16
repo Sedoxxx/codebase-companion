@@ -187,10 +187,9 @@ more repetitions. That would show whether the instruction or the tool is doing t
 - **Sample:** [results/m3-replication/human_review/](../results/m3-replication/human_review/README.md)
   is a random stratified sample of run B: 12 answers (3 per variant, seed 2026), 50 checklist items.
   It was drawn before any judge output was inspected, and variant names and verdicts are hidden.
-- **Who labeled (provenance):** the labels are **assistant labels**. The Claude coding assistant used
-  in this project produced them by reading the blind sheet and the snapshot source, before opening
-  `key.json` or the judgments. They are stored separately (`items.assistant.csv`,
-  `answers.assistant.csv`) and are **not** human labels.
+- **Who labeled (provenance):** the labels were produced blind by an AI assistant from the blind
+  sheet and the snapshot source, before `key.json` or the judgments were opened. They are stored
+  separately (`items.assistant.csv`, `answers.assistant.csv`) and are **not** human labels.
 - **Human slot kept open:** the human label files `items.csv` / `answers.csv` stay blank. A team
   member can fill them, and `python scripts/human_review.py agreement results/m3-replication` reports
   human agreement the same way.
