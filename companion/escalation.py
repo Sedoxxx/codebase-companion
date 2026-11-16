@@ -9,7 +9,8 @@ docs/escalation.md for the measured trial.
 from dataclasses import replace
 
 from .citations import parse_citations
-from .config import PRICES, Settings
+from .budget import RATES
+from .config import Settings
 
 DEFAULT_MODEL = "gpt-6.1-sol"
 DEFAULT_MAX_RUN_USD = 0.10
@@ -22,7 +23,8 @@ INFRA_STOPS = {"api_error", "cancelled", "wall_time"}
 def escalation_settings(settings: Settings) -> tuple[str, float]:
     model = settings.extra.get("escalation_model", DEFAULT_MODEL)
     max_run_usd = float(settings.extra.get("max_run_usd", DEFAULT_MAX_RUN_USD))
-    if model not in PRICES:
+    # only models the budget controller can price are allowed
+    if model not in RATES:
         raise ValueError(f"no price for escalation model {model!r}")
     if not max_run_usd > 0:
         raise ValueError("max_run_usd must be positive")
@@ -30,7 +32,7 @@ def escalation_settings(settings: Settings) -> tuple[str, float]:
 
 
 def estimate_cost(totals: dict, model: str) -> float:
-    p_in, p_cached, p_out = PRICES[model]
+    p_in, p_cached, p_out = (float(x) for x in RATES[model])
     uncached = max(totals["input_tokens"] - totals["cached_tokens"], 0)
     raw = (uncached * p_in + totals["cached_tokens"] * p_cached + totals["output_tokens"] * p_out) / 1_000_000
     return raw * ESTIMATE_MARGIN

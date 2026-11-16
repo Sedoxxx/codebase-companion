@@ -1,5 +1,7 @@
 # Optional model escalation (issue #14)
 
+Related: #58 ran a separate stronger-model trial on D01–D03 ([model-escalation-results.md](model-escalation-results.md)) and reached the same decision (keep gpt-6-luna, no automatic escalation). This document adds the opt-in runtime path with logged per-run decisions and a trial on the hardest M3 tasks.
+
 `agent_escalate` runs the normal M2 agent on `gpt-6-luna`. A deterministic rule then decides whether a
 stronger model reruns the same ticket. It is opt in (`--system agent_escalate`) and is **not** an M3 variant.
 The M3 comparison does not use it.
