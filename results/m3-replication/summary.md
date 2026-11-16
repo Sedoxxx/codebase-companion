@@ -8,10 +8,10 @@ Pass = judge coverage >= 0.75, localization = 1, no critical error, at least one
 
 | system | expected slots | completed | failed | not run | missing judgments |
 |---|---|---|---|---|---|
-| agent | 72 | 72 | 0 | 0 | 1 |
-| callers | 72 | 72 | 0 | 0 | 1 |
-| clarify | 72 | 72 | 0 | 0 | 1 |
-| verify | 72 | 72 | 0 | 0 | 2 |
+| agent | 72 | 72 | 0 | 0 | 0 |
+| callers | 72 | 72 | 0 | 0 | 0 |
+| clarify | 72 | 72 | 0 | 0 | 0 |
+| verify | 72 | 72 | 0 | 0 | 0 |
 
 Pass rates are ungraded (–) until every included slot has a verdict; failed runs count as failures, unrun slots and missing judgments do not establish failure. Coverage/claim scores average available judgments only. Cost totals contain recorded spend only.
 
@@ -19,10 +19,10 @@ Pass rates are ungraded (–) until every included slot has a verdict; failed ru
 
 | system | runs | pass rate | coverage | grounded claim precision | grounded citation rate | citation validity | localization | evidence recall | recommendation (0-2) | critical errors |
 |---|---|---|---|---|---|---|---|---|---|---|
-| agent | 72 | – | 81% | 92% | 100.00% | 100% | 100% | 90% | 1.66 | 3 |
-| callers | 72 | – | 85% | 92% | 100.00% | 100% | 100% | 90% | 1.70 | 3 |
-| clarify | 72 | – | 85% | 90% | 100.00% | 100% | 100% | 90% | 1.68 | 6 |
-| verify | 72 | – | 79% | 94% | 99.91% | 100% | 100% | 88% | 1.70 | 2 |
+| agent | 72 | 79% | 81% | 92% | 100.00% | 100% | 100% | 90% | 1.67 | 3 |
+| callers | 72 | 81% | 85% | 92% | 100.00% | 100% | 100% | 90% | 1.71 | 3 |
+| clarify | 72 | 79% | 85% | 91% | 100.00% | 100% | 100% | 90% | 1.67 | 6 |
+| verify | 72 | 72% | 80% | 94% | 99.91% | 100% | 100% | 88% | 1.71 | 2 |
 
 ## Cost per task (mean, with median / max latency)
 
@@ -45,10 +45,10 @@ Known settled charges and reservation amounts recorded at attempt time are separ
 | callers runs | 72 | 0.149935 | 0 | 0 | 0 |
 | clarify runs | 72 | 0.158571 | 0 | 0 | 0 |
 | verify runs | 72 | 0.187701 | 0 | 0 | 0 |
-| agent judge | 71 | 0.867889 | 0 | 0 | 0 |
-| callers judge | 71 | 0.895848 | 0 | 0 | 0 |
-| clarify judge | 71 | 0.899008 | 0 | 0 | 0 |
-| verify judge | 70 | 0.825393 | 0 | 0 | 0 |
+| agent judge | 72 | 0.879402 | 0 | 0 | 0 |
+| callers judge | 72 | 0.907314 | 0 | 0 | 0 |
+| clarify judge | 72 | 0.910507 | 0 | 0 | 0 |
+| verify judge | 72 | 0.844537 | 0 | 0 | 0 |
 
 ## Path level
 
@@ -74,19 +74,19 @@ Known settled charges and reservation amounts recorded at attempt time are separ
 |---|---|---|---|---|---|
 | ambiguous | 2 | 33% / 74% | 17% / 71% | 67% / 83% | 33% / 73% |
 | change | 5 | 87% / 78% | 87% / 82% | 80% / 80% | 87% / 83% |
-| distractor | 4 | – / 82% | – / 77% | – / 89% | – / 64% |
+| distractor | 4 | 92% / 81% | 67% / 79% | 92% / 88% | 50% / 67% |
 | explain | 1 | 100% / 75% | 100% / 75% | 100% / 75% | 100% / 75% |
 | multi_hop | 10 | 73% / 80% | 90% / 89% | 70% / 84% | 73% / 84% |
-| out_of_snapshot | 2 | 100% / 100% | 100% / 100% | 100% / 100% | – / 90% |
+| out_of_snapshot | 2 | 100% / 100% | 100% / 100% | 100% / 100% | 100% / 88% |
 
 ## Run-to-run spread (pass rate per repetition)
 
 | system | run 1 | run 2 | run 3 |
 |---|---|---|---|
-| agent | 75% | 88% | – |
-| callers | 88% | 79% | – |
-| clarify | 83% | 75% | – |
-| verify | 75% | 67% | – |
+| agent | 75% | 88% | 75% |
+| callers | 88% | 79% | 75% |
+| clarify | 83% | 75% | 79% |
+| verify | 75% | 67% | 75% |
 
 ## Repeated-run reliability (pass^k)
 
@@ -94,18 +94,18 @@ For each fully graded task with n repeated runs and c passes, estimate the proba
 
 | system | k | eligible tasks | pass^k |
 |---|---|---|---|
-| agent | 1 | 23 | 78% |
-| agent | 2 | 23 | 72% |
-| agent | 3 | 23 | 70% |
-| callers | 1 | 23 | 80% |
-| callers | 2 | 23 | 71% |
-| callers | 3 | 23 | 65% |
-| clarify | 1 | 23 | 78% |
-| clarify | 2 | 23 | 65% |
-| clarify | 3 | 23 | 61% |
-| verify | 1 | 22 | 73% |
-| verify | 2 | 22 | 64% |
-| verify | 3 | 22 | 59% |
+| agent | 1 | 24 | 79% |
+| agent | 2 | 24 | 74% |
+| agent | 3 | 24 | 71% |
+| callers | 1 | 24 | 81% |
+| callers | 2 | 24 | 72% |
+| callers | 3 | 24 | 67% |
+| clarify | 1 | 24 | 79% |
+| clarify | 2 | 24 | 67% |
+| clarify | 3 | 24 | 62% |
+| verify | 1 | 24 | 72% |
+| verify | 2 | 24 | 62% |
+| verify | 3 | 24 | 58% |
 
 ## Paired comparison to agent
 
@@ -113,9 +113,9 @@ Pair by task and repetition, using only slots with verdicts in both systems; ave
 
 | system | paired tasks | paired slots | success difference (pp) | settled cost difference ($/task) |
 |---|---|---|---|---|
-| callers | 24 | 71 | 1.39 | 0.00021 |
-| clarify | 24 | 71 | 0.00 | 0.00034 |
-| verify | 24 | 70 | -8.33 | 0.00074 |
+| callers | 24 | 72 | 1.39 | 0.00021 |
+| clarify | 24 | 72 | 0.00 | 0.00033 |
+| verify | 24 | 72 | -6.94 | 0.00074 |
 
 ## Per task (passes / runs, mean coverage)
 
@@ -131,8 +131,8 @@ Pair by task and repetition, using only slots with verdicts in both systems; ave
 | F08 | explain | 3/3, 75% | 3/3, 75% | 3/3, 75% | 3/3, 75% |
 | F09 | multi_hop | 0/3, 47% | 1/3, 67% | 1/3, 60% | 0/3, 53% |
 | F10 | ambiguous | 0/3, 60% | 0/3, 53% | 1/3, 67% | 0/3, 47% |
-| F11 | out_of_snapshot | 3/3, 100% | 3/3, 100% | 3/3, 100% | 2/3, 75% (ungraded) |
-| F12 | distractor | 2/3, 88% (ungraded) | 2/3, 88% (ungraded) | 2/3, 100% (ungraded) | 0/3, 50% (ungraded) |
+| F11 | out_of_snapshot | 3/3, 100% | 3/3, 100% | 3/3, 100% | 3/3, 75% |
+| F12 | distractor | 3/3, 83% | 3/3, 92% | 3/3, 92% | 1/3, 67% |
 | R01 | multi_hop | 3/3, 75% | 3/3, 100% | 1/3, 83% | 3/3, 92% |
 | R02 | multi_hop | 3/3, 100% | 3/3, 100% | 3/3, 100% | 3/3, 100% |
 | R03 | change | 1/3, 58% | 3/3, 75% | 3/3, 75% | 1/3, 58% |

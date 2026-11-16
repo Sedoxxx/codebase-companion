@@ -23,9 +23,9 @@ variant changes its outcome on the same task and repetition.
   reachable. It was opened with the last reported shared spend plus reservations ($1.767245545); see
   the note on #42. The two ledgers must be read together for the $200 total.
 - **Result:** 288/288 runs completed with no errors and no uncertain agent reservations ($0.631).
-  **283/288 are judged** ($3.488): the judge pass was stopped on request before the last five slots
-  (F12 r3 ×4, verify F11 r3), which stay ungraded and are left out.
-- **Open charge:** one judge call was in flight when the pass stopped. Its $5.31144 reservation
+  **288/288 are judged** ($3.542): the judge pass was stopped once on request at 283 and later resumed
+  for the last five slots (F12 r3 ×4, verify F11 r3, $0.054) with zero agent reruns.
+- **Open charge:** one judge call was in flight when the pass was stopped. Its $5.31144 reservation
   (`3f5a86e72721460d88b51544b3ec2bce`) stays held until billing evidence exists.
 - **Traces:** all 288 are committed, and all 13 450 records carry their variant.
 
@@ -36,24 +36,24 @@ Files: [summary.md](../results/m3-replication/summary.md) (evaluator report),
 
 ## 2. Run B results, side by side
 
-Mean per task over 72 runs per variant (pass rate and judge scores over the judged slots):
+Mean per task over 72 runs per variant, all judged:
 
 | variant | judged | pass rate | coverage | critical errors | grounded claim precision | steps | model calls | tool calls | input tokens | output tokens | $ per task | latency s |
 |---|---|---|---|---|---|---|---|---|---|---|---|---|
-| `agent` | 71/72 | 79% | 81% | 3 | 92% | 10.2 | 10.2 | 9.1 | 39 825 | 1 263 | $0.0019 | 19.9 |
-| `clarify` | 71/72 | 79% | 85% | 6 | 90% | 12.2 | 12.2 | 11.2 | 52 087 | 1 496 | $0.0022 | 23.1 |
-| `callers` | 71/72 | 80% | 85% | 3 | 92% | 10.7 | 10.7 | 9.5 | 45 844 | 1 440 | $0.0021 | 21.2 |
-| `verify` | 70/72 | 71% | 79% | 2 | 94% | 11.4 | 11.4 | 9.3 | 50 547 | 2 134 | $0.0026 | 27.5 |
+| `agent` | 72/72 | 79% | 81% | 3 | 92% | 10.2 | 10.2 | 9.1 | 39 825 | 1 263 | $0.0019 | 19.9 |
+| `clarify` | 72/72 | 79% | 85% | 6 | 91% | 12.2 | 12.2 | 11.2 | 52 087 | 1 496 | $0.0022 | 23.1 |
+| `callers` | 72/72 | 81% | 85% | 3 | 92% | 10.7 | 10.7 | 9.5 | 45 844 | 1 440 | $0.0021 | 21.2 |
+| `verify` | 72/72 | 72% | 80% | 2 | 94% | 11.4 | 11.4 | 9.3 | 50 547 | 2 134 | $0.0026 | 27.5 |
 
 Run B on its own:
 
 - Paired against `agent`, every pass-rate CI includes zero: `clarify` 0.0 pp, `callers` +1.4 pp,
-  `verify` −8.3 pp. Only `clarify`'s coverage gain excludes zero (+4.1 pp, CI +1.2 to +6.9).
-- Within-variant flip rates (11–26%) are about the same as between-variant flip rates (21–29%).
+  `verify` −6.9 pp. Only `clarify`'s coverage gain excludes zero (+3.9 pp, CI +1.2 to +6.6).
+- Within-variant flip rates (11–25%) are about the same as between-variant flip rates (21–28%).
+- Run B pass^1/2/3: `agent` 79/74/71%, `clarify` 79/67/62%, `callers` 81/72/67%, `verify` 72/62/58%.
 - So run B alone could not separate the variants. It would have kept the baseline: no gain larger
   than the noise, and the baseline is cheapest.
-- Pass^1/2/3 per variant and the full per-task table are in [analysis.md](../results/m3-replication/analysis.md)
-  and [summary.md](../results/m3-replication/summary.md).
+- The full per-task table is in [summary.md](../results/m3-replication/summary.md).
 
 ## 3. The mechanisms behave the same way in both runs
 
@@ -63,7 +63,7 @@ The *trace decisions* reproduce, even where pass rates do not:
 |---|---|---|---|
 | `clarify` asks on ambiguous tickets | `ask_user` on R09/F10 | 1/6 (baseline 3/6) | 0/6 (`proceed` in 72/72 assessments) |
 | `callers` finds upstream callers | `find_callers` calls | 6 in 72 runs | 3 in 72 runs, never on F05 |
-| `verify` reduces critical errors | critical errors, coverage | 2 vs 4, coverage down | 2 vs 3, coverage 81% → 79% |
+| `verify` reduces critical errors | critical errors, coverage | 2 vs 4, coverage down | 2 vs 3, coverage 81% → 80% |
 
 - **`clarify` is refuted at its decision in both runs.** The assessment comes *before exploring*,
   when the ticket still looks answerable. Ambiguity only appears once the code shows that a design
@@ -77,14 +77,14 @@ The *trace decisions* reproduce, even where pass rates do not:
 
 ## 4. Pooled comparison (runs A + B)
 
-Up to 6 judged runs per task per variant (143/143/143/142):
+6 judged runs per task per variant (144 each):
 
 | variant | pass A | pass B | **pass pooled** | **critical errors A + B** | $ per task A / B | latency s A / B | pooled pass^1 / pass^2 / pass^3 |
 |---|---|---|---|---|---|---|---|
-| `agent` | 80.6% | 78.9% | 79.7% | 7 | $0.0020 / $0.0019 | 23.9 / 19.8 | 79% / 68% / 60% |
-| `clarify` | 86.1% | 78.9% | 82.5% | **11** | $0.0022 / $0.0022 | 25.0 / 23.1 | 82% / 71% / 64% |
-| `callers` | 88.9% | 80.3% | **84.6%** | **4** | $0.0020 / $0.0021 | 22.1 / 21.2 | **84% / 74% / 68%** |
-| `verify` | 83.3% | 71.4% | 77.5% | **4** | $0.0027 / $0.0026 | 29.6 / 27.5 | 77% / 66% / 59% |
+| `agent` | 80.6% | 79.2% | 79.9% | 7 | $0.0020 / $0.0019 | 23.9 / 19.9 | 80% / 69% / 62% |
+| `clarify` | 86.1% | 79.2% | 82.6% | **11** | $0.0022 / $0.0022 | 25.0 / 23.1 | 83% / 72% / 66% |
+| `callers` | 88.9% | 80.6% | **84.7%** | **4** | $0.0020 / $0.0021 | 22.1 / 21.2 | **85% / 76% / 70%** |
+| `verify` | 83.3% | 72.2% | 77.8% | **4** | $0.0027 / $0.0026 | 29.6 / 27.5 | 78% / 66% / 59% |
 
 Pooled paired difference to `agent` (task level, 95% bootstrap CI over the 24 tasks):
 
@@ -92,7 +92,7 @@ Pooled paired difference to `agent` (task level, 95% bootstrap CI over the 24 ta
 |---|---|---|---|
 | `clarify` | +2.8 pp | −6.2 to +11.8 | 8 / 5 / 11 |
 | `callers` | **+4.9 pp** | −2.1 to +13.2 | 7 / 3 / 14 |
-| `verify` | −2.4 pp | −8.6 to +3.5 | 4 / 6 / 14 |
+| `verify` | −2.1 pp | −8.3 to +3.5 | 4 / 6 / 14 |
 
 **How much does one variant differ from itself?** The replication flip rate is the share of (task,
 repetition) slots where the *same* variant passes in one run and fails in the other:
@@ -101,8 +101,8 @@ repetition) slots where the *same* variant passes in one run and fails in the ot
 |---|---|---|
 | `agent` | 24% | F04 (1→3), F05 (3→1), F07 (3→0) |
 | `clarify` | 15% | F09 (3→1) |
-| `callers` | 20% | F04 (2→0), F07 (0→3), F10 (2→0), R09 (3→1) |
-| `verify` | 23% | F07 (3→1), R03 (3→1), R11 (3→0) |
+| `callers` | 19% | F04 (2→0), F07 (0→3), F10 (2→0), R09 (3→1) |
+| `verify` | 22% | F07 (3→1), F12 (3→1), R03 (3→1), R11 (3→0) |
 
 - Even the unchanged baseline flips one slot in four between two identical runs. It moved from 3/3 to
   0/3 on F07, the very task `callers` was designed for.
@@ -126,9 +126,9 @@ know is the pooled evidence from both runs.
 
 **Winner: `callers`.**
 
-1. **Expected pass rate:** highest pooled pass rate (84.6% vs 79.7%) and higher in *both* runs.
+1. **Expected pass rate:** highest pooled pass rate (84.7% vs 79.9%) and higher in *both* runs.
 2. **Critical errors:** fewest, 4 vs 7 for the baseline and 11 for `clarify`.
-3. **Reliability:** best pooled pass^2 (74%) and pass^3 (68% vs 60%). A developer who retries gets a
+3. **Reliability:** best pooled pass^2 (76%) and pass^3 (70% vs 62%). A developer who retries gets a
    good answer more consistently.
 4. **Cost:** practically equal to the baseline: $0.0020–0.0021 vs $0.0019–0.0020 per task, and
    21–22 s vs 20–24 s. Unlike `clarify` (+16% cost, forced extra call) and `verify` (+37% cost,
@@ -177,12 +177,7 @@ more repetitions. That would show whether the instruction or the tool is doing t
 
 ## 7. Limitations
 
-- Five run-B slots are unjudged, and one $5.31144 judge reservation is unresolved (section 1).
-- **Resuming run B:** its source fingerprint was computed with Windows path ordering (fixed in #59).
-  To finish its last five judgments with zero agent reruns, resume from a `c3b0f44` worktree on the
-  same machine:
-  `python -m companion eval --out results/m3-replication --systems agent clarify callers verify --runs 3 --workers 1`.
-  Alternatively, judge the five slots in a new folder.
+- One $5.31144 judge reservation is unresolved (section 1).
 - **Famous libraries:** M2 showed the model largely knows requests and flask, so results may not
   transfer to unfamiliar code.
 - **One judge model,** also the strongest model in the project.
