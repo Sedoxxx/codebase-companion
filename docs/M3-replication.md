@@ -111,6 +111,22 @@ repetition) slots where the *same* variant passes in one run and fails in the ot
 - Per-task conclusions from one run of 3 repetitions are not reliable. Only aggregates over all 24
   tasks are.
 
+### Baseline comparison
+
+| system | source | pass rate | $ per task | latency s |
+|---|---|---|---|---|
+| `callers` (winner) | M3, runs A + B | 84.7% | ~$0.0021 | ~22 |
+| `agent` (M2 agent, rerun) | M3, runs A + B | 79.9% | ~$0.0020 | ~22 |
+| `agent` (M2 run) | M2, historical | 82% | $0.0018 | 24.3 |
+| Stage 0 one-stage retrieval | M2, historical | 43% | $0.0011 | 13.9 |
+| Stage 0 closed-book | M2, historical | 4% | $0.0007 | 16.5 |
+
+All rows use the same 24 tasks, judge rubric and pass rule. The Stage 0 rows were judged in M2,
+before the one-sentence prompt-injection addition to the judge prompt.
+
+- The loop still clearly beats both Stage 0 baselines.
+- The M3 rerun of the M2 agent sits within the M2 run-to-run spread (M2 repetitions: 88 / 75 / 83%).
+
 ## 5. Rational selection (#43)
 
 **Performance measure** (from M1, restated in [M3.md](M3.md) and [M3-results.md](M3-results.md)):
