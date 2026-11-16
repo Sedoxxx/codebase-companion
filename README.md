@@ -8,6 +8,7 @@ change locations and open questions. Every claim cites `path:start-end`.
 - **M1** (plan): [docs/M1.md](docs/M1.md)
 - **M2** (working agent, tracing, first evaluation, failure analysis): [docs/M2.md](docs/M2.md)
 - **M3** (variant hypotheses, implementation and comparison protocol): [docs/M3.md](docs/M3.md)
+- **M3 replication** (second independent run, pooled comparison, selection): [docs/M3-replication.md](docs/M3-replication.md)
 - **Try it yourself:** [docs/TRY_AGENT.md](docs/TRY_AGENT.md)
 - **Review fixes and deterministic rescore:** [docs/M2-rescore.md](docs/M2-rescore.md)
 
