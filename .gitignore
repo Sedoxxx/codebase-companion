@@ -20,6 +20,8 @@ results/*
 !results/m2-eval/
 !results/m3-eval/
 !results/m3-replication/
+!results/escalation-trial/
+!results/escalation-live/
 !results/review-validation/
 
 # Editors / OS
