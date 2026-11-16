@@ -64,7 +64,8 @@ def _one_run(out: Path, settings: Settings, system: str, task: dict, k: int) -> 
         metrics['cost_usd'] = diagnostics['settled_cost_usd']
     return {"system": system, "variant": system, "task_id": task["id"], "run": k, "repo": task["repo"], "category": task["category"],
             "trace": trace_path.relative_to(out).as_posix(), "error": error, "retryable": retryable, "answer": result.get("answer", ""),
-            **metrics, "reserved_usd": diagnostics["reserved_usd"],
+            **metrics, **({"escalation": result["escalation"]} if "escalation" in result else {}),
+            "reserved_usd": diagnostics["reserved_usd"],
             "uncertain_reservations": diagnostics["uncertain_reservations"]}
 
 

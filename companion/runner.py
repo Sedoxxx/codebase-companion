@@ -11,7 +11,7 @@ from .tools import Snapshot
 from .trace import Tracer
 
 VARIANTS = ("agent", "clarify", "callers", "verify")
-SYSTEMS = ("agent", "retrieval", "closed_book", "agent_ranked", "agent_contract", "agent_navigation", "agent_memory", "agent_hybrid", "agent_hybrid_rerank", *VARIANTS[1:])
+SYSTEMS = ("agent", "retrieval", "closed_book", "agent_ranked", "agent_contract", "agent_navigation", "agent_memory", "agent_hybrid", "agent_hybrid_rerank", *VARIANTS[1:], "agent_escalate")
 
 
 def scripted_user(task: dict) -> Callable[[str], str]:
@@ -30,6 +30,8 @@ def run_system(system: str, ticket: str, repo: str, settings: Settings, trace_pa
             result = run_agent(ticket, snapshot, settings, tracer, ask_user=ask_user, task_id=task_id,
                                variant=system, ranked_tools=system == "agent_ranked",
                                answer_contract=system == "agent_contract")
+        elif system == "agent_escalate":
+            result = _run_escalating(ticket, snapshot, settings, tracer, ask_user, task_id)
         elif system == "retrieval":
             result = run_retrieval_baseline(ticket, snapshot, settings, tracer, task_id=task_id)
         elif system == "closed_book":
@@ -37,3 +39,17 @@ def run_system(system: str, ticket: str, repo: str, settings: Settings, trace_pa
         else:
             raise ValueError(f"unknown system {system!r}, choose from {SYSTEMS}")
     return result, tracer
+
+
+def _run_escalating(ticket, snapshot, settings, tracer, ask_user, task_id):
+    """Run the normal agent, then decide in code whether a stronger model reruns the ticket."""
+    from . import escalation
+
+    first = run_agent(ticket, snapshot, settings, tracer, ask_user=ask_user, task_id=task_id, variant="agent_escalate")
+    decision = escalation.decide(first, tracer.events, snapshot, settings)
+    tracer.log("controller", step=first["totals"]["steps"], action="escalation_decision", **decision)
+    if not decision["escalate"]:
+        return {**first, "escalation": {**decision, "first_status": first["status"]}}
+    second = run_agent(ticket, snapshot, escalation.stronger(settings, decision["model"]), tracer,
+                       ask_user=ask_user, task_id=task_id, variant="agent_escalate")
+    return escalation.combine(first, second, decision)

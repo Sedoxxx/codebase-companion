@@ -68,7 +68,8 @@ def run_agent(
     ranked_tools: bool = False,
     answer_contract: bool = False,
 ) -> dict:
-    if variant not in {"agent", "clarify", "callers", "verify", "agent_ranked", "agent_contract", "agent_navigation", "agent_memory", "agent_hybrid", "agent_hybrid_rerank"}:
+    # agent_escalate runs the plain agent loop, the name only tags its trace records
+    if variant not in {"agent", "clarify", "callers", "verify", "agent_ranked", "agent_contract", "agent_navigation", "agent_memory", "agent_hybrid", "agent_hybrid_rerank", "agent_escalate"}:
         raise ValueError(f"unknown agent variant {variant!r}")
     tracer.variant = variant
     system_prompt = MEMORY_AGENT_SYSTEM if variant == "agent_memory" else CONTRACT_AGENT_SYSTEM if answer_contract else AGENT_SYSTEM

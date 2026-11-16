@@ -1,0 +1,7 @@
+task_id,category,agent_passes,agent_runs,agent_coverage,agent_pass_rate,agent_cost_usd,agent_steps,agent_model_calls,agent_tool_calls,agent_input_tokens,agent_cached_tokens,agent_output_tokens,agent_latency_s
+F04,distractor,1,1,1.0,1.0,0.04653,15.0,15.0,14.0,70340.0,60452.0,1625.0,43.12
+F05,multi_hop,1,1,1.0,1.0,0.05923,16.0,16.0,15.0,95817.0,82856.0,1953.0,49.02
+F07,multi_hop,1,1,1.0,1.0,0.04919,16.0,16.0,15.0,86939.0,77353.0,1798.0,50.69
+F10,ambiguous,1,1,0.8,1.0,0.05223,15.0,15.0,14.0,91645.0,81009.0,1800.0,53.31
+F11,out_of_snapshot,1,1,1.0,1.0,0.03834,11.0,11.0,10.0,48745.0,40769.0,1479.0,39.79
+R01,multi_hop,1,1,1.0,1.0,0.05212,18.0,18.0,17.0,97283.0,87521.0,1945.0,52.41
