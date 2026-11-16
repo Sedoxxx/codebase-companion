@@ -165,15 +165,60 @@ more repetitions. That would show whether the instruction or the tool is doing t
 - **Same judge as M2:** model, rubric (rules 1–4, 0–2 recommendation, critical-error definition),
   schema and pass rule. Since M2 the judge prompt has one added sentence that treats inputs as data,
   not instructions (prompt-injection safety). Both runs used this identical version.
-- **Human labels are not measured yet.** Two blind review kits exist:
-  - **[results/m3-replication/human_review/](../results/m3-replication/human_review/README.md)**
-    (recommended): a *random* stratified sample of run B, 12 answers (3 per variant, seed 2026),
-    50 checklist items. Variant names and verdicts are hidden. Fill `items.csv` and `answers.csv`,
-    then run `python scripts/human_review.py agreement results/m3-replication`. It reports item
-    agreement, Cohen's kappa, critical-error, recommendation and pass/fail agreement.
-  - [results/m3-eval/human_review/](../results/m3-eval/human_review/README.md): Danil's *purposive*
-    packet of run A (R03, F07, R09), for targeted disagreement analysis.
-- The M2 spot check is historical and is not reused as M3 evidence. #43 stays open until labels exist.
+
+### Sample and labels
+
+- **Sample:** [results/m3-replication/human_review/](../results/m3-replication/human_review/README.md)
+  is a random stratified sample of run B: 12 answers (3 per variant, seed 2026), 50 checklist items.
+  It was drawn before any judge output was inspected, and variant names and verdicts are hidden.
+- **Who labeled (provenance):** the labels are **assistant labels**. The Claude coding assistant used
+  in this project produced them by reading the blind sheet and the snapshot source, before opening
+  `key.json` or the judgments. They are stored separately (`items.assistant.csv`,
+  `answers.assistant.csv`) and are **not** human labels.
+- **Human slot kept open:** the human label files `items.csv` / `answers.csv` stay blank. A team
+  member can fill them, and `python scripts/human_review.py agreement results/m3-replication` reports
+  human agreement the same way.
+
+Command and full output:
+`python scripts/human_review.py agreement results/m3-replication --labels assistant`
+([agreement.assistant.md](../results/m3-replication/human_review/agreement.assistant.md)).
+
+### Agreement
+
+| measure | judge vs assistant labels |
+|---|---|
+| checklist items | **45/50 (90%)** |
+| Cohen's kappa on items | 0.49 |
+| critical-error flag | 11/12 |
+| recommendation score (0–2), exact | 11/12 |
+| task pass / fail (M2 rule) | 8/12 |
+| mean absolute coverage gap | 0.10 |
+
+**What the disagreements are:**
+
+- **4 of 5 item disagreements:** the judge was stricter. It required every detail of a checklist
+  fact, where the labels accepted the core point: `__attrs__` for pickling (A04), "a single Flask
+  instance" (A05), `handle_exception` and blueprint teardown order (A10).
+- **1 item:** the labels were stricter (A09 a).
+- **The only critical-error disagreement (A01, `clarify` R11) is a labeling miss, not a judge error.**
+  After unblinding we checked the judge's reason against `sessions.py:712-724`: `Session.send`
+  extracts `r.history` cookies *before* `resolve_redirects` runs. The answer's claim of a post-redirect
+  history sweep is therefore wrong, as the judge said.
+- **Kappa is only moderate although raw agreement is 90%,** because 46 of 50 items are "covered". At
+  that prevalence a few disagreements weigh heavily on kappa.
+- **Pass/fail agrees on 8/12:** the item-level strictness pushes three answers just under the 0.75
+  coverage line (A04, A09, A10), and A01 fails on the critical flag.
+
+**Consequence for the comparison:**
+
+- The judge's systematic strictness affects all variants alike, so it lowers absolute pass rates but
+  does not favor one variant.
+- The disagreements are spread over `agent` (A04, A10), `verify` (A05, A09) and `clarify` (A01), and
+  none of them involves `callers`. So they do not change the selection in section 5.
+- A **human** label pass on the same sheet is still worthwhile. Until it exists, we do not claim a
+  human agreement rate. The M2 spot check is historical and is not reused as M3 evidence.
+- Danil's purposive packet in [results/m3-eval/human_review/](../results/m3-eval/human_review/README.md)
+  remains available for targeted analysis.
 
 ## 7. Limitations
 
@@ -182,6 +227,7 @@ more repetitions. That would show whether the instruction or the tool is doing t
   transfer to unfamiliar code.
 - **One judge model,** also the strongest model in the project.
 - **Two ledgers** must be combined for the $200 accounting.
+- **Agreement labels are assistant labels,** not human ones (section 6); 12 answers is a small sample.
 
 ## 8. Reproduce
 

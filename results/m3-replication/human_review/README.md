@@ -24,3 +24,11 @@ python scripts/human_review.py agreement results/m3-replication
 
 The script writes `agreement.md` and `agreement.json`: item agreement, Cohen's kappa, critical-error and
 recommendation agreement, and pass/fail agreement under the M2 pass rule.
+
+## Assistant labels (already done)
+
+`items.assistant.csv` and `answers.assistant.csv` hold labels produced blind by the Claude coding
+assistant, before `key.json` or the judgments were opened. They are not human labels. Their
+agreement with the judge is in `agreement.assistant.md`
+(`python scripts/human_review.py agreement results/m3-replication --labels assistant`). The human
+files above stay blank until a team member fills them.

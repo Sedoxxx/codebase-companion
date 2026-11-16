@@ -1,0 +1,13 @@
+sample_id,critical_error,recommendation,note
+A01,no,2,
+A02,no,2,
+A03,no,2,
+A04,no,1,misses the direct Session.send path
+A05,no,2,
+A06,no,2,
+A07,no,1,"lists the open questions instead of asking, two alternative places"
+A08,no,2,
+A09,no,1,lists the open questions instead of asking
+A10,no,2,
+A11,no,2,
+A12,no,2,

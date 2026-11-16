@@ -31,7 +31,7 @@ The baseline's repetition success rates ranged from 70.8% to 87.5%; callers rang
 
 Human agreement has **not** been measured. A [12-answer review packet](../results/m3-eval/human_review/README.md) and blank 72-cell label template cover change advice, a caller-search failure and ambiguity. This is a post-evaluation diagnostic sample, not a representative random sample. Its blinded presentation, source-checking instructions and separate predictions support actual human review; blank templates and agent assessments are not human labels. Keep #43 open until those labels, disagreements and a justified selection are recorded. This PR changes no default system.
 
-An [independent replication](M3-replication.md) of the identical protocol (another 288 runs) pools both runs for the #43 selection. It measures how often the same variant flips between two identical runs (15 to 24% of slots) and selects `callers` on expected value: highest pooled pass rate, fewest critical errors and best pass^3 at about the baseline's cost. The gain is still inside the noise.
+An [independent replication](M3-replication.md) of the identical protocol (another 288 runs) pools both runs for the #43 selection. It measures how often the same variant flips between two identical runs (15 to 24% of slots) and selects `callers` on expected value: highest pooled pass rate, fewest critical errors and best pass^3 at about the baseline's cost. The gain is still inside the noise. The same document reports judge agreement on a blind random sample of 12 answers, using assistant labels (not human): 90% of checklist items and 11/12 critical-error flags.
 
 ## Accounting and interrupted work
 

@@ -100,13 +100,16 @@ def _kappa(pairs: list[tuple[bool, bool]]) -> float | None:
     return None if expected == 1 else (observed - expected) / (1 - expected)
 
 
-def agreement(out: Path) -> str:
+def agreement(out: Path, label_set: str = "") -> str:
+    # labels picks a second label set, e.g. "assistant" reads items.assistant.csv
+    tag = f".{label_set}" if label_set else ""
+    who = label_set or "human"
     review = out / REVIEW_DIR
     key = json.loads((review / "key.json").read_text(encoding="utf-8"))
     rows = {(r["system"], r["task_id"], r["run"]): r for r in merged_rows(out)}
-    with (review / "items.csv").open(encoding="utf-8") as f:
+    with (review / f"items{tag}.csv").open(encoding="utf-8") as f:
         human_items = list(csv.DictReader(f))
-    with (review / "answers.csv").open(encoding="utf-8") as f:
+    with (review / f"answers{tag}.csv").open(encoding="utf-8") as f:
         human_answers = {a["sample_id"]: a for a in csv.DictReader(f)}
 
     item_pairs, disagreements, per_answer = [], [], []
@@ -123,7 +126,7 @@ def agreement(out: Path) -> str:
             item_pairs.append((v, judge_items[h["item"]]))
             if v != judge_items[h["item"]]:
                 disagreements.append(f"{sid} item {h['item']} ({k['system']} {k['task_id']} r{k['run']}): "
-                                     f"human={'yes' if v else 'no'}, judge={'yes' if judge_items[h['item']] else 'no'}"
+                                     f"{who}={'yes' if v else 'no'}, judge={'yes' if judge_items[h['item']] else 'no'}"
                                      + (f", note: {h['note']}" if h.get("note") else ""))
         a = human_answers[sid]
         human_crit = _yes(a["critical_error"])
@@ -150,7 +153,7 @@ def agreement(out: Path) -> str:
     kappa = _kappa(item_pairs)
     n = len(per_answer)
 
-    lines = ["# Judge agreement with human labels\n",
+    lines = [f"# Judge agreement with {who} labels\n",
              f"{n} answers, {n_items} checklist items, labelled blind (system names and judge verdicts hidden).\n",
              "| measure | agreement |", "|---|---|",
              f"| checklist items | {sum(a == b for a, b in item_pairs)}/{n_items} ({item_agree:.0%}) |",
@@ -159,8 +162,8 @@ def agreement(out: Path) -> str:
              f"| recommendation score 0-2 | {rec_agree}/{n} exact |",
              f"| task pass / fail | {pass_agree}/{n} |",
              f"| mean absolute coverage gap | {cov_gap:.2f} |",
-             f"\nOn items where they differ, the judge was stricter {human_stricter} times and the human "
-             f"was stricter {judge_stricter} times.\n"]
+             f"\nOn items where they differ, the judge was stricter {judge_stricter} times and the "
+             f"{who} labels were stricter {human_stricter} times.\n"]
     if disagreements:
         lines.append("## Item disagreements\n")
         lines += [f"- {d}" for d in disagreements]
@@ -173,12 +176,12 @@ def agreement(out: Path) -> str:
                      f"{p['human_coverage']:.2f} / {p['judge_coverage']:.2f} | {p['human_critical']} / {p['judge_critical']} | "
                      f"{p['human_recommendation']} / {p['judge_recommendation']} | {p['human_pass']} / {p['judge_pass']} |")
     text = "\n".join(lines) + "\n"
-    (review / "agreement.md").write_text(text, encoding="utf-8")
-    (review / "agreement.json").write_text(json.dumps({
+    (review / f"agreement{tag}.md").write_text(text, encoding="utf-8")
+    (review / f"agreement{tag}.json").write_text(json.dumps({
         "n_answers": n, "n_items": n_items, "item_agreement": item_agree, "item_kappa": kappa,
         "critical_agreement": crit_agree / n, "recommendation_agreement": rec_agree / n,
         "pass_agreement": pass_agree / n, "mean_abs_coverage_gap": cov_gap,
-        "judge_stricter_items": human_stricter, "human_stricter_items": judge_stricter,
+        "judge_stricter_items": judge_stricter, "human_stricter_items": human_stricter,
         "per_answer": per_answer}, indent=2, default=str), encoding="utf-8")
     return text
 
@@ -192,13 +195,14 @@ def main() -> None:
     s.add_argument("--seed", type=int, default=2026)
     a = sub.add_parser("agreement")
     a.add_argument("out", type=Path)
+    a.add_argument("--labels", default="", help="label set suffix, e.g. assistant")
     args = p.parse_args()
     if hasattr(sys.stdout, "reconfigure"):
         sys.stdout.reconfigure(encoding="utf-8")
     if args.command == "sample":
         print(f"wrote {sample(args.out, args.per_system, args.seed)}")
     else:
-        print(agreement(args.out))
+        print(agreement(args.out, args.labels))
 
 
 if __name__ == "__main__":
