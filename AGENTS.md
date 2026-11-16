@@ -24,7 +24,7 @@ Codebase Companion investigates Python tickets using read-only frozen snapshots 
 - `companion/runner.py` → `agent.py` or `baseline.py` → guarded `llm.py` → `trace.py`; `cli.py` exposes `python -m companion`.
 - `companion/evaluate.py`: frozen tasks → runner → `metrics.py` and `judge.py` → `report.py`; `experiment.py` fingerprints source/data and locks resume directories.
 - `data/`: frozen M2 tasks and licensed snapshots. Never tune gold or replace tasks to improve M3 headline results.
-- `results/m2-eval/`: archival results; never resume or overwrite. `results/m3-eval/`: intended new comparison output.
+- `results/m2-eval/`: archival results; never resume or overwrite. `results/m3-eval/`: completed matched comparison; preserve its attempts/provenance. Results and trace-publication policy: [docs/M3-results.md](docs/M3-results.md). Human labels and final selection remain #43.
 - `companion/navigation.py`: bounded uncertain local import/alias candidates; [docs/navigation.md](docs/navigation.md).
 - `companion/index.py`: optional offline SQLite snapshot/chunk/vector persistence; invariants in [docs/index.md](docs/index.md).
 - `companion/hybrid.py`: optional local chunk fusion and bounded reranking; [docs/hybrid-retrieval.md](docs/hybrid-retrieval.md).
@@ -49,3 +49,5 @@ and `ingest_experiment` import native artifacts in resumable transactions.
 Judgments keep numeric scores and hashed checklist IDs; text is omitted. Use
 `latest_judgment` to distinguish failed/invalid retries from graded results.
 Artifact prefixes are immutable; old untracked traces require a new warehouse.
+
+Model escalation stays manual: the fixed-development trial failed the cost gate; [docs/model-escalation-results.md](docs/model-escalation-results.md). Runtime prices come only from the guarded budget controller; unknown models fail closed.

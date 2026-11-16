@@ -66,7 +66,7 @@ def test_trace_redacts_memory_and_disk_and_uses_private_creation(tmp_path):
     path = tmp_path / 'trace.jsonl'
     tracer = Tracer(path)
     event = tracer.log('tool_result', observation=TOKEN, nested={'text': TOKEN})
-    assert TOKEN not in json.dumps(tracer.events) and TOKEN not in path.read_text()
+    assert TOKEN not in json.dumps(tracer.events) and TOKEN not in path.read_text(encoding='utf-8')
     assert event['observation'] == REDACTED
     if os.name == 'posix':
         assert path.stat().st_mode & 0o777 == 0o600
@@ -133,7 +133,7 @@ def test_multiword_credentials_redacted_in_source_sdk_and_trace(tmp_path, monkey
     trace = Tracer(tmp_path / 'trace.jsonl')
     trace.log('model_call', decisions=[{'args': {'_raw': body}}])
     assert trace.events[0]['decisions'][0]['args']['_raw'] == '{"password": "[REDACTED]"}'
-    assert 'synthetic' not in (tmp_path / 'trace.jsonl').read_text()
+    assert 'synthetic' not in (tmp_path / 'trace.jsonl').read_text(encoding='utf-8')
 
 
 def test_metadata_trace_formats_without_payload_fields(tmp_path):

@@ -1,0 +1,93 @@
+{
+  "kind": "authoritative_local_ledger_snapshot_not_provider_invoice",
+  "captured_at": "2026-11-15T18:33:08.066726+00:00",
+  "global": {
+    "limit_usd": 200.0,
+    "spent_usd": 4.379016345,
+    "reserved_usd": 6.373728,
+    "available_usd": 189.247255655,
+    "pricing_version": "2026-10-27-standard-30m-149847ab8ae4"
+  },
+  "comparison_cap_usd": 16,
+  "per_process_default_cap_usd": 10,
+  "comparison_launches": [
+    {
+      "launch_id": "104c71a874d2478a9bd6d0a9c1502f9d",
+      "calls": 3321,
+      "spent_usd": 0.656209045,
+      "reserved_usd": 0.531144
+    },
+    {
+      "launch_id": "2f139a7bfb0641ebbbe8e8ed01fb95fd",
+      "calls": 273,
+      "spent_usd": 3.3555795,
+      "reserved_usd": 5.31144
+    },
+    {
+      "launch_id": "79be645a8fed4447a2c9db1b14042960",
+      "calls": 15,
+      "spent_usd": 0.1831675,
+      "reserved_usd": 0.0
+    }
+  ],
+  "development_smoke_launches": [
+    {
+      "launch_id": "633507e104bf4b838ca722a6fc0962b2",
+      "calls": 1,
+      "spent_usd": 0.008481,
+      "reserved_usd": 0.0
+    },
+    {
+      "launch_id": "76c215a74feb4a8cadab2498558b04a8",
+      "calls": 34,
+      "spent_usd": 0.005128455,
+      "reserved_usd": 0.0
+    },
+    {
+      "launch_id": "88761f1893094d088eca9090065cbc4b",
+      "calls": 13,
+      "spent_usd": 0.00204609,
+      "reserved_usd": 0.0
+    },
+    {
+      "launch_id": "aff10fea06c449bf9e98ce988b920b11",
+      "calls": 1,
+      "spent_usd": 0.0,
+      "reserved_usd": 0.265572
+    },
+    {
+      "launch_id": "fae9b7df6ee84fffa94067e1092d399c",
+      "calls": 2,
+      "spent_usd": 0.0001112,
+      "reserved_usd": 0.265572
+    }
+  ],
+  "unsettled_comparison_requests": [
+    {
+      "id": "fe85dc01e0684bd88b80f79bc4060261",
+      "launch_id": "104c71a874d2478a9bd6d0a9c1502f9d",
+      "model": "gpt-6-luna",
+      "status": "uncertain",
+      "reserved_n": 265572000
+    },
+    {
+      "id": "23bf0baa5f86416fba353c8f8b5f58bf",
+      "launch_id": "104c71a874d2478a9bd6d0a9c1502f9d",
+      "model": "gpt-6-luna",
+      "status": "uncertain",
+      "reserved_n": 265572000
+    },
+    {
+      "id": "9ed7b33935734c09bf8b2d65afaec5d6",
+      "launch_id": "2f139a7bfb0641ebbbe8e8ed01fb95fd",
+      "model": "gpt-6.1-sol",
+      "status": "uncertain",
+      "reserved_n": 5311440000
+    }
+  ],
+  "limitations": [
+    "This snapshot includes separate experiments in global totals.",
+    "Uncertain reservations remain held until provider billing evidence.",
+    "Per-attempt report reservations are historical, not additive current balances."
+  ]
+}

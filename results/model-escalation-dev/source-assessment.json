@@ -1,0 +1,43 @@
+{
+  "assessor_kind": "independent_coding_agent",
+  "human_agreement_measured": false,
+  "paid_judge": false,
+  "method": "Existing development checklist and M2 recommendation/pass rubric, cited source and original observed spans audited independently. No exhaustive claim-precision denominator.",
+  "baseline_assessment": "docs/evidence-memory-dev-results.md",
+  "candidate": [
+    {
+      "task_id": "D01",
+      "checklist_covered": 3,
+      "checklist_total": 3,
+      "recommendation": 2,
+      "critical_error": false,
+      "localization": 1,
+      "valid_fully_observed_citations": 13,
+      "legacy_m2_pass": true,
+      "evidence": "sessions.py:79-88, 390-394, 483-492, 673-703; utils.py:891-911"
+    },
+    {
+      "task_id": "D02",
+      "checklist_covered": 2,
+      "checklist_total": 2,
+      "recommendation": 2,
+      "critical_error": false,
+      "localization": 1,
+      "valid_fully_observed_citations": 17,
+      "legacy_m2_pass": true,
+      "evidence": "config.py:207-219 and 253-257; sansio/app.py:482-496; execution is inside the OSError try and config base may be instance-relative."
+    },
+    {
+      "task_id": "D03",
+      "checklist_covered": 3,
+      "checklist_total": 3,
+      "recommendation": 2,
+      "critical_error": false,
+      "localization": 1,
+      "valid_fully_observed_citations": 24,
+      "legacy_m2_pass": true,
+      "evidence": "app.py:737-772 and 1194-1201; sansio/app.py:823-846; trap still permits a registered handler and Werkzeug implementation is outside this snapshot."
+    }
+  ],
+  "quality_nonregression_gate": "met for these three inspected answer pairs; no general guarantee"
+}

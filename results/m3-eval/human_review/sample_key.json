@@ -1,0 +1,90 @@
+{
+  "selection": "Post-evaluation diagnostic sample: R03/F07/R09, repetition 1, every variant; not a random population sample. Presentation shuffled using seed20261115.",
+  "human_labels_present": false,
+  "items": [
+    {
+      "blind_id": "B01",
+      "attempt_id": "F07__r1_2dbce4a5c46f46ac97cb4a5633c0de3f",
+      "system": "verify",
+      "task_id": "F07",
+      "run": 1
+    },
+    {
+      "blind_id": "B02",
+      "attempt_id": "F07__r1_5debb1aff84046719733dd2a6b4e42ae",
+      "system": "clarify",
+      "task_id": "F07",
+      "run": 1
+    },
+    {
+      "blind_id": "B03",
+      "attempt_id": "F07__r1_5416a53f574349978e67f6fd331385a2",
+      "system": "agent",
+      "task_id": "F07",
+      "run": 1
+    },
+    {
+      "blind_id": "B04",
+      "attempt_id": "R09__r1_d430ad1f72ed4208ac47f2e7f8b932b6",
+      "system": "clarify",
+      "task_id": "R09",
+      "run": 1
+    },
+    {
+      "blind_id": "B05",
+      "attempt_id": "R03__r1_32f74eaeea81488fadbcce1d3f0ad2b7",
+      "system": "verify",
+      "task_id": "R03",
+      "run": 1
+    },
+    {
+      "blind_id": "B06",
+      "attempt_id": "F07__r1_56a69229355f4c2b9ece492ed44682fd",
+      "system": "callers",
+      "task_id": "F07",
+      "run": 1
+    },
+    {
+      "blind_id": "B07",
+      "attempt_id": "R03__r1_655b18e1a59343a4840a7382f724594e",
+      "system": "clarify",
+      "task_id": "R03",
+      "run": 1
+    },
+    {
+      "blind_id": "B08",
+      "attempt_id": "R09__r1_be89bb2fd5b1462d847f356d20ae95ae",
+      "system": "callers",
+      "task_id": "R09",
+      "run": 1
+    },
+    {
+      "blind_id": "B09",
+      "attempt_id": "R03__r1_bd3d70e9ebb14be28097e45158d0e80c",
+      "system": "callers",
+      "task_id": "R03",
+      "run": 1
+    },
+    {
+      "blind_id": "B10",
+      "attempt_id": "R09__r1_2d597158bea74ddbb3f917956cc8a13f",
+      "system": "verify",
+      "task_id": "R09",
+      "run": 1
+    },
+    {
+      "blind_id": "B11",
+      "attempt_id": "R03__r1_5518bc8517ef44b38c6c1a8d76e07216",
+      "system": "agent",
+      "task_id": "R03",
+      "run": 1
+    },
+    {
+      "blind_id": "B12",
+      "attempt_id": "R09__r1_edee050542be406c839ead432cb78190",
+      "system": "agent",
+      "task_id": "R09",
+      "run": 1
+    }
+  ]
+}

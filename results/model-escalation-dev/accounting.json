@@ -1,0 +1,15 @@
+{
+  "kind": "historical_completion_snapshot",
+  "launch": {
+    "launch_id": "61a61fc3bb9a42cfabf5dd6ea60e7bba",
+    "calls": 40,
+    "spent_usd": 0.1353118,
+    "reserved_usd": 0.0
+  },
+  "global_snapshot": {
+    "spent_usd": 4.379016345,
+    "reserved_usd": 6.373728,
+    "available_usd": 189.247255655
+  },
+  "note": "Global totals include concurrent M3 work; not a current balance or invoice."
+}
