@@ -141,6 +141,7 @@ def _evaluate(out, settings, systems, runs, task_set, workers, only, judge, mode
         'provider_deterministic': False, 'cancelled_before_start': cancelled.is_set()})
     runs_path, judg_path = out / 'runs.jsonl', out / 'judgments.jsonl'
     _recover_attempts(out, config, tasks)
+    _recover_judgments(out, config)
     previous = _latest(_read_rows(runs_path))
     done = {key for key,row in previous.items() if not row.get('error') or not row.get('retryable', True)}
     jobs = [(s,t,k) for k in range(1,runs+1) for t in tasks for s in systems if (s,t['id'],k) not in done]
@@ -168,14 +169,20 @@ def _evaluate(out, settings, systems, runs, task_set, workers, only, judge, mode
         def grade(row):
             key = {k:row.get(k) for k in ('system','variant','task_id','run','attempt_id')}
             task = by_id[row['task_id']]
-            trace = out / 'judge-traces' / f'{uuid.uuid4().hex}.jsonl'
+            judgment_id = uuid.uuid4().hex
+            trace = out / 'judge-traces' / f'{judgment_id}.jsonl'
+            previous_judges = [j for j in _read_rows(judg_path) if
+                all(j.get(k) == key.get(k) for k in ('system', 'task_id', 'run', 'attempt_id'))]
+            metadata = {**key, 'judgment_attempt_id': judgment_id,
+                'retry_of_judgment': previous_judges[-1].get('judgment_attempt_id') if previous_judges else None,
+                'experiment_fingerprint': config['fingerprint']}
             with launch_scope(launch_id):
                 result, tracer = run_cancellable(row['system'], '', row['repo'], settings, trace,
-                    cancel_event=cancelled, _snapshot=snapshots.get(row['repo']), _judgment=(task,row['answer']))
+                    cancel_event=cancelled, _snapshot=snapshots.get(row['repo']), _judgment=(task,row['answer']), _judgment_metadata=metadata)
             if result.get('error') is None and 'coverage' in result:
-                return {**key, **result, 'execution_mode':'live-judge', 'trace':trace.relative_to(out).as_posix()}
+                return {**metadata, **result, 'execution_mode':'live-judge', 'trace':trace.relative_to(out).as_posix()}
             diagnostics = budget_diagnostics(tracer.events)
-            return {**key, 'error':result.get('stop_reason','worker_error'),
+            return {**metadata, 'error':result.get('stop_reason','worker_error'),
                 'judge_cost_usd':diagnostics.pop('settled_cost_usd'), **diagnostics,
                 'execution_mode':'live-judge', 'trace':trace.relative_to(out).as_posix()}
         for row in _bounded(todo, grade, workers, cancelled):
@@ -209,6 +216,30 @@ def _recover_attempts(out, config, tasks):
         if diagnostics['settled_cost_usd'] is not None:
             row['cost_usd'] = diagnostics['settled_cost_usd']
         _append(out / 'runs.jsonl', row)
+
+
+def _recover_judgments(out, config):
+    """Preserve predispatch-linked judge traces before scheduling any retry."""
+    indexed = {row.get('trace') for row in _read_rows(out / 'judgments.jsonl')}
+    agents = {(r.get('system'), r.get('task_id'), r.get('run'), r.get('attempt_id'))
+              for r in _read_rows(out / 'runs.jsonl')}
+    for path in sorted((out / 'judge-traces').glob('*.jsonl')):
+        relative = path.relative_to(out).as_posix()
+        if relative in indexed:
+            continue
+        events = load_trace(path, allow_partial=True)
+        start = next((e for e in events if e.get('action') == 'judge_start'), None)
+        if not start or start.get('experiment_fingerprint') != config['fingerprint']:
+            continue
+        keys = ('system', 'task_id', 'run', 'attempt_id')
+        if tuple(start.get(k) for k in keys) not in agents:
+            continue
+        diagnostics = budget_diagnostics(events)
+        row = {k: start.get(k) for k in (*keys, 'variant', 'judgment_attempt_id',
+                'retry_of_judgment', 'experiment_fingerprint', 'launch_id')}
+        row.update(error='coordinator_interrupted', execution_mode='live-judge', trace=relative,
+                   judge_cost_usd=diagnostics.pop('settled_cost_usd'), **diagnostics)
+        _append(out / 'judgments.jsonl', row)
 
 
 def replay(source: Path, destination: Path):

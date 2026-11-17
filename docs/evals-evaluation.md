@@ -78,3 +78,11 @@ routing without gold, denied holdout access, and offline replay without dispatch
 Existing supervisor tests cover hard hangs, deadlines, crashes and SDK backoff.
 No paid requests were used for these checks. Process termination cannot guarantee
 provider-side cancellation; uncertain billing must be reconciled with evidence.
+
+Judge supervisors persist a metadata-only start record before spawning, including
+the agent attempt, distinct judgment attempt, retry parent, experiment fingerprint
+and launch ID. Successful responses stream sanitized budget events before grading
+returns. On restart, unindexed judge traces become interrupted judgment rows before
+any retry is scheduled. Settled charges remain attached to the original judgment;
+missing measurements and in-flight reservations remain unknown and stay in the
+shared ledger. Recovery never turns an interrupted grade into a successful label.

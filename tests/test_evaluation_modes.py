@@ -211,3 +211,54 @@ def test_cancel_during_judge_reaps_child_and_preserves_grade_attempt(tmp_path,mo
     grade=evaluate._read_rows(tmp_path/'judgments.jsonl')[0]
     assert grade['error']=='cancelled' and (tmp_path/grade['trace']).exists()
     assert {p.pid for p in mp.active_children()}==before
+
+
+def test_recover_orphan_judge_keeps_cost_link_and_retry_lineage(tmp_path, monkeypatch):
+    from companion.experiment import ensure_config, experiment_config
+    task = evaluate.load_tasks('dev')[0]
+    config = experiment_config(Settings(), ['agent'], 1, 'dev', [task])
+    ensure_config(tmp_path, config)
+    agent = dict(system='agent', variant='agent', task_id=task['id'], run=1,
+                 attempt_id='saved-agent', repo=task['repo'], answer='saved', error=None)
+    evaluate._append(tmp_path / 'runs.jsonl', agent)
+    path = tmp_path / 'judge-traces' / 'orphan-judge.jsonl'
+    tracer = Tracer(path)
+    tracer.log('controller', action='judge_start', **{k: agent[k] for k in
+               ('system', 'variant', 'task_id', 'run', 'attempt_id')},
+               judgment_attempt_id='orphan-judge', retry_of_judgment=None,
+               experiment_fingerprint=config['fingerprint'], launch_id='old-launch')
+    tracer.log('controller', action='budget_settled', cost_usd=.012)
+    def grade(system, ticket, repo, settings, path, **kwargs):
+        assert kwargs['_judgment_metadata']['retry_of_judgment'] == 'orphan-judge'
+        return dict(coverage=1, error=None, judge_cost_usd=.003), Tracer(path)
+    monkeypatch.setattr(evaluate, 'run_cancellable', grade)
+    monkeypatch.setattr(evaluate, 'write_report', lambda *a, **k: '')
+    before = path.read_bytes()
+    for _ in range(2):
+        evaluate.evaluate(tmp_path, Settings(), ['agent'], task_set='dev', only=[task['id']], mode='judge')
+    rows = evaluate._read_rows(tmp_path / 'judgments.jsonl')
+    assert len(rows) == 2
+    assert rows[0]['error'] == 'coordinator_interrupted'
+    assert rows[0]['judge_cost_usd'] == .012
+    assert rows[0]['attempt_id'] == rows[1]['attempt_id'] == 'saved-agent'
+    assert rows[1]['retry_of_judgment'] == rows[0]['judgment_attempt_id'] == 'orphan-judge'
+    assert rows[1]['judgment_attempt_id'] != 'orphan-judge'
+    assert path.read_bytes() == before
+
+
+def test_successful_judge_worker_streams_budget_events(monkeypatch):
+    from companion import worker, judge
+    class Connection:
+        def __init__(self): self.sent = []
+        def send(self, item): self.sent.append(item)
+        def close(self): pass
+    def grade(task, answer, snapshot, settings, *, _event_sink):
+        _event_sink(dict(action='budget_settled', reservation_id='settled-id', cost_usd=.012))
+        return dict(coverage=1, judge_cost_usd=.012)
+    monkeypatch.setattr(judge, 'judge_answer', grade)
+    connection = Connection()
+    worker._investigate(connection, threading.Event(), dict(_launch_id='same-launch',
+        _judgment=({'repo': 'requests'}, 'private answer'), _snapshot=object(), settings=Settings()))
+    events = [item for kind, item in connection.sent if kind == 'event']
+    assert evaluate.budget_diagnostics(events)['settled_cost_usd'] == .012
+    assert 'private answer' not in json.dumps(connection.sent)

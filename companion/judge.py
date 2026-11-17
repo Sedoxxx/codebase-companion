@@ -83,7 +83,7 @@ def _cited_code(answer: str, snapshot) -> str:
     return "\n\n".join(blocks) if blocks else "(the answer has no citations)"
 
 
-def judge_answer(task: dict, answer: str, snapshot, settings: Settings) -> dict:
+def judge_answer(task: dict, answer: str, snapshot, settings: Settings, *, _event_sink=None) -> dict:
     checklist = "\n".join(
         f"- [{i['id']}] {i['fact']}" + (f"  (gold location: {i['span'][0]}:{i['span'][1]}-{i['span'][2]})"
                                          if i.get("span") else "")
@@ -96,6 +96,9 @@ def judge_answer(task: dict, answer: str, snapshot, settings: Settings) -> dict:
     resp = call_model(settings, JUDGE_SYSTEM, [{"role": "user", "content": prompt}],
                       model=settings.judge_model, text_format=JUDGE_FORMAT,
                       deadline=time.perf_counter() + settings.max_wall_seconds)
+    if _event_sink is not None:
+        for event in resp.events:
+            _event_sink(event)
     try:
         data = json.loads(resp.text)
         ids = {i["id"] for i in task["checklist"]}
