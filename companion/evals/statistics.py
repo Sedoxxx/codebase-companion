@@ -269,8 +269,8 @@ def main():
     else:
         if not args.attempts or not args.outcomes:
             parser.error('provide warehouse or both JSONL files')
-        attempts = [Attempt.model_validate_json(line) for line in Path(args.attempts).read_text().splitlines() if line.strip()]
-        outcomes = [Outcome.model_validate_json(line) for line in Path(args.outcomes).read_text().splitlines() if line.strip()]
+        attempts = [Attempt.model_validate_json(line) for line in Path(args.attempts).read_text(encoding='utf-8').splitlines() if line.strip()]
+        outcomes = [Outcome.model_validate_json(line) for line in Path(args.outcomes).read_text(encoding='utf-8').splitlines() if line.strip()]
         attempts = [a for a in attempts if a.synthetic == args.synthetic]
         outcomes = [o for o in outcomes if o.synthetic == args.synthetic]
         rows = outcome_rows(attempts, outcomes, metric=args.metric, cohort=args.cohort, config_source=args.config_source)

@@ -160,3 +160,36 @@ def test_warehouse_uses_latest_judgment_and_native_system_pairing():
     assert {r['config']: r['value'] for r in rows} == {'agent': True, 'variant': None}
     result = paired_comparison(rows, 'agent', 'variant', metric='task_success', cohort='exp', role='primary')
     assert result['difference'] is None and result['incomplete_slots'] == 1
+
+
+def test_cli_reads_unicode_typed_jsonl_with_non_utf8_default(tmp_path, monkeypatch, capsys):
+    import json
+    import sys
+    from pathlib import Path
+    from companion.evals.schema import Attempt, Outcome
+    from companion.evals.statistics import main
+
+    attempts = [Attempt(id=f'{system}-Á', experiment_id='exp', task_id='task-Á',
+                        repetition_id=f'{system}:1', attempt_number=1)
+                for system in ('agent', 'variant')]
+    outcomes = [Outcome(id=f'outcome-{a.id}', attempt_id=a.id,
+                        task_success=a.id.startswith('agent')) for a in attempts]
+    paths = [tmp_path / 'attempts.jsonl', tmp_path / 'outcomes.jsonl']
+    for path, records in zip(paths, (attempts, outcomes)):
+        path.write_text('\n'.join(record.model_dump_json() for record in records), encoding='utf-8')
+
+    original_read_text = Path.read_text
+
+    def legacy_read_text(path, encoding=None, errors=None):
+        return original_read_text(path, encoding=encoding or 'cp1252', errors=errors)
+
+    monkeypatch.setattr(Path, 'read_text', legacy_read_text)
+    monkeypatch.setattr(sys, 'argv', ['statistics', '--attempts', str(paths[0]),
+                        '--outcomes', str(paths[1]), '--baseline', 'agent',
+                        '--candidate', 'variant', '--metric', 'task_success',
+                        '--cohort', 'exp', '--config-source', 'native_system', '--role', 'primary'])
+    main()
+    report = json.loads(capsys.readouterr().out)
+    assert report['task_count'] == 1
+    assert report['paired_repetitions'] == 1
+    assert report['difference'] == -1
