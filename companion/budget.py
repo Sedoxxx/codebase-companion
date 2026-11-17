@@ -4,7 +4,8 @@ Only guarded calls sharing this database are covered; this is not an account bal
 Amounts are integer nano-USD, rounded up per charge. No prompts or credentials stored.
 """
 import argparse
-from contextlib import closing
+from contextlib import closing, contextmanager
+from contextvars import ContextVar
 from decimal import Decimal, ROUND_CEILING
 import hashlib
 import json
@@ -17,6 +18,22 @@ import uuid
 SCALE = 1_000_000_000
 TOTAL_LIMIT = 200 * SCALE
 LAUNCH_ID = uuid.uuid4().hex
+_launch_id = ContextVar("budget_launch_id", default=None)
+
+
+@contextmanager
+def launch_scope(launch_id):
+    """Carry the coordinator identity into spawned workers without new ceilings."""
+    token = _launch_id.set(launch_id)
+    try:
+        yield
+    finally:
+        _launch_id.reset(token)
+
+
+def current_launch_id():
+    return _launch_id.get() or LAUNCH_ID
+
 # Standard global endpoint, text + custom function tools, 30m cache only.
 # Verified 2026-10-27: https://developers.openai.com/api/docs/pricing
 # Model pages: /api/docs/models/gpt-6-luna and /api/docs/models/gpt-6.1-sol
@@ -107,7 +124,8 @@ class Ledger:
                 'FROM calls GROUP BY launch_id')]
             return result
 
-    def reserve(self, model, max_output, launch_id=LAUNCH_ID):
+    def reserve(self, model, max_output, launch_id=None):
+        launch_id = launch_id or current_launch_id()
         if model not in RATES:
             raise BudgetError('model has no verified budget pricing; live call blocked')
         if type(max_output) is not int or not 0 < max_output <= MAX_OUTPUT:

@@ -118,10 +118,10 @@ Exact numbers vary between runs because the model is not deterministic.
 ```bash
 # everything: 24 tasks x 3 systems x 3 runs, then the LLM judge
 # (took ~1.5 h with 6 workers; cost $0.26 for the runs + $2.05 for the judge)
-python -m companion eval --out results/my-eval --runs 3 --workers 6
+python -m companion eval --live --out results/my-eval --runs 3 --workers 6
 
 # a quick check: 2 tasks, agent only, 1 run, no judge (~1 min, < $0.01)
-python -m companion eval --out results/quick --systems agent --only R01,F04 --no-judge
+python -m companion eval --live --out results/quick --systems agent --only R01,F04 --no-judge
 
 # rebuild the summary from an eval folder
 python -m companion report --out results/m2-eval
@@ -141,7 +141,7 @@ The committed results are in [results/m2-eval/](results/m2-eval/summary.md).
 ```bash
 docker build -t codebase-companion .
 docker run --rm --env-file .env codebase-companion run R05
-docker run --rm --env-file .env -v "$(pwd)/results:/app/results" codebase-companion eval --out results/docker-eval --only R01 --systems agent --no-judge
+docker run --rm --env-file .env -v "$(pwd)/results:/app/results" codebase-companion eval --live --out results/docker-eval --only R01 --systems agent --no-judge
 ```
 
 ## Tests

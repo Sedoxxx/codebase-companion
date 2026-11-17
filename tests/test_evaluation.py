@@ -197,13 +197,13 @@ def test_crashed_run_recovers_known_spend_and_reservations_from_trace(tmp_path, 
                                 'reservation_id': 'request-1', 'reserved_usd': .25}])
         raise RuntimeError('after a paid request')
 
-    monkeypatch.setattr(evaluate, 'run_system', crash)
+    monkeypatch.setattr(evaluate, 'run_cancellable', crash)
     result = evaluate._one_run(tmp_path, Settings(), 'verify', load_tasks('dev')[0], 1)
     assert result['variant'] == 'verify'
     assert result['cost_usd'] == .01
     assert result['reserved_usd'] == .25
     assert result['uncertain_reservations'] == ['request-1']
-    assert result['error'].startswith('RuntimeError:')
+    assert result['error'] == 'RuntimeError'
 
 
 def test_reliability_excludes_partial_tasks_but_counts_failed_runs(tmp_path):

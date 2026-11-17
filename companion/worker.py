@@ -12,6 +12,9 @@ from .trace import Tracer
 
 def _investigate(connection, stopped, request):
     from .llm import cancellation_scope
+    from .budget import launch_scope
+    launch_id = request.pop("_launch_id")
+    judgment = request.pop("_judgment", None)
     from .runner import run_system
     def ask(question):
         connection.send(('question', DEFAULT_POLICY.sanitize_text(question)))
@@ -19,13 +22,28 @@ def _investigate(connection, stopped, request):
             if connection.poll(0.05):
                 return connection.recv()
         return DEFAULT_USER_REPLY
+    forwarded = []
+    def judge_event(event):
+        forwarded.append(event)
+        connection.send(('event', {'event': 'controller', **DEFAULT_POLICY.sanitize_value(event)}))
     try:
-        with cancellation_scope(stopped):
-            result, _ = run_system(**request, ask_user=ask, trace_path=None,
-                _event_sink=lambda record: connection.send(('event', record)))
+        with launch_scope(launch_id), cancellation_scope(stopped):
+            if judgment is None:
+                result, _ = run_system(**request, ask_user=ask, trace_path=None,
+                    _event_sink=lambda record: connection.send(('event', record)))
+            else:
+                from .judge import judge_answer
+                from .tools import Snapshot
+                task, answer = judgment
+                result = {**judge_answer(task, answer, request.get("_snapshot") or Snapshot.load(task["repo"]),
+                                        request["settings"], _event_sink=judge_event), "error": None}
         connection.send(('result', DEFAULT_POLICY.sanitize_value(result)))
     except Exception as error:
         # Never persist arbitrary exception strings, tracebacks or request data.
+        for event in getattr(error, 'events', []):
+            if event in forwarded:
+                continue
+            connection.send(('event', {'event':'controller', **DEFAULT_POLICY.sanitize_value(event)}))
         connection.send(('error', type(error).__name__))
     finally:
         connection.close()
@@ -51,7 +69,7 @@ def run_cancellable(system: str, ticket: str, repo: str, settings: Settings,
                     trace_path: Path | None, *, task_id=None, repo_path=None,
                     cancel_event=None, user_reply=DEFAULT_USER_REPLY,
                     on_question=None, poll_reply=None, on_event=None, shutdown_grace_s=1.0,
-                    _target=None):
+                    _target=None, _snapshot=None, _judgment=None, _judgment_metadata=None):
     """Run in a spawn worker. UI callbacks must be nonblocking; no target code runs.
 
     `on_question(text)` displays a prompt; `poll_reply()` returns None until a
@@ -69,8 +87,12 @@ def run_cancellable(system: str, ticket: str, repo: str, settings: Settings,
     connection, child = context.Pipe(duplex=True)
     stopped = context.Event()
     tracer = Tracer(trace_path, variant=system)  # Exclusive claim BEFORE spawning any paid work.
+    from .budget import current_launch_id
+    if _judgment_metadata is not None:
+        tracer.log('controller', action='judge_start', launch_id=current_launch_id(), **_judgment_metadata)
     request = dict(system=system, ticket=ticket, repo=repo, settings=settings,
-                   task_id=task_id, repo_path=repo_path)
+                   task_id=task_id, repo_path=repo_path, _snapshot=_snapshot,
+                   _launch_id=current_launch_id(), _judgment=_judgment)
     process = context.Process(target=_target or _investigate, args=(child, stopped, request))
     started = time.monotonic()
     deadline = started + settings.max_wall_seconds

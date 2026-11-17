@@ -130,8 +130,10 @@ def cmd_run(args) -> None:
 def cmd_eval(args) -> None:
     from .evaluate import evaluate
 
+    if not args.live:
+        raise ValueError("evaluation makes paid calls; pass --live after declaring tasks and budget")
     evaluate(Path(args.out), _settings(args), systems=args.systems, runs=args.runs, task_set=args.tasks,
-             workers=args.workers, only=args.only.split(",") if args.only else None, judge=not args.no_judge)
+             workers=args.workers, only=args.only.split(",") if args.only else None, judge=not args.no_judge, mode=args.mode, allow_holdout=args.allow_holdout)
 
 
 def cmd_report(args) -> None:
@@ -148,6 +150,11 @@ def cmd_rescore(args) -> None:
     from .evaluate import rescore
 
     print(rescore(Path(args.source), Path(args.out)))
+
+
+def cmd_replay(args):
+    from .evaluate import replay
+    print(replay(Path(args.source), Path(args.out)))
 
 
 def main(argv=None) -> None:
@@ -184,12 +191,15 @@ def main(argv=None) -> None:
     e.add_argument("--out", default=str(RESULTS_DIR / "m2-eval"))
     e.add_argument("--systems", nargs="+", default=["agent", "retrieval", "closed_book"], choices=SYSTEMS)
     e.add_argument("--runs", type=int, default=1, help="repetitions per task and system")
-    e.add_argument("--tasks", default="eval", choices=["eval", "dev"])
+    e.add_argument("--tasks", default="eval", choices=["eval", "dev", "contract-dev", "contract-holdout"])
+    e.add_argument("--allow-holdout", action="store_true", help="explicitly authorize the frozen holdout split")
+    e.add_argument("--live", action="store_true", help="opt in to paid agent/judge execution")
+    e.add_argument("--mode", choices=["live", "judge"], default="live", help="judge only never reruns agents")
     e.add_argument("--only", help="comma separated task ids")
     e.add_argument("--workers", type=int, default=4)
     e.add_argument("--no-judge", action="store_true", help="skip the LLM judge")
     e.add_argument("--judge-model")
-    model_opts(e)
+    model_opts(e, worker=True)
     e.set_defaults(func=cmd_eval)
 
     rp = sub.add_parser("report", help="rebuild summary.md from an eval folder")
@@ -200,6 +210,11 @@ def main(argv=None) -> None:
     rs.add_argument('--source', required=True, help='saved evaluation folder')
     rs.add_argument('--out', required=True, help='new destination folder; must not already exist')
     rs.set_defaults(func=cmd_rescore)
+
+    replay = sub.add_parser("replay", help="copy saved attempts and rebuild report; no API calls")
+    replay.add_argument("--source", required=True)
+    replay.add_argument("--out", required=True)
+    replay.set_defaults(func=cmd_replay)
 
     s = sub.add_parser("show", help="pretty-print a trace file")
     s.add_argument("trace")
