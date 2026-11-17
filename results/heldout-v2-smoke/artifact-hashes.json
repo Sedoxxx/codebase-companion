@@ -1,0 +1,20 @@
+{
+  "README.md": "fda0f6c9114d93c9d61fc030daf1a7d1c242a87f4860593a003407400acb28f2",
+  "config.json": "e1e77007483b1a85695719239db2704a13795dd72f26fa1e6eee7ed4c79227d5",
+  "contract-judge-traces/1698614aace6448d818fbcbfae0c9880.jsonl": "96d31012a7738f05c7f4a29ae2147b9abfd7c0ca111176a07d0b58a1d8c7d9ef",
+  "contract-judge-traces/5219bdd505c747cc94f7d1910702302c.jsonl": "33990ee4ea7fce7c2f07a544e57ed952c32dbd1c2d1360e7c3168db35eeaa4d2",
+  "contract-judge-traces/ae5266a719444407a80481ea36036dec.jsonl": "e96d26502d29d4f2c2573159404ca8bbe6f10ea2c90d0182383fb64b9bf7e20c",
+  "contract-judge-traces/c7b2bdd4dfb0421185f146d420e8c33b.jsonl": "23f94c617f55e4e65e69acb6ba076722f20ed280aa825c04a4714f8e31ea99c3",
+  "contract-judgments.jsonl": "d2f7e6afbe6d056cc9567aeaa5b42f51f9c01bfa2a79becd278d50611dce4e85",
+  "contract-summary.json": "084aded350db4d027cd55a70a07660bba4308b0d7b784c675669fe15904df60d",
+  "contract-summary.md": "dbe36594150c4f5a9e43cd6e91f7a8459b9931175250b61ad4e34d9b27a39137",
+  "execution.jsonl": "c6f7b60c4b69c21637d418686b17d477ebb10074c3a11e6db034bb676ed9527a",
+  "per_task.csv": "b9df2b2cb9f7b4281de4d00d34020c48b15edca84bd4090142c9a699caf58a01",
+  "publication.json": "74de11aeeac8c4b868b7a44ab815457fb37c0053694c0f602067411950a3d929",
+  "runs.jsonl": "5342ede42965c9e2474fe962277e2ceed1950b7ed44f8a87b1b766830c3faeea",
+  "summary.md": "d0d0d4d02e885176b2b9b441e162cdb679ff9fd652b1b66decc69bde787541de",
+  "traces/agent/C-R01__r1_9ce45bfb42aa4b0488bce7565dcd5189.jsonl": "edae60ae7ade9737839616bcefe59564de6bc86448aadcd74aa1a2b6fdbb0d9c",
+  "traces/agent_hybrid/C-R01__r1_3b1a40a134274650984958d6c465e6c0.jsonl": "06b77550ed692b23454702d9c5bd938551a9f087c155bf01b892adfff9d44157",
+  "traces/agent_navigation/C-R01__r1_fc719cbc27ae4aeb9b276e0156b06d87.jsonl": "99a32646e4763e4a3a350652e39bcb35f7c0e2d7a365ea2c20fd9cfbd9c9a10d",
+  "traces/agent_ranked/C-R01__r1_5d5da62f54a54f1c9d2331708b8e3595.jsonl": "7875b0478fa1cd5bb258094cae9df58b31000e1a865d8c0d18c5c3b228752aec"
+}

@@ -1,0 +1,1668 @@
+{
+  "schema_version": 1,
+  "experiment_fingerprint": "69c32b302e83defe25ad0022fbd3eefa2c95fdec128ab30a1d08df5784c83f70",
+  "release_fingerprint": "cac870d725e1dd1787f6e37ce8ca6f7a724096a4a6a3213edf84c292eaabeeba",
+  "systems": {
+    "agent": {
+      "slots": 1,
+      "reviewed": 1,
+      "means": {
+        "actionable_success": {
+          "mean": 1.0,
+          "observed": 1,
+          "unknown": 0,
+          "complete_cohort_mean": 1.0
+        },
+        "semantic_claim_precision": {
+          "mean": 1.0,
+          "observed": 1,
+          "unknown": 0,
+          "complete_cohort_mean": 1.0
+        },
+        "recommendation_completeness": {
+          "mean": null,
+          "observed": 0,
+          "unknown": 1,
+          "complete_cohort_mean": null
+        },
+        "decision_appropriate": {
+          "mean": 1.0,
+          "observed": 1,
+          "unknown": 0,
+          "complete_cohort_mean": 1.0
+        },
+        "critical_error": {
+          "mean": 0.0,
+          "observed": 1,
+          "unknown": 0,
+          "complete_cohort_mean": 0.0
+        },
+        "targeted_clarification": {
+          "mean": null,
+          "observed": 0,
+          "unknown": 1,
+          "complete_cohort_mean": null
+        },
+        "checklist_coverage": {
+          "mean": 1.0,
+          "observed": 1,
+          "unknown": 0,
+          "complete_cohort_mean": 1.0
+        },
+        "citation_validity": {
+          "mean": 1.0,
+          "observed": 1,
+          "unknown": 0,
+          "complete_cohort_mean": 1.0
+        },
+        "grounded_citation_rate": {
+          "mean": 1.0,
+          "observed": 1,
+          "unknown": 0,
+          "complete_cohort_mean": 1.0
+        },
+        "retrieval_recall": {
+          "mean": 1.0,
+          "observed": 1,
+          "unknown": 0,
+          "complete_cohort_mean": 1.0
+        },
+        "latency_s": {
+          "mean": 44.18,
+          "observed": 1,
+          "unknown": 0,
+          "complete_cohort_mean": 44.18
+        },
+        "all_attempt_cost_usd": {
+          "mean": 0.012508385,
+          "observed": 1,
+          "unknown": 0,
+          "complete_cohort_mean": 0.012508385
+        }
+      },
+      "clarification_precision": null,
+      "clarification_recall": null,
+      "asked_slots": 0,
+      "required_clarification_slots": 0,
+      "agent_cost": {
+        "attempts": 1,
+        "known_recorded_usd": "0.001462385",
+        "known_failed_attempt_usd": "0",
+        "unknown_or_uncertain_attempts": 0,
+        "total_usd": "0.001462385",
+        "scope": "all recorded attempts, including retries; runtime settled costs, not invoice verification"
+      },
+      "contract_judge_cost": {
+        "attempts": 1,
+        "known_recorded_usd": "0.011046",
+        "known_failed_attempt_usd": "0",
+        "unknown_or_uncertain_attempts": 0,
+        "total_usd": "0.011046",
+        "scope": "all recorded attempts, including retries; runtime settled costs, not invoice verification"
+      },
+      "legacy_judge_cost": {
+        "attempts": 0,
+        "known_recorded_usd": "0",
+        "known_failed_attempt_usd": "0",
+        "unknown_or_uncertain_attempts": 0,
+        "total_usd": "0",
+        "scope": "all recorded attempts, including retries; runtime settled costs, not invoice verification"
+      },
+      "cost_per_correct_investigation": {
+        "value_usd": "0.012508385",
+        "numerator_known_recorded_usd": "0.012508385",
+        "numerator_total_usd": "0.012508385",
+        "correct_first_attempts": 1,
+        "outcome_observed": 1,
+        "slots": 1,
+        "cost_attempts": 2,
+        "unknown_or_uncertain_cost_attempts": 0,
+        "undefined_reason": null,
+        "definition": "All recorded agent, contract judge and legacy judge attempt costs including failed attempts/retries, divided by correct first agent attempts; incomplete coverage or zero successes is undefined."
+      }
+    },
+    "agent_hybrid": {
+      "slots": 1,
+      "reviewed": 1,
+      "means": {
+        "actionable_success": {
+          "mean": null,
+          "observed": 0,
+          "unknown": 1,
+          "complete_cohort_mean": null
+        },
+        "semantic_claim_precision": {
+          "mean": 1.0,
+          "observed": 1,
+          "unknown": 0,
+          "complete_cohort_mean": 1.0
+        },
+        "recommendation_completeness": {
+          "mean": null,
+          "observed": 0,
+          "unknown": 1,
+          "complete_cohort_mean": null
+        },
+        "decision_appropriate": {
+          "mean": 1.0,
+          "observed": 1,
+          "unknown": 0,
+          "complete_cohort_mean": 1.0
+        },
+        "critical_error": {
+          "mean": 0.0,
+          "observed": 1,
+          "unknown": 0,
+          "complete_cohort_mean": 0.0
+        },
+        "targeted_clarification": {
+          "mean": null,
+          "observed": 0,
+          "unknown": 1,
+          "complete_cohort_mean": null
+        },
+        "checklist_coverage": {
+          "mean": 1.0,
+          "observed": 1,
+          "unknown": 0,
+          "complete_cohort_mean": 1.0
+        },
+        "citation_validity": {
+          "mean": 1.0,
+          "observed": 1,
+          "unknown": 0,
+          "complete_cohort_mean": 1.0
+        },
+        "grounded_citation_rate": {
+          "mean": 1.0,
+          "observed": 1,
+          "unknown": 0,
+          "complete_cohort_mean": 1.0
+        },
+        "retrieval_recall": {
+          "mean": 1.0,
+          "observed": 1,
+          "unknown": 0,
+          "complete_cohort_mean": 1.0
+        },
+        "latency_s": {
+          "mean": 30.37,
+          "observed": 1,
+          "unknown": 0,
+          "complete_cohort_mean": 30.37
+        },
+        "all_attempt_cost_usd": {
+          "mean": 0.01455151,
+          "observed": 1,
+          "unknown": 0,
+          "complete_cohort_mean": 0.01455151
+        }
+      },
+      "clarification_precision": null,
+      "clarification_recall": null,
+      "asked_slots": 0,
+      "required_clarification_slots": 0,
+      "agent_cost": {
+        "attempts": 1,
+        "known_recorded_usd": "0.00211551",
+        "known_failed_attempt_usd": "0",
+        "unknown_or_uncertain_attempts": 0,
+        "total_usd": "0.00211551",
+        "scope": "all recorded attempts, including retries; runtime settled costs, not invoice verification"
+      },
+      "contract_judge_cost": {
+        "attempts": 1,
+        "known_recorded_usd": "0.012436",
+        "known_failed_attempt_usd": "0",
+        "unknown_or_uncertain_attempts": 0,
+        "total_usd": "0.012436",
+        "scope": "all recorded attempts, including retries; runtime settled costs, not invoice verification"
+      },
+      "legacy_judge_cost": {
+        "attempts": 0,
+        "known_recorded_usd": "0",
+        "known_failed_attempt_usd": "0",
+        "unknown_or_uncertain_attempts": 0,
+        "total_usd": "0",
+        "scope": "all recorded attempts, including retries; runtime settled costs, not invoice verification"
+      },
+      "cost_per_correct_investigation": {
+        "value_usd": null,
+        "numerator_known_recorded_usd": "0.01455151",
+        "numerator_total_usd": null,
+        "correct_first_attempts": 0,
+        "outcome_observed": 0,
+        "slots": 1,
+        "cost_attempts": 2,
+        "unknown_or_uncertain_cost_attempts": 0,
+        "undefined_reason": "incomplete_outcomes",
+        "definition": "All recorded agent, contract judge and legacy judge attempt costs including failed attempts/retries, divided by correct first agent attempts; incomplete coverage or zero successes is undefined."
+      }
+    },
+    "agent_navigation": {
+      "slots": 1,
+      "reviewed": 1,
+      "means": {
+        "actionable_success": {
+          "mean": 1.0,
+          "observed": 1,
+          "unknown": 0,
+          "complete_cohort_mean": 1.0
+        },
+        "semantic_claim_precision": {
+          "mean": 1.0,
+          "observed": 1,
+          "unknown": 0,
+          "complete_cohort_mean": 1.0
+        },
+        "recommendation_completeness": {
+          "mean": null,
+          "observed": 0,
+          "unknown": 1,
+          "complete_cohort_mean": null
+        },
+        "decision_appropriate": {
+          "mean": 1.0,
+          "observed": 1,
+          "unknown": 0,
+          "complete_cohort_mean": 1.0
+        },
+        "critical_error": {
+          "mean": 0.0,
+          "observed": 1,
+          "unknown": 0,
+          "complete_cohort_mean": 0.0
+        },
+        "targeted_clarification": {
+          "mean": null,
+          "observed": 0,
+          "unknown": 1,
+          "complete_cohort_mean": null
+        },
+        "checklist_coverage": {
+          "mean": 1.0,
+          "observed": 1,
+          "unknown": 0,
+          "complete_cohort_mean": 1.0
+        },
+        "citation_validity": {
+          "mean": 1.0,
+          "observed": 1,
+          "unknown": 0,
+          "complete_cohort_mean": 1.0
+        },
+        "grounded_citation_rate": {
+          "mean": 1.0,
+          "observed": 1,
+          "unknown": 0,
+          "complete_cohort_mean": 1.0
+        },
+        "retrieval_recall": {
+          "mean": 1.0,
+          "observed": 1,
+          "unknown": 0,
+          "complete_cohort_mean": 1.0
+        },
+        "latency_s": {
+          "mean": 28.46,
+          "observed": 1,
+          "unknown": 0,
+          "complete_cohort_mean": 28.46
+        },
+        "all_attempt_cost_usd": {
+          "mean": 0.01639518,
+          "observed": 1,
+          "unknown": 0,
+          "complete_cohort_mean": 0.01639518
+        }
+      },
+      "clarification_precision": null,
+      "clarification_recall": null,
+      "asked_slots": 0,
+      "required_clarification_slots": 0,
+      "agent_cost": {
+        "attempts": 1,
+        "known_recorded_usd": "0.00237918",
+        "known_failed_attempt_usd": "0",
+        "unknown_or_uncertain_attempts": 0,
+        "total_usd": "0.00237918",
+        "scope": "all recorded attempts, including retries; runtime settled costs, not invoice verification"
+      },
+      "contract_judge_cost": {
+        "attempts": 1,
+        "known_recorded_usd": "0.014016",
+        "known_failed_attempt_usd": "0",
+        "unknown_or_uncertain_attempts": 0,
+        "total_usd": "0.014016",
+        "scope": "all recorded attempts, including retries; runtime settled costs, not invoice verification"
+      },
+      "legacy_judge_cost": {
+        "attempts": 0,
+        "known_recorded_usd": "0",
+        "known_failed_attempt_usd": "0",
+        "unknown_or_uncertain_attempts": 0,
+        "total_usd": "0",
+        "scope": "all recorded attempts, including retries; runtime settled costs, not invoice verification"
+      },
+      "cost_per_correct_investigation": {
+        "value_usd": "0.01639518",
+        "numerator_known_recorded_usd": "0.01639518",
+        "numerator_total_usd": "0.01639518",
+        "correct_first_attempts": 1,
+        "outcome_observed": 1,
+        "slots": 1,
+        "cost_attempts": 2,
+        "unknown_or_uncertain_cost_attempts": 0,
+        "undefined_reason": null,
+        "definition": "All recorded agent, contract judge and legacy judge attempt costs including failed attempts/retries, divided by correct first agent attempts; incomplete coverage or zero successes is undefined."
+      }
+    },
+    "agent_ranked": {
+      "slots": 1,
+      "reviewed": 1,
+      "means": {
+        "actionable_success": {
+          "mean": 1.0,
+          "observed": 1,
+          "unknown": 0,
+          "complete_cohort_mean": 1.0
+        },
+        "semantic_claim_precision": {
+          "mean": 1.0,
+          "observed": 1,
+          "unknown": 0,
+          "complete_cohort_mean": 1.0
+        },
+        "recommendation_completeness": {
+          "mean": null,
+          "observed": 0,
+          "unknown": 1,
+          "complete_cohort_mean": null
+        },
+        "decision_appropriate": {
+          "mean": 1.0,
+          "observed": 1,
+          "unknown": 0,
+          "complete_cohort_mean": 1.0
+        },
+        "critical_error": {
+          "mean": 0.0,
+          "observed": 1,
+          "unknown": 0,
+          "complete_cohort_mean": 0.0
+        },
+        "targeted_clarification": {
+          "mean": null,
+          "observed": 0,
+          "unknown": 1,
+          "complete_cohort_mean": null
+        },
+        "checklist_coverage": {
+          "mean": 1.0,
+          "observed": 1,
+          "unknown": 0,
+          "complete_cohort_mean": 1.0
+        },
+        "citation_validity": {
+          "mean": 1.0,
+          "observed": 1,
+          "unknown": 0,
+          "complete_cohort_mean": 1.0
+        },
+        "grounded_citation_rate": {
+          "mean": 1.0,
+          "observed": 1,
+          "unknown": 0,
+          "complete_cohort_mean": 1.0
+        },
+        "retrieval_recall": {
+          "mean": 1.0,
+          "observed": 1,
+          "unknown": 0,
+          "complete_cohort_mean": 1.0
+        },
+        "latency_s": {
+          "mean": 60.97,
+          "observed": 1,
+          "unknown": 0,
+          "complete_cohort_mean": 60.97
+        },
+        "all_attempt_cost_usd": {
+          "mean": null,
+          "observed": 0,
+          "unknown": 1,
+          "complete_cohort_mean": null
+        }
+      },
+      "clarification_precision": null,
+      "clarification_recall": null,
+      "asked_slots": 0,
+      "required_clarification_slots": 0,
+      "agent_cost": {
+        "attempts": 1,
+        "known_recorded_usd": "0.002590435",
+        "known_failed_attempt_usd": "0",
+        "unknown_or_uncertain_attempts": 1,
+        "total_usd": null,
+        "scope": "all recorded attempts, including retries; runtime settled costs, not invoice verification"
+      },
+      "contract_judge_cost": {
+        "attempts": 1,
+        "known_recorded_usd": "0.0123535",
+        "known_failed_attempt_usd": "0",
+        "unknown_or_uncertain_attempts": 0,
+        "total_usd": "0.0123535",
+        "scope": "all recorded attempts, including retries; runtime settled costs, not invoice verification"
+      },
+      "legacy_judge_cost": {
+        "attempts": 0,
+        "known_recorded_usd": "0",
+        "known_failed_attempt_usd": "0",
+        "unknown_or_uncertain_attempts": 0,
+        "total_usd": "0",
+        "scope": "all recorded attempts, including retries; runtime settled costs, not invoice verification"
+      },
+      "cost_per_correct_investigation": {
+        "value_usd": null,
+        "numerator_known_recorded_usd": "0.014943935",
+        "numerator_total_usd": null,
+        "correct_first_attempts": 1,
+        "outcome_observed": 1,
+        "slots": 1,
+        "cost_attempts": 2,
+        "unknown_or_uncertain_cost_attempts": 1,
+        "undefined_reason": "incomplete_cost",
+        "definition": "All recorded agent, contract judge and legacy judge attempt costs including failed attempts/retries, divided by correct first agent attempts; incomplete coverage or zero successes is undefined."
+      }
+    }
+  },
+  "comparisons": [
+    {
+      "cohort": "69c32b302e83defe25ad0022fbd3eefa2c95fdec128ab30a1d08df5784c83f70",
+      "metric": "actionable_success",
+      "baseline": "agent",
+      "candidate": "agent_hybrid",
+      "difference": null,
+      "interval_95_percentile": null,
+      "task_count": 0,
+      "paired_repetitions": 0,
+      "incomplete_slots": 1,
+      "baseline_tasks": 1,
+      "candidate_tasks": 1,
+      "baseline_slots": 1,
+      "candidate_slots": 1,
+      "excluded_retries": 0,
+      "unknown_identity": 0,
+      "seed": 26,
+      "resamples": 10000,
+      "small_stratum": true,
+      "per_task_difference": [],
+      "method": "task-cluster paired percentile bootstrap; equal task weight",
+      "synthetic": false,
+      "outcome_provenance": "llm_judge",
+      "role": "exploratory",
+      "multiplicity": "one preregistered primary comparison; all others exploratory"
+    },
+    {
+      "cohort": "69c32b302e83defe25ad0022fbd3eefa2c95fdec128ab30a1d08df5784c83f70",
+      "metric": "actionable_success",
+      "baseline": "agent",
+      "candidate": "agent_navigation",
+      "difference": 0.0,
+      "interval_95_percentile": null,
+      "task_count": 1,
+      "paired_repetitions": 1,
+      "incomplete_slots": 0,
+      "baseline_tasks": 1,
+      "candidate_tasks": 1,
+      "baseline_slots": 1,
+      "candidate_slots": 1,
+      "excluded_retries": 0,
+      "unknown_identity": 0,
+      "seed": 26,
+      "resamples": 10000,
+      "small_stratum": true,
+      "per_task_difference": [
+        {
+          "task_id_hash": "e44a970ae8989097d1a54d2ae68170bcb0c1dbda1ed5f9936d38aa5faae994e8",
+          "difference": 0.0
+        }
+      ],
+      "method": "task-cluster paired percentile bootstrap; equal task weight",
+      "synthetic": false,
+      "outcome_provenance": "llm_judge",
+      "role": "exploratory",
+      "multiplicity": "one preregistered primary comparison; all others exploratory"
+    },
+    {
+      "cohort": "69c32b302e83defe25ad0022fbd3eefa2c95fdec128ab30a1d08df5784c83f70",
+      "metric": "actionable_success",
+      "baseline": "agent",
+      "candidate": "agent_ranked",
+      "difference": 0.0,
+      "interval_95_percentile": null,
+      "task_count": 1,
+      "paired_repetitions": 1,
+      "incomplete_slots": 0,
+      "baseline_tasks": 1,
+      "candidate_tasks": 1,
+      "baseline_slots": 1,
+      "candidate_slots": 1,
+      "excluded_retries": 0,
+      "unknown_identity": 0,
+      "seed": 26,
+      "resamples": 10000,
+      "small_stratum": true,
+      "per_task_difference": [
+        {
+          "task_id_hash": "e44a970ae8989097d1a54d2ae68170bcb0c1dbda1ed5f9936d38aa5faae994e8",
+          "difference": 0.0
+        }
+      ],
+      "method": "task-cluster paired percentile bootstrap; equal task weight",
+      "synthetic": false,
+      "outcome_provenance": "llm_judge",
+      "role": "primary",
+      "multiplicity": "one preregistered primary comparison; all others exploratory"
+    },
+    {
+      "cohort": "69c32b302e83defe25ad0022fbd3eefa2c95fdec128ab30a1d08df5784c83f70",
+      "metric": "semantic_claim_precision",
+      "baseline": "agent",
+      "candidate": "agent_hybrid",
+      "difference": 0.0,
+      "interval_95_percentile": null,
+      "task_count": 1,
+      "paired_repetitions": 1,
+      "incomplete_slots": 0,
+      "baseline_tasks": 1,
+      "candidate_tasks": 1,
+      "baseline_slots": 1,
+      "candidate_slots": 1,
+      "excluded_retries": 0,
+      "unknown_identity": 0,
+      "seed": 26,
+      "resamples": 10000,
+      "small_stratum": true,
+      "per_task_difference": [
+        {
+          "task_id_hash": "e44a970ae8989097d1a54d2ae68170bcb0c1dbda1ed5f9936d38aa5faae994e8",
+          "difference": 0.0
+        }
+      ],
+      "method": "task-cluster paired percentile bootstrap; equal task weight",
+      "synthetic": false,
+      "outcome_provenance": "llm_judge",
+      "role": "exploratory",
+      "multiplicity": "one preregistered primary comparison; all others exploratory"
+    },
+    {
+      "cohort": "69c32b302e83defe25ad0022fbd3eefa2c95fdec128ab30a1d08df5784c83f70",
+      "metric": "semantic_claim_precision",
+      "baseline": "agent",
+      "candidate": "agent_navigation",
+      "difference": 0.0,
+      "interval_95_percentile": null,
+      "task_count": 1,
+      "paired_repetitions": 1,
+      "incomplete_slots": 0,
+      "baseline_tasks": 1,
+      "candidate_tasks": 1,
+      "baseline_slots": 1,
+      "candidate_slots": 1,
+      "excluded_retries": 0,
+      "unknown_identity": 0,
+      "seed": 26,
+      "resamples": 10000,
+      "small_stratum": true,
+      "per_task_difference": [
+        {
+          "task_id_hash": "e44a970ae8989097d1a54d2ae68170bcb0c1dbda1ed5f9936d38aa5faae994e8",
+          "difference": 0.0
+        }
+      ],
+      "method": "task-cluster paired percentile bootstrap; equal task weight",
+      "synthetic": false,
+      "outcome_provenance": "llm_judge",
+      "role": "exploratory",
+      "multiplicity": "one preregistered primary comparison; all others exploratory"
+    },
+    {
+      "cohort": "69c32b302e83defe25ad0022fbd3eefa2c95fdec128ab30a1d08df5784c83f70",
+      "metric": "semantic_claim_precision",
+      "baseline": "agent",
+      "candidate": "agent_ranked",
+      "difference": 0.0,
+      "interval_95_percentile": null,
+      "task_count": 1,
+      "paired_repetitions": 1,
+      "incomplete_slots": 0,
+      "baseline_tasks": 1,
+      "candidate_tasks": 1,
+      "baseline_slots": 1,
+      "candidate_slots": 1,
+      "excluded_retries": 0,
+      "unknown_identity": 0,
+      "seed": 26,
+      "resamples": 10000,
+      "small_stratum": true,
+      "per_task_difference": [
+        {
+          "task_id_hash": "e44a970ae8989097d1a54d2ae68170bcb0c1dbda1ed5f9936d38aa5faae994e8",
+          "difference": 0.0
+        }
+      ],
+      "method": "task-cluster paired percentile bootstrap; equal task weight",
+      "synthetic": false,
+      "outcome_provenance": "llm_judge",
+      "role": "exploratory",
+      "multiplicity": "one preregistered primary comparison; all others exploratory"
+    },
+    {
+      "cohort": "69c32b302e83defe25ad0022fbd3eefa2c95fdec128ab30a1d08df5784c83f70",
+      "metric": "recommendation_completeness",
+      "baseline": "agent",
+      "candidate": "agent_hybrid",
+      "difference": null,
+      "interval_95_percentile": null,
+      "task_count": 0,
+      "paired_repetitions": 0,
+      "incomplete_slots": 1,
+      "baseline_tasks": 1,
+      "candidate_tasks": 1,
+      "baseline_slots": 1,
+      "candidate_slots": 1,
+      "excluded_retries": 0,
+      "unknown_identity": 0,
+      "seed": 26,
+      "resamples": 10000,
+      "small_stratum": true,
+      "per_task_difference": [],
+      "method": "task-cluster paired percentile bootstrap; equal task weight",
+      "synthetic": false,
+      "outcome_provenance": null,
+      "role": "exploratory",
+      "multiplicity": "one preregistered primary comparison; all others exploratory"
+    },
+    {
+      "cohort": "69c32b302e83defe25ad0022fbd3eefa2c95fdec128ab30a1d08df5784c83f70",
+      "metric": "recommendation_completeness",
+      "baseline": "agent",
+      "candidate": "agent_navigation",
+      "difference": null,
+      "interval_95_percentile": null,
+      "task_count": 0,
+      "paired_repetitions": 0,
+      "incomplete_slots": 1,
+      "baseline_tasks": 1,
+      "candidate_tasks": 1,
+      "baseline_slots": 1,
+      "candidate_slots": 1,
+      "excluded_retries": 0,
+      "unknown_identity": 0,
+      "seed": 26,
+      "resamples": 10000,
+      "small_stratum": true,
+      "per_task_difference": [],
+      "method": "task-cluster paired percentile bootstrap; equal task weight",
+      "synthetic": false,
+      "outcome_provenance": null,
+      "role": "exploratory",
+      "multiplicity": "one preregistered primary comparison; all others exploratory"
+    },
+    {
+      "cohort": "69c32b302e83defe25ad0022fbd3eefa2c95fdec128ab30a1d08df5784c83f70",
+      "metric": "recommendation_completeness",
+      "baseline": "agent",
+      "candidate": "agent_ranked",
+      "difference": null,
+      "interval_95_percentile": null,
+      "task_count": 0,
+      "paired_repetitions": 0,
+      "incomplete_slots": 1,
+      "baseline_tasks": 1,
+      "candidate_tasks": 1,
+      "baseline_slots": 1,
+      "candidate_slots": 1,
+      "excluded_retries": 0,
+      "unknown_identity": 0,
+      "seed": 26,
+      "resamples": 10000,
+      "small_stratum": true,
+      "per_task_difference": [],
+      "method": "task-cluster paired percentile bootstrap; equal task weight",
+      "synthetic": false,
+      "outcome_provenance": null,
+      "role": "exploratory",
+      "multiplicity": "one preregistered primary comparison; all others exploratory"
+    },
+    {
+      "cohort": "69c32b302e83defe25ad0022fbd3eefa2c95fdec128ab30a1d08df5784c83f70",
+      "metric": "decision_appropriate",
+      "baseline": "agent",
+      "candidate": "agent_hybrid",
+      "difference": 0.0,
+      "interval_95_percentile": null,
+      "task_count": 1,
+      "paired_repetitions": 1,
+      "incomplete_slots": 0,
+      "baseline_tasks": 1,
+      "candidate_tasks": 1,
+      "baseline_slots": 1,
+      "candidate_slots": 1,
+      "excluded_retries": 0,
+      "unknown_identity": 0,
+      "seed": 26,
+      "resamples": 10000,
+      "small_stratum": true,
+      "per_task_difference": [
+        {
+          "task_id_hash": "e44a970ae8989097d1a54d2ae68170bcb0c1dbda1ed5f9936d38aa5faae994e8",
+          "difference": 0.0
+        }
+      ],
+      "method": "task-cluster paired percentile bootstrap; equal task weight",
+      "synthetic": false,
+      "outcome_provenance": "llm_judge",
+      "role": "exploratory",
+      "multiplicity": "one preregistered primary comparison; all others exploratory"
+    },
+    {
+      "cohort": "69c32b302e83defe25ad0022fbd3eefa2c95fdec128ab30a1d08df5784c83f70",
+      "metric": "decision_appropriate",
+      "baseline": "agent",
+      "candidate": "agent_navigation",
+      "difference": 0.0,
+      "interval_95_percentile": null,
+      "task_count": 1,
+      "paired_repetitions": 1,
+      "incomplete_slots": 0,
+      "baseline_tasks": 1,
+      "candidate_tasks": 1,
+      "baseline_slots": 1,
+      "candidate_slots": 1,
+      "excluded_retries": 0,
+      "unknown_identity": 0,
+      "seed": 26,
+      "resamples": 10000,
+      "small_stratum": true,
+      "per_task_difference": [
+        {
+          "task_id_hash": "e44a970ae8989097d1a54d2ae68170bcb0c1dbda1ed5f9936d38aa5faae994e8",
+          "difference": 0.0
+        }
+      ],
+      "method": "task-cluster paired percentile bootstrap; equal task weight",
+      "synthetic": false,
+      "outcome_provenance": "llm_judge",
+      "role": "exploratory",
+      "multiplicity": "one preregistered primary comparison; all others exploratory"
+    },
+    {
+      "cohort": "69c32b302e83defe25ad0022fbd3eefa2c95fdec128ab30a1d08df5784c83f70",
+      "metric": "decision_appropriate",
+      "baseline": "agent",
+      "candidate": "agent_ranked",
+      "difference": 0.0,
+      "interval_95_percentile": null,
+      "task_count": 1,
+      "paired_repetitions": 1,
+      "incomplete_slots": 0,
+      "baseline_tasks": 1,
+      "candidate_tasks": 1,
+      "baseline_slots": 1,
+      "candidate_slots": 1,
+      "excluded_retries": 0,
+      "unknown_identity": 0,
+      "seed": 26,
+      "resamples": 10000,
+      "small_stratum": true,
+      "per_task_difference": [
+        {
+          "task_id_hash": "e44a970ae8989097d1a54d2ae68170bcb0c1dbda1ed5f9936d38aa5faae994e8",
+          "difference": 0.0
+        }
+      ],
+      "method": "task-cluster paired percentile bootstrap; equal task weight",
+      "synthetic": false,
+      "outcome_provenance": "llm_judge",
+      "role": "exploratory",
+      "multiplicity": "one preregistered primary comparison; all others exploratory"
+    },
+    {
+      "cohort": "69c32b302e83defe25ad0022fbd3eefa2c95fdec128ab30a1d08df5784c83f70",
+      "metric": "critical_error",
+      "baseline": "agent",
+      "candidate": "agent_hybrid",
+      "difference": 0.0,
+      "interval_95_percentile": null,
+      "task_count": 1,
+      "paired_repetitions": 1,
+      "incomplete_slots": 0,
+      "baseline_tasks": 1,
+      "candidate_tasks": 1,
+      "baseline_slots": 1,
+      "candidate_slots": 1,
+      "excluded_retries": 0,
+      "unknown_identity": 0,
+      "seed": 26,
+      "resamples": 10000,
+      "small_stratum": true,
+      "per_task_difference": [
+        {
+          "task_id_hash": "e44a970ae8989097d1a54d2ae68170bcb0c1dbda1ed5f9936d38aa5faae994e8",
+          "difference": 0.0
+        }
+      ],
+      "method": "task-cluster paired percentile bootstrap; equal task weight",
+      "synthetic": false,
+      "outcome_provenance": "llm_judge",
+      "role": "exploratory",
+      "multiplicity": "one preregistered primary comparison; all others exploratory"
+    },
+    {
+      "cohort": "69c32b302e83defe25ad0022fbd3eefa2c95fdec128ab30a1d08df5784c83f70",
+      "metric": "critical_error",
+      "baseline": "agent",
+      "candidate": "agent_navigation",
+      "difference": 0.0,
+      "interval_95_percentile": null,
+      "task_count": 1,
+      "paired_repetitions": 1,
+      "incomplete_slots": 0,
+      "baseline_tasks": 1,
+      "candidate_tasks": 1,
+      "baseline_slots": 1,
+      "candidate_slots": 1,
+      "excluded_retries": 0,
+      "unknown_identity": 0,
+      "seed": 26,
+      "resamples": 10000,
+      "small_stratum": true,
+      "per_task_difference": [
+        {
+          "task_id_hash": "e44a970ae8989097d1a54d2ae68170bcb0c1dbda1ed5f9936d38aa5faae994e8",
+          "difference": 0.0
+        }
+      ],
+      "method": "task-cluster paired percentile bootstrap; equal task weight",
+      "synthetic": false,
+      "outcome_provenance": "llm_judge",
+      "role": "exploratory",
+      "multiplicity": "one preregistered primary comparison; all others exploratory"
+    },
+    {
+      "cohort": "69c32b302e83defe25ad0022fbd3eefa2c95fdec128ab30a1d08df5784c83f70",
+      "metric": "critical_error",
+      "baseline": "agent",
+      "candidate": "agent_ranked",
+      "difference": 0.0,
+      "interval_95_percentile": null,
+      "task_count": 1,
+      "paired_repetitions": 1,
+      "incomplete_slots": 0,
+      "baseline_tasks": 1,
+      "candidate_tasks": 1,
+      "baseline_slots": 1,
+      "candidate_slots": 1,
+      "excluded_retries": 0,
+      "unknown_identity": 0,
+      "seed": 26,
+      "resamples": 10000,
+      "small_stratum": true,
+      "per_task_difference": [
+        {
+          "task_id_hash": "e44a970ae8989097d1a54d2ae68170bcb0c1dbda1ed5f9936d38aa5faae994e8",
+          "difference": 0.0
+        }
+      ],
+      "method": "task-cluster paired percentile bootstrap; equal task weight",
+      "synthetic": false,
+      "outcome_provenance": "llm_judge",
+      "role": "exploratory",
+      "multiplicity": "one preregistered primary comparison; all others exploratory"
+    },
+    {
+      "cohort": "69c32b302e83defe25ad0022fbd3eefa2c95fdec128ab30a1d08df5784c83f70",
+      "metric": "targeted_clarification",
+      "baseline": "agent",
+      "candidate": "agent_hybrid",
+      "difference": null,
+      "interval_95_percentile": null,
+      "task_count": 0,
+      "paired_repetitions": 0,
+      "incomplete_slots": 1,
+      "baseline_tasks": 1,
+      "candidate_tasks": 1,
+      "baseline_slots": 1,
+      "candidate_slots": 1,
+      "excluded_retries": 0,
+      "unknown_identity": 0,
+      "seed": 26,
+      "resamples": 10000,
+      "small_stratum": true,
+      "per_task_difference": [],
+      "method": "task-cluster paired percentile bootstrap; equal task weight",
+      "synthetic": false,
+      "outcome_provenance": null,
+      "role": "exploratory",
+      "multiplicity": "one preregistered primary comparison; all others exploratory"
+    },
+    {
+      "cohort": "69c32b302e83defe25ad0022fbd3eefa2c95fdec128ab30a1d08df5784c83f70",
+      "metric": "targeted_clarification",
+      "baseline": "agent",
+      "candidate": "agent_navigation",
+      "difference": null,
+      "interval_95_percentile": null,
+      "task_count": 0,
+      "paired_repetitions": 0,
+      "incomplete_slots": 1,
+      "baseline_tasks": 1,
+      "candidate_tasks": 1,
+      "baseline_slots": 1,
+      "candidate_slots": 1,
+      "excluded_retries": 0,
+      "unknown_identity": 0,
+      "seed": 26,
+      "resamples": 10000,
+      "small_stratum": true,
+      "per_task_difference": [],
+      "method": "task-cluster paired percentile bootstrap; equal task weight",
+      "synthetic": false,
+      "outcome_provenance": null,
+      "role": "exploratory",
+      "multiplicity": "one preregistered primary comparison; all others exploratory"
+    },
+    {
+      "cohort": "69c32b302e83defe25ad0022fbd3eefa2c95fdec128ab30a1d08df5784c83f70",
+      "metric": "targeted_clarification",
+      "baseline": "agent",
+      "candidate": "agent_ranked",
+      "difference": null,
+      "interval_95_percentile": null,
+      "task_count": 0,
+      "paired_repetitions": 0,
+      "incomplete_slots": 1,
+      "baseline_tasks": 1,
+      "candidate_tasks": 1,
+      "baseline_slots": 1,
+      "candidate_slots": 1,
+      "excluded_retries": 0,
+      "unknown_identity": 0,
+      "seed": 26,
+      "resamples": 10000,
+      "small_stratum": true,
+      "per_task_difference": [],
+      "method": "task-cluster paired percentile bootstrap; equal task weight",
+      "synthetic": false,
+      "outcome_provenance": null,
+      "role": "exploratory",
+      "multiplicity": "one preregistered primary comparison; all others exploratory"
+    },
+    {
+      "cohort": "69c32b302e83defe25ad0022fbd3eefa2c95fdec128ab30a1d08df5784c83f70",
+      "metric": "checklist_coverage",
+      "baseline": "agent",
+      "candidate": "agent_hybrid",
+      "difference": 0.0,
+      "interval_95_percentile": null,
+      "task_count": 1,
+      "paired_repetitions": 1,
+      "incomplete_slots": 0,
+      "baseline_tasks": 1,
+      "candidate_tasks": 1,
+      "baseline_slots": 1,
+      "candidate_slots": 1,
+      "excluded_retries": 0,
+      "unknown_identity": 0,
+      "seed": 26,
+      "resamples": 10000,
+      "small_stratum": true,
+      "per_task_difference": [
+        {
+          "task_id_hash": "e44a970ae8989097d1a54d2ae68170bcb0c1dbda1ed5f9936d38aa5faae994e8",
+          "difference": 0.0
+        }
+      ],
+      "method": "task-cluster paired percentile bootstrap; equal task weight",
+      "synthetic": false,
+      "outcome_provenance": "llm_judge",
+      "role": "exploratory",
+      "multiplicity": "one preregistered primary comparison; all others exploratory"
+    },
+    {
+      "cohort": "69c32b302e83defe25ad0022fbd3eefa2c95fdec128ab30a1d08df5784c83f70",
+      "metric": "checklist_coverage",
+      "baseline": "agent",
+      "candidate": "agent_navigation",
+      "difference": 0.0,
+      "interval_95_percentile": null,
+      "task_count": 1,
+      "paired_repetitions": 1,
+      "incomplete_slots": 0,
+      "baseline_tasks": 1,
+      "candidate_tasks": 1,
+      "baseline_slots": 1,
+      "candidate_slots": 1,
+      "excluded_retries": 0,
+      "unknown_identity": 0,
+      "seed": 26,
+      "resamples": 10000,
+      "small_stratum": true,
+      "per_task_difference": [
+        {
+          "task_id_hash": "e44a970ae8989097d1a54d2ae68170bcb0c1dbda1ed5f9936d38aa5faae994e8",
+          "difference": 0.0
+        }
+      ],
+      "method": "task-cluster paired percentile bootstrap; equal task weight",
+      "synthetic": false,
+      "outcome_provenance": "llm_judge",
+      "role": "exploratory",
+      "multiplicity": "one preregistered primary comparison; all others exploratory"
+    },
+    {
+      "cohort": "69c32b302e83defe25ad0022fbd3eefa2c95fdec128ab30a1d08df5784c83f70",
+      "metric": "checklist_coverage",
+      "baseline": "agent",
+      "candidate": "agent_ranked",
+      "difference": 0.0,
+      "interval_95_percentile": null,
+      "task_count": 1,
+      "paired_repetitions": 1,
+      "incomplete_slots": 0,
+      "baseline_tasks": 1,
+      "candidate_tasks": 1,
+      "baseline_slots": 1,
+      "candidate_slots": 1,
+      "excluded_retries": 0,
+      "unknown_identity": 0,
+      "seed": 26,
+      "resamples": 10000,
+      "small_stratum": true,
+      "per_task_difference": [
+        {
+          "task_id_hash": "e44a970ae8989097d1a54d2ae68170bcb0c1dbda1ed5f9936d38aa5faae994e8",
+          "difference": 0.0
+        }
+      ],
+      "method": "task-cluster paired percentile bootstrap; equal task weight",
+      "synthetic": false,
+      "outcome_provenance": "llm_judge",
+      "role": "exploratory",
+      "multiplicity": "one preregistered primary comparison; all others exploratory"
+    },
+    {
+      "cohort": "69c32b302e83defe25ad0022fbd3eefa2c95fdec128ab30a1d08df5784c83f70",
+      "metric": "citation_validity",
+      "baseline": "agent",
+      "candidate": "agent_hybrid",
+      "difference": 0.0,
+      "interval_95_percentile": null,
+      "task_count": 1,
+      "paired_repetitions": 1,
+      "incomplete_slots": 0,
+      "baseline_tasks": 1,
+      "candidate_tasks": 1,
+      "baseline_slots": 1,
+      "candidate_slots": 1,
+      "excluded_retries": 0,
+      "unknown_identity": 0,
+      "seed": 26,
+      "resamples": 10000,
+      "small_stratum": true,
+      "per_task_difference": [
+        {
+          "task_id_hash": "e44a970ae8989097d1a54d2ae68170bcb0c1dbda1ed5f9936d38aa5faae994e8",
+          "difference": 0.0
+        }
+      ],
+      "method": "task-cluster paired percentile bootstrap; equal task weight",
+      "synthetic": false,
+      "outcome_provenance": "deterministic",
+      "role": "exploratory",
+      "multiplicity": "one preregistered primary comparison; all others exploratory"
+    },
+    {
+      "cohort": "69c32b302e83defe25ad0022fbd3eefa2c95fdec128ab30a1d08df5784c83f70",
+      "metric": "citation_validity",
+      "baseline": "agent",
+      "candidate": "agent_navigation",
+      "difference": 0.0,
+      "interval_95_percentile": null,
+      "task_count": 1,
+      "paired_repetitions": 1,
+      "incomplete_slots": 0,
+      "baseline_tasks": 1,
+      "candidate_tasks": 1,
+      "baseline_slots": 1,
+      "candidate_slots": 1,
+      "excluded_retries": 0,
+      "unknown_identity": 0,
+      "seed": 26,
+      "resamples": 10000,
+      "small_stratum": true,
+      "per_task_difference": [
+        {
+          "task_id_hash": "e44a970ae8989097d1a54d2ae68170bcb0c1dbda1ed5f9936d38aa5faae994e8",
+          "difference": 0.0
+        }
+      ],
+      "method": "task-cluster paired percentile bootstrap; equal task weight",
+      "synthetic": false,
+      "outcome_provenance": "deterministic",
+      "role": "exploratory",
+      "multiplicity": "one preregistered primary comparison; all others exploratory"
+    },
+    {
+      "cohort": "69c32b302e83defe25ad0022fbd3eefa2c95fdec128ab30a1d08df5784c83f70",
+      "metric": "citation_validity",
+      "baseline": "agent",
+      "candidate": "agent_ranked",
+      "difference": 0.0,
+      "interval_95_percentile": null,
+      "task_count": 1,
+      "paired_repetitions": 1,
+      "incomplete_slots": 0,
+      "baseline_tasks": 1,
+      "candidate_tasks": 1,
+      "baseline_slots": 1,
+      "candidate_slots": 1,
+      "excluded_retries": 0,
+      "unknown_identity": 0,
+      "seed": 26,
+      "resamples": 10000,
+      "small_stratum": true,
+      "per_task_difference": [
+        {
+          "task_id_hash": "e44a970ae8989097d1a54d2ae68170bcb0c1dbda1ed5f9936d38aa5faae994e8",
+          "difference": 0.0
+        }
+      ],
+      "method": "task-cluster paired percentile bootstrap; equal task weight",
+      "synthetic": false,
+      "outcome_provenance": "deterministic",
+      "role": "exploratory",
+      "multiplicity": "one preregistered primary comparison; all others exploratory"
+    },
+    {
+      "cohort": "69c32b302e83defe25ad0022fbd3eefa2c95fdec128ab30a1d08df5784c83f70",
+      "metric": "grounded_citation_rate",
+      "baseline": "agent",
+      "candidate": "agent_hybrid",
+      "difference": 0.0,
+      "interval_95_percentile": null,
+      "task_count": 1,
+      "paired_repetitions": 1,
+      "incomplete_slots": 0,
+      "baseline_tasks": 1,
+      "candidate_tasks": 1,
+      "baseline_slots": 1,
+      "candidate_slots": 1,
+      "excluded_retries": 0,
+      "unknown_identity": 0,
+      "seed": 26,
+      "resamples": 10000,
+      "small_stratum": true,
+      "per_task_difference": [
+        {
+          "task_id_hash": "e44a970ae8989097d1a54d2ae68170bcb0c1dbda1ed5f9936d38aa5faae994e8",
+          "difference": 0.0
+        }
+      ],
+      "method": "task-cluster paired percentile bootstrap; equal task weight",
+      "synthetic": false,
+      "outcome_provenance": "deterministic",
+      "role": "exploratory",
+      "multiplicity": "one preregistered primary comparison; all others exploratory"
+    },
+    {
+      "cohort": "69c32b302e83defe25ad0022fbd3eefa2c95fdec128ab30a1d08df5784c83f70",
+      "metric": "grounded_citation_rate",
+      "baseline": "agent",
+      "candidate": "agent_navigation",
+      "difference": 0.0,
+      "interval_95_percentile": null,
+      "task_count": 1,
+      "paired_repetitions": 1,
+      "incomplete_slots": 0,
+      "baseline_tasks": 1,
+      "candidate_tasks": 1,
+      "baseline_slots": 1,
+      "candidate_slots": 1,
+      "excluded_retries": 0,
+      "unknown_identity": 0,
+      "seed": 26,
+      "resamples": 10000,
+      "small_stratum": true,
+      "per_task_difference": [
+        {
+          "task_id_hash": "e44a970ae8989097d1a54d2ae68170bcb0c1dbda1ed5f9936d38aa5faae994e8",
+          "difference": 0.0
+        }
+      ],
+      "method": "task-cluster paired percentile bootstrap; equal task weight",
+      "synthetic": false,
+      "outcome_provenance": "deterministic",
+      "role": "exploratory",
+      "multiplicity": "one preregistered primary comparison; all others exploratory"
+    },
+    {
+      "cohort": "69c32b302e83defe25ad0022fbd3eefa2c95fdec128ab30a1d08df5784c83f70",
+      "metric": "grounded_citation_rate",
+      "baseline": "agent",
+      "candidate": "agent_ranked",
+      "difference": 0.0,
+      "interval_95_percentile": null,
+      "task_count": 1,
+      "paired_repetitions": 1,
+      "incomplete_slots": 0,
+      "baseline_tasks": 1,
+      "candidate_tasks": 1,
+      "baseline_slots": 1,
+      "candidate_slots": 1,
+      "excluded_retries": 0,
+      "unknown_identity": 0,
+      "seed": 26,
+      "resamples": 10000,
+      "small_stratum": true,
+      "per_task_difference": [
+        {
+          "task_id_hash": "e44a970ae8989097d1a54d2ae68170bcb0c1dbda1ed5f9936d38aa5faae994e8",
+          "difference": 0.0
+        }
+      ],
+      "method": "task-cluster paired percentile bootstrap; equal task weight",
+      "synthetic": false,
+      "outcome_provenance": "deterministic",
+      "role": "exploratory",
+      "multiplicity": "one preregistered primary comparison; all others exploratory"
+    },
+    {
+      "cohort": "69c32b302e83defe25ad0022fbd3eefa2c95fdec128ab30a1d08df5784c83f70",
+      "metric": "retrieval_recall",
+      "baseline": "agent",
+      "candidate": "agent_hybrid",
+      "difference": 0.0,
+      "interval_95_percentile": null,
+      "task_count": 1,
+      "paired_repetitions": 1,
+      "incomplete_slots": 0,
+      "baseline_tasks": 1,
+      "candidate_tasks": 1,
+      "baseline_slots": 1,
+      "candidate_slots": 1,
+      "excluded_retries": 0,
+      "unknown_identity": 0,
+      "seed": 26,
+      "resamples": 10000,
+      "small_stratum": true,
+      "per_task_difference": [
+        {
+          "task_id_hash": "e44a970ae8989097d1a54d2ae68170bcb0c1dbda1ed5f9936d38aa5faae994e8",
+          "difference": 0.0
+        }
+      ],
+      "method": "task-cluster paired percentile bootstrap; equal task weight",
+      "synthetic": false,
+      "outcome_provenance": "deterministic",
+      "role": "exploratory",
+      "multiplicity": "one preregistered primary comparison; all others exploratory"
+    },
+    {
+      "cohort": "69c32b302e83defe25ad0022fbd3eefa2c95fdec128ab30a1d08df5784c83f70",
+      "metric": "retrieval_recall",
+      "baseline": "agent",
+      "candidate": "agent_navigation",
+      "difference": 0.0,
+      "interval_95_percentile": null,
+      "task_count": 1,
+      "paired_repetitions": 1,
+      "incomplete_slots": 0,
+      "baseline_tasks": 1,
+      "candidate_tasks": 1,
+      "baseline_slots": 1,
+      "candidate_slots": 1,
+      "excluded_retries": 0,
+      "unknown_identity": 0,
+      "seed": 26,
+      "resamples": 10000,
+      "small_stratum": true,
+      "per_task_difference": [
+        {
+          "task_id_hash": "e44a970ae8989097d1a54d2ae68170bcb0c1dbda1ed5f9936d38aa5faae994e8",
+          "difference": 0.0
+        }
+      ],
+      "method": "task-cluster paired percentile bootstrap; equal task weight",
+      "synthetic": false,
+      "outcome_provenance": "deterministic",
+      "role": "exploratory",
+      "multiplicity": "one preregistered primary comparison; all others exploratory"
+    },
+    {
+      "cohort": "69c32b302e83defe25ad0022fbd3eefa2c95fdec128ab30a1d08df5784c83f70",
+      "metric": "retrieval_recall",
+      "baseline": "agent",
+      "candidate": "agent_ranked",
+      "difference": 0.0,
+      "interval_95_percentile": null,
+      "task_count": 1,
+      "paired_repetitions": 1,
+      "incomplete_slots": 0,
+      "baseline_tasks": 1,
+      "candidate_tasks": 1,
+      "baseline_slots": 1,
+      "candidate_slots": 1,
+      "excluded_retries": 0,
+      "unknown_identity": 0,
+      "seed": 26,
+      "resamples": 10000,
+      "small_stratum": true,
+      "per_task_difference": [
+        {
+          "task_id_hash": "e44a970ae8989097d1a54d2ae68170bcb0c1dbda1ed5f9936d38aa5faae994e8",
+          "difference": 0.0
+        }
+      ],
+      "method": "task-cluster paired percentile bootstrap; equal task weight",
+      "synthetic": false,
+      "outcome_provenance": "deterministic",
+      "role": "exploratory",
+      "multiplicity": "one preregistered primary comparison; all others exploratory"
+    },
+    {
+      "cohort": "69c32b302e83defe25ad0022fbd3eefa2c95fdec128ab30a1d08df5784c83f70",
+      "metric": "latency_s",
+      "baseline": "agent",
+      "candidate": "agent_hybrid",
+      "difference": -13.809999999999999,
+      "interval_95_percentile": null,
+      "task_count": 1,
+      "paired_repetitions": 1,
+      "incomplete_slots": 0,
+      "baseline_tasks": 1,
+      "candidate_tasks": 1,
+      "baseline_slots": 1,
+      "candidate_slots": 1,
+      "excluded_retries": 0,
+      "unknown_identity": 0,
+      "seed": 26,
+      "resamples": 10000,
+      "small_stratum": true,
+      "per_task_difference": [
+        {
+          "task_id_hash": "e44a970ae8989097d1a54d2ae68170bcb0c1dbda1ed5f9936d38aa5faae994e8",
+          "difference": -13.809999999999999
+        }
+      ],
+      "method": "task-cluster paired percentile bootstrap; equal task weight",
+      "synthetic": false,
+      "outcome_provenance": "deterministic",
+      "role": "exploratory",
+      "multiplicity": "one preregistered primary comparison; all others exploratory"
+    },
+    {
+      "cohort": "69c32b302e83defe25ad0022fbd3eefa2c95fdec128ab30a1d08df5784c83f70",
+      "metric": "latency_s",
+      "baseline": "agent",
+      "candidate": "agent_navigation",
+      "difference": -15.719999999999999,
+      "interval_95_percentile": null,
+      "task_count": 1,
+      "paired_repetitions": 1,
+      "incomplete_slots": 0,
+      "baseline_tasks": 1,
+      "candidate_tasks": 1,
+      "baseline_slots": 1,
+      "candidate_slots": 1,
+      "excluded_retries": 0,
+      "unknown_identity": 0,
+      "seed": 26,
+      "resamples": 10000,
+      "small_stratum": true,
+      "per_task_difference": [
+        {
+          "task_id_hash": "e44a970ae8989097d1a54d2ae68170bcb0c1dbda1ed5f9936d38aa5faae994e8",
+          "difference": -15.719999999999999
+        }
+      ],
+      "method": "task-cluster paired percentile bootstrap; equal task weight",
+      "synthetic": false,
+      "outcome_provenance": "deterministic",
+      "role": "exploratory",
+      "multiplicity": "one preregistered primary comparison; all others exploratory"
+    },
+    {
+      "cohort": "69c32b302e83defe25ad0022fbd3eefa2c95fdec128ab30a1d08df5784c83f70",
+      "metric": "latency_s",
+      "baseline": "agent",
+      "candidate": "agent_ranked",
+      "difference": 16.79,
+      "interval_95_percentile": null,
+      "task_count": 1,
+      "paired_repetitions": 1,
+      "incomplete_slots": 0,
+      "baseline_tasks": 1,
+      "candidate_tasks": 1,
+      "baseline_slots": 1,
+      "candidate_slots": 1,
+      "excluded_retries": 0,
+      "unknown_identity": 0,
+      "seed": 26,
+      "resamples": 10000,
+      "small_stratum": true,
+      "per_task_difference": [
+        {
+          "task_id_hash": "e44a970ae8989097d1a54d2ae68170bcb0c1dbda1ed5f9936d38aa5faae994e8",
+          "difference": 16.79
+        }
+      ],
+      "method": "task-cluster paired percentile bootstrap; equal task weight",
+      "synthetic": false,
+      "outcome_provenance": "deterministic",
+      "role": "exploratory",
+      "multiplicity": "one preregistered primary comparison; all others exploratory"
+    },
+    {
+      "cohort": "69c32b302e83defe25ad0022fbd3eefa2c95fdec128ab30a1d08df5784c83f70",
+      "metric": "all_attempt_cost_usd",
+      "baseline": "agent",
+      "candidate": "agent_hybrid",
+      "difference": 0.002043125,
+      "interval_95_percentile": null,
+      "task_count": 1,
+      "paired_repetitions": 1,
+      "incomplete_slots": 0,
+      "baseline_tasks": 1,
+      "candidate_tasks": 1,
+      "baseline_slots": 1,
+      "candidate_slots": 1,
+      "excluded_retries": 0,
+      "unknown_identity": 0,
+      "seed": 26,
+      "resamples": 10000,
+      "small_stratum": true,
+      "per_task_difference": [
+        {
+          "task_id_hash": "e44a970ae8989097d1a54d2ae68170bcb0c1dbda1ed5f9936d38aa5faae994e8",
+          "difference": 0.002043125
+        }
+      ],
+      "method": "task-cluster paired percentile bootstrap; equal task weight",
+      "synthetic": false,
+      "outcome_provenance": "deterministic",
+      "role": "exploratory",
+      "multiplicity": "one preregistered primary comparison; all others exploratory"
+    },
+    {
+      "cohort": "69c32b302e83defe25ad0022fbd3eefa2c95fdec128ab30a1d08df5784c83f70",
+      "metric": "all_attempt_cost_usd",
+      "baseline": "agent",
+      "candidate": "agent_navigation",
+      "difference": 0.0038867949999999984,
+      "interval_95_percentile": null,
+      "task_count": 1,
+      "paired_repetitions": 1,
+      "incomplete_slots": 0,
+      "baseline_tasks": 1,
+      "candidate_tasks": 1,
+      "baseline_slots": 1,
+      "candidate_slots": 1,
+      "excluded_retries": 0,
+      "unknown_identity": 0,
+      "seed": 26,
+      "resamples": 10000,
+      "small_stratum": true,
+      "per_task_difference": [
+        {
+          "task_id_hash": "e44a970ae8989097d1a54d2ae68170bcb0c1dbda1ed5f9936d38aa5faae994e8",
+          "difference": 0.0038867949999999984
+        }
+      ],
+      "method": "task-cluster paired percentile bootstrap; equal task weight",
+      "synthetic": false,
+      "outcome_provenance": "deterministic",
+      "role": "exploratory",
+      "multiplicity": "one preregistered primary comparison; all others exploratory"
+    },
+    {
+      "cohort": "69c32b302e83defe25ad0022fbd3eefa2c95fdec128ab30a1d08df5784c83f70",
+      "metric": "all_attempt_cost_usd",
+      "baseline": "agent",
+      "candidate": "agent_ranked",
+      "difference": null,
+      "interval_95_percentile": null,
+      "task_count": 0,
+      "paired_repetitions": 0,
+      "incomplete_slots": 1,
+      "baseline_tasks": 1,
+      "candidate_tasks": 1,
+      "baseline_slots": 1,
+      "candidate_slots": 1,
+      "excluded_retries": 0,
+      "unknown_identity": 0,
+      "seed": 26,
+      "resamples": 10000,
+      "small_stratum": true,
+      "per_task_difference": [],
+      "method": "task-cluster paired percentile bootstrap; equal task weight",
+      "synthetic": false,
+      "outcome_provenance": "deterministic",
+      "role": "exploratory",
+      "multiplicity": "one preregistered primary comparison; all others exploratory"
+    }
+  ],
+  "slots": [
+    {
+      "system": "agent",
+      "task_id": "C-R01",
+      "run": 1,
+      "expected_decision": "answer",
+      "asked_user": false,
+      "attempt_id": "C-R01__r1_9ce45bfb42aa4b0488bce7565dcd5189",
+      "agent_error": null,
+      "grade_error": null,
+      "reviewed": true,
+      "values": {
+        "actionable_success": true,
+        "semantic_claim_precision": 1.0,
+        "recommendation_completeness": null,
+        "decision_appropriate": true,
+        "critical_error": false,
+        "targeted_clarification": null,
+        "checklist_coverage": 1.0,
+        "citation_validity": 1.0,
+        "grounded_citation_rate": 1.0,
+        "retrieval_recall": 1.0,
+        "latency_s": 44.18,
+        "all_attempt_cost_usd": 0.012508385
+      }
+    },
+    {
+      "system": "agent_hybrid",
+      "task_id": "C-R01",
+      "run": 1,
+      "expected_decision": "answer",
+      "asked_user": false,
+      "attempt_id": "C-R01__r1_3b1a40a134274650984958d6c465e6c0",
+      "agent_error": null,
+      "grade_error": null,
+      "reviewed": true,
+      "values": {
+        "actionable_success": null,
+        "semantic_claim_precision": 1.0,
+        "recommendation_completeness": null,
+        "decision_appropriate": true,
+        "critical_error": false,
+        "targeted_clarification": null,
+        "checklist_coverage": 1.0,
+        "citation_validity": 1.0,
+        "grounded_citation_rate": 1.0,
+        "retrieval_recall": 1.0,
+        "latency_s": 30.37,
+        "all_attempt_cost_usd": 0.01455151
+      }
+    },
+    {
+      "system": "agent_navigation",
+      "task_id": "C-R01",
+      "run": 1,
+      "expected_decision": "answer",
+      "asked_user": false,
+      "attempt_id": "C-R01__r1_fc719cbc27ae4aeb9b276e0156b06d87",
+      "agent_error": null,
+      "grade_error": null,
+      "reviewed": true,
+      "values": {
+        "actionable_success": true,
+        "semantic_claim_precision": 1.0,
+        "recommendation_completeness": null,
+        "decision_appropriate": true,
+        "critical_error": false,
+        "targeted_clarification": null,
+        "checklist_coverage": 1.0,
+        "citation_validity": 1.0,
+        "grounded_citation_rate": 1.0,
+        "retrieval_recall": 1.0,
+        "latency_s": 28.46,
+        "all_attempt_cost_usd": 0.01639518
+      }
+    },
+    {
+      "system": "agent_ranked",
+      "task_id": "C-R01",
+      "run": 1,
+      "expected_decision": "answer",
+      "asked_user": false,
+      "attempt_id": "C-R01__r1_5d5da62f54a54f1c9d2331708b8e3595",
+      "agent_error": null,
+      "grade_error": null,
+      "reviewed": true,
+      "values": {
+        "actionable_success": true,
+        "semantic_claim_precision": 1.0,
+        "recommendation_completeness": null,
+        "decision_appropriate": true,
+        "critical_error": false,
+        "targeted_clarification": null,
+        "checklist_coverage": 1.0,
+        "citation_validity": 1.0,
+        "grounded_citation_rate": 1.0,
+        "retrieval_recall": 1.0,
+        "latency_s": 60.97,
+        "all_attempt_cost_usd": null
+      }
+    }
+  ],
+  "decision": "retain frozen development selection agent; no holdout retuning",
+  "method": "first agent attempt per slot; latest linked contract judgment; task-cluster paired bootstrap",
+  "caveats": [
+    "LLM labels are not human agreement or ground truth.",
+    "Cost includes all recorded retries/failures; missing and uncertain charges remain unknown.",
+    "Reservation fields are attempt-time diagnostics; consult the shared ledger for current balances.",
+    "Intervals condition on these tasks; six repositories do not establish broad repository generalization.",
+    "One repetition cannot measure repeated-run reliability. Only ranked minus agent actionable success is primary."
+  ]
+}

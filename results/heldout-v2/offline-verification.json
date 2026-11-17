@@ -1,0 +1,14 @@
+{
+  "source_runtime_hash_unchanged": true,
+  "report_recomputed_from_published_rows": true,
+  "report_canonical_sha256": "8b34f3a2fcb2ba8513509484e44ca79c63d360787e42e953edc63d752909f27f",
+  "all_published_artifact_hashes_verified": true,
+  "all_eight_index_snapshots_verified": true,
+  "source_release_fingerprint": "cac870d725e1dd1787f6e37ce8ca6f7a724096a4a6a3213edf84c292eaabeeba",
+  "agent_attempts": 240,
+  "contract_grade_attempts": 268,
+  "paid_repair_passes": 1,
+  "private_original_archive_sha256": "e0319125ece9a2d648b662747f6ce3b35a203482819d40ce9f154c157541c40e",
+  "command": "python -m companion.contract_report results/heldout-v2 --release-dir evaluation/contract-v2",
+  "provider_calls_for_verification": 0
+}

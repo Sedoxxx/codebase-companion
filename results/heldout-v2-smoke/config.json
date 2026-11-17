@@ -1,0 +1,54 @@
+{
+  "schema_version": 3,
+  "settings": {
+    "model": "gpt-6-luna",
+    "reasoning_effort": "low",
+    "judge_model": "gpt-6.1-sol",
+    "max_tool_calls": 20,
+    "max_model_calls": 24,
+    "max_repo_tokens": 12000,
+    "max_wall_seconds": 600,
+    "no_progress_limit": 3,
+    "max_read_lines": 200,
+    "max_search_hits": 30,
+    "search_timeout_s": 5.0,
+    "max_gate_repairs": 1,
+    "api_retries": 3,
+    "api_timeout_s": 120.0,
+    "max_output_tokens": 4096,
+    "max_observation_chars": 16000,
+    "max_file_bytes": 2000000,
+    "extra": {}
+  },
+  "systems": [
+    "agent",
+    "agent_hybrid",
+    "agent_navigation",
+    "agent_ranked"
+  ],
+  "runs": 1,
+  "task_set": "contract-dev",
+  "task_ids": [
+    "C-R01"
+  ],
+  "release_fingerprint": "cac870d725e1dd1787f6e37ce8ca6f7a724096a4a6a3213edf84c292eaabeeba",
+  "contract_release_path": "/private/tmp/companion-issue15/evaluation/contract-v2",
+  "task_file_sha256": "32b461322c565070b9735d90b8c766e5ff2233b8815124e1d317e15c5944d9f1",
+  "task_categories": {
+    "C-R01": "multi_hop"
+  },
+  "snapshots": {
+    "flask": {
+      "commit": "c12a5d874c5a014495eb2db8a73f40037bc813ac",
+      "tag": "3.0.3"
+    },
+    "requests": {
+      "commit": "0e322af87745eff34caffe4df68456ebc20d9068",
+      "tag": "v2.32.3"
+    }
+  },
+  "git_commit": "3589ac3d7976cbc6290a8448f3be9201f31bc938",
+  "source_sha256": "9627af4b48751fa886dc1db5b447b786efd94bb33743456d084e5bb135642801",
+  "data_sha256": "ff82dbc4b0866481224fa31ecb65b372254792ff8602d233964b2ff19ad11e4f",
+  "fingerprint": "69c32b302e83defe25ad0022fbd3eefa2c95fdec128ab30a1d08df5784c83f70"
+}
