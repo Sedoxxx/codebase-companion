@@ -1,0 +1,24 @@
+{
+  "status": "approved",
+  "release_fingerprint": "cac870d725e1dd1787f6e37ce8ca6f7a724096a4a6a3213edf84c292eaabeeba",
+  "review_date": "2026-11-17",
+  "reviewer": "independent agent /root/review_pr60",
+  "review_type": "source_correctness_not_human_agreement_or_model_quality",
+  "coverage": {
+    "new_tasks_reviewed": 45,
+    "reused_holdout_tasks_byte_identical_to_v1": 15,
+    "holdout_tasks": 60,
+    "holdout_repositories": 6,
+    "ambiguous_or_unanswerable": 12
+  },
+  "verified": [
+    "Pinned upstream tags and commits",
+    "All new source and license bytes against upstream commits",
+    "Manifest file hashes and source spans",
+    "Development/holdout repository separation",
+    "All new checklist facts, required steps and scope limits",
+    "Final corrections by a different fixer"
+  ],
+  "grader_code_approval": false,
+  "live_evaluation": "not_started"
+}

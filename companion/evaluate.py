@@ -92,7 +92,7 @@ def _bounded(jobs, function, workers, cancelled):
 
 def evaluate(out: Path, settings: Settings, systems: list[str], runs=1, task_set='eval',
              workers=4, only=None, judge=True, *, mode='live', cancel_event=None,
-             allow_holdout=False, release_dir=None):
+             allow_holdout=False, release_dir=None, judge_kind="legacy"):
     """Explicit Python live entrypoint; CLI additionally requires --live.
 
     mode='judge' grades saved successful attempts without rerunning agents.
@@ -103,6 +103,8 @@ def evaluate(out: Path, settings: Settings, systems: list[str], runs=1, task_set
         raise ValueError('runs must be positive; workers must be between 1 and 32')
     if not systems or len(set(systems)) != len(systems) or any(s not in SYSTEMS for s in systems):
         raise ValueError('systems must be known, nonempty and unique')
+    if judge_kind not in {'legacy','contract'} or judge_kind=='contract' and not task_set.startswith('contract-'):
+        raise ValueError('contract grading requires a contract task split')
     if mode not in {'live', 'judge'}:
         raise ValueError('use replay/rescore/ingestion for offline work')
     if release_dir is not None and not task_set.startswith('contract-'):
@@ -110,10 +112,10 @@ def evaluate(out: Path, settings: Settings, systems: list[str], runs=1, task_set
     settings.__post_init__()
     cancelled = cancel_event if cancel_event is not None else threading.Event()
     with experiment_lock(out):
-        _evaluate(out, settings, systems, runs, task_set, workers, only, judge, mode, cancelled, allow_holdout, release_dir)
+        _evaluate(out, settings, systems, runs, task_set, workers, only, judge, mode, cancelled, allow_holdout, release_dir, judge_kind)
 
 
-def _evaluate(out, settings, systems, runs, task_set, workers, only, judge, mode, cancelled, allow_holdout, release_dir):
+def _evaluate(out, settings, systems, runs, task_set, workers, only, judge, mode, cancelled, allow_holdout, release_dir, judge_kind):
     snapshots = {}
     if task_set.startswith('contract-'):
         from .evaluation_contract import load_contract, RELEASE_DIR
@@ -143,10 +145,12 @@ def _evaluate(out, settings, systems, runs, task_set, workers, only, judge, mode
         config = experiment_config(settings, systems, runs, task_set, tasks)
     ensure_config(out, config)
     _append(out / 'execution.jsonl', {'mode': mode, 'launch_id': current_launch_id(),
-        'provider_deterministic': False, 'cancelled_before_start': cancelled.is_set()})
-    runs_path, judg_path = out / 'runs.jsonl', out / 'judgments.jsonl'
+        'provider_deterministic': False, 'judge_kind':judge_kind, 'cancelled_before_start': cancelled.is_set()})
+    judge_file = 'contract-judgments.jsonl' if judge_kind=='contract' else 'judgments.jsonl'
+    judge_directory = 'contract-judge-traces' if judge_kind=='contract' else 'judge-traces'
+    runs_path, judg_path = out / 'runs.jsonl', out / judge_file
     _recover_attempts(out, config, tasks)
-    _recover_judgments(out, config)
+    _recover_judgments(out, config, judge_file=judge_file, judge_directory=judge_directory)
     previous = _latest(_read_rows(runs_path))
     done = {key for key,row in previous.items() if not row.get('error') or not row.get('retryable', True)}
     jobs = [(s,t,k) for k in range(1,runs+1) for t in tasks for s in systems if (s,t['id'],k) not in done]
@@ -175,16 +179,22 @@ def _evaluate(out, settings, systems, runs, task_set, workers, only, judge, mode
             key = {k:row.get(k) for k in ('system','variant','task_id','run','attempt_id')}
             task = by_id[row['task_id']]
             judgment_id = uuid.uuid4().hex
-            trace = out / 'judge-traces' / f'{judgment_id}.jsonl'
+            trace = out / judge_directory / f'{judgment_id}.jsonl'
             previous_judges = [j for j in _read_rows(judg_path) if
                 all(j.get(k) == key.get(k) for k in ('system', 'task_id', 'run', 'attempt_id'))]
             metadata = {**key, 'judgment_attempt_id': judgment_id,
                 'retry_of_judgment': previous_judges[-1].get('judgment_attempt_id') if previous_judges else None,
-                'experiment_fingerprint': config['fingerprint']}
+                'experiment_fingerprint': config['fingerprint'], 'judge_kind':judge_kind}
+            agent_events = load_trace(out / row['trace'], allow_partial=True) if judge_kind=='contract' else []
+            context = {'asked_user':row.get('asked_user',False),
+                'clarification':[{'event':e['event'],'tool':e.get('tool'),
+                    'question':(e.get('args') or {}).get('question'), 'observation':e.get('observation'), 'ok':e.get('ok')}
+                    for e in agent_events if e.get('tool')=='ask_user'],
+                'deterministic':{k:row.get(k) for k in ('n_citations','citation_validity','localization','grounded_citation_rate','status','stop_reason')}}
             with launch_scope(launch_id):
                 result, tracer = run_cancellable(row['system'], '', row['repo'], settings, trace,
-                    cancel_event=cancelled, _snapshot=snapshots.get(row['repo']), _judgment=(task,row['answer']), _judgment_metadata=metadata)
-            if result.get('error') is None and 'coverage' in result:
+                    cancel_event=cancelled, _snapshot=snapshots.get(row['repo']), _judgment=(task,row['answer']), _judgment_metadata=metadata, _judge_kind=judge_kind, _judge_context=context)
+            if result.get('error') is None and ('review' if judge_kind=='contract' else 'coverage') in result:
                 return {**metadata, **result, 'execution_mode':'live-judge', 'trace':trace.relative_to(out).as_posix()}
             diagnostics = budget_diagnostics(tracer.events)
             return {**metadata, 'error':result.get('stop_reason','worker_error'),
@@ -193,6 +203,9 @@ def _evaluate(out, settings, systems, runs, task_set, workers, only, judge, mode
         for row in _bounded(todo, grade, workers, cancelled):
             _append(judg_path, row)
     print(write_report(out, locked=True))
+    if judge_kind == 'contract':
+        from .contract_report import write_report as write_contract_report
+        print(write_contract_report(out))
 
 
 def _recover_attempts(out, config, tasks):
@@ -223,12 +236,12 @@ def _recover_attempts(out, config, tasks):
         _append(out / 'runs.jsonl', row)
 
 
-def _recover_judgments(out, config):
+def _recover_judgments(out, config, *, judge_file='judgments.jsonl', judge_directory='judge-traces'):
     """Preserve predispatch-linked judge traces before scheduling any retry."""
-    indexed = {row.get('trace') for row in _read_rows(out / 'judgments.jsonl')}
+    indexed = {row.get('trace') for row in _read_rows(out / judge_file)}
     agents = {(r.get('system'), r.get('task_id'), r.get('run'), r.get('attempt_id'))
               for r in _read_rows(out / 'runs.jsonl')}
-    for path in sorted((out / 'judge-traces').glob('*.jsonl')):
+    for path in sorted((out / judge_directory).glob('*.jsonl')):
         relative = path.relative_to(out).as_posix()
         if relative in indexed:
             continue
@@ -241,10 +254,10 @@ def _recover_judgments(out, config):
             continue
         diagnostics = budget_diagnostics(events)
         row = {k: start.get(k) for k in (*keys, 'variant', 'judgment_attempt_id',
-                'retry_of_judgment', 'experiment_fingerprint', 'launch_id')}
+                'retry_of_judgment', 'experiment_fingerprint', 'launch_id', 'judge_kind')}
         row.update(error='coordinator_interrupted', execution_mode='live-judge', trace=relative,
                    judge_cost_usd=diagnostics.pop('settled_cost_usd'), **diagnostics)
-        _append(out / 'judgments.jsonl', row)
+        _append(out / judge_file, row)
 
 
 def replay(source: Path, destination: Path):

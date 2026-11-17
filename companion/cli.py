@@ -133,7 +133,7 @@ def cmd_eval(args) -> None:
     if not args.live:
         raise ValueError("evaluation makes paid calls; pass --live after declaring tasks and budget")
     evaluate(Path(args.out), _settings(args), systems=args.systems, runs=args.runs, task_set=args.tasks,
-             workers=args.workers, only=args.only.split(",") if args.only else None, judge=not args.no_judge, mode=args.mode, allow_holdout=args.allow_holdout, release_dir=args.release_dir)
+             workers=args.workers, only=args.only.split(",") if args.only else None, judge=not args.no_judge, mode=args.mode, allow_holdout=args.allow_holdout, release_dir=args.release_dir, judge_kind=args.judge_kind)
 
 
 def cmd_report(args) -> None:
@@ -200,6 +200,7 @@ def main(argv=None) -> None:
     e.add_argument("--workers", type=int, default=4)
     e.add_argument("--no-judge", action="store_true", help="skip the LLM judge")
     e.add_argument("--judge-model")
+    e.add_argument("--judge-kind", choices=["legacy", "contract"], default="legacy", help="separate contract label rubric; legacy M2 grading is unchanged")
     model_opts(e, worker=True)
     e.set_defaults(func=cmd_eval)
 
