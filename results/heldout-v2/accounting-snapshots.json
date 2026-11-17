@@ -1,0 +1,817 @@
+{
+  "ledger-before-holdout": {
+    "limit_usd": 200.0,
+    "spent_usd": 4.437415355,
+    "reserved_usd": 6.6393,
+    "available_usd": 188.923284645,
+    "pricing_version": "2026-10-27-standard-30m-149847ab8ae4",
+    "unsettled": [
+      {
+        "id": "7a9168e2f887449685fb7a21c2cd722c",
+        "launch_id": "fae9b7df6ee84fffa94067e1092d399c",
+        "model": "gpt-6-luna",
+        "status": "uncertain",
+        "reserved_n": 265572000
+      },
+      {
+        "id": "de3684dd35f1472db23b6f48849450c7",
+        "launch_id": "aff10fea06c449bf9e98ce988b920b11",
+        "model": "gpt-6-luna",
+        "status": "uncertain",
+        "reserved_n": 265572000
+      },
+      {
+        "id": "fe85dc01e0684bd88b80f79bc4060261",
+        "launch_id": "104c71a874d2478a9bd6d0a9c1502f9d",
+        "model": "gpt-6-luna",
+        "status": "uncertain",
+        "reserved_n": 265572000
+      },
+      {
+        "id": "23bf0baa5f86416fba353c8f8b5f58bf",
+        "launch_id": "104c71a874d2478a9bd6d0a9c1502f9d",
+        "model": "gpt-6-luna",
+        "status": "uncertain",
+        "reserved_n": 265572000
+      },
+      {
+        "id": "9ed7b33935734c09bf8b2d65afaec5d6",
+        "launch_id": "2f139a7bfb0641ebbbe8e8ed01fb95fd",
+        "model": "gpt-6.1-sol",
+        "status": "uncertain",
+        "reserved_n": 5311440000
+      },
+      {
+        "id": "91d97a0c591c41afa854a8e933ab1ed8",
+        "launch_id": "issue15-heldout-v2",
+        "model": "gpt-6-luna",
+        "status": "uncertain",
+        "reserved_n": 265572000
+      }
+    ],
+    "launches": [
+      {
+        "launch_id": "104c71a874d2478a9bd6d0a9c1502f9d",
+        "calls": 3321,
+        "spent_usd": 0.656209045,
+        "reserved_usd": 0.531144
+      },
+      {
+        "launch_id": "2f139a7bfb0641ebbbe8e8ed01fb95fd",
+        "calls": 273,
+        "spent_usd": 3.3555795,
+        "reserved_usd": 5.31144
+      },
+      {
+        "launch_id": "61a61fc3bb9a42cfabf5dd6ea60e7bba",
+        "calls": 40,
+        "spent_usd": 0.1353118,
+        "reserved_usd": 0.0
+      },
+      {
+        "launch_id": "633507e104bf4b838ca722a6fc0962b2",
+        "calls": 1,
+        "spent_usd": 0.008481,
+        "reserved_usd": 0.0
+      },
+      {
+        "launch_id": "69332540d0ab42cf8d3b63c07138f774",
+        "calls": 98,
+        "spent_usd": 0.02018298,
+        "reserved_usd": 0.0
+      },
+      {
+        "launch_id": "76c215a74feb4a8cadab2498558b04a8",
+        "calls": 34,
+        "spent_usd": 0.005128455,
+        "reserved_usd": 0.0
+      },
+      {
+        "launch_id": "79be645a8fed4447a2c9db1b14042960",
+        "calls": 15,
+        "spent_usd": 0.1831675,
+        "reserved_usd": 0.0
+      },
+      {
+        "launch_id": "88761f1893094d088eca9090065cbc4b",
+        "calls": 13,
+        "spent_usd": 0.00204609,
+        "reserved_usd": 0.0
+      },
+      {
+        "launch_id": "a7cd6305360a4b71a48e4b705a047caa",
+        "calls": 10,
+        "spent_usd": 0.00150355,
+        "reserved_usd": 0.0
+      },
+      {
+        "launch_id": "aff10fea06c449bf9e98ce988b920b11",
+        "calls": 1,
+        "spent_usd": 0.0,
+        "reserved_usd": 0.265572
+      },
+      {
+        "launch_id": "c2397aebed314e1a8fff77ab0ccdf735",
+        "calls": 71,
+        "spent_usd": 0.011295225,
+        "reserved_usd": 0.0
+      },
+      {
+        "launch_id": "fae9b7df6ee84fffa94067e1092d399c",
+        "calls": 2,
+        "spent_usd": 0.0001112,
+        "reserved_usd": 0.265572
+      },
+      {
+        "launch_id": "issue15-heldout-v2",
+        "calls": 45,
+        "spent_usd": 0.05839901,
+        "reserved_usd": 0.265572
+      }
+    ]
+  },
+  "ledger-after-smoke": {
+    "limit_usd": 200.0,
+    "spent_usd": 4.437415355,
+    "reserved_usd": 6.6393,
+    "available_usd": 188.923284645,
+    "pricing_version": "2026-10-27-standard-30m-149847ab8ae4",
+    "unsettled": [
+      {
+        "id": "7a9168e2f887449685fb7a21c2cd722c",
+        "launch_id": "fae9b7df6ee84fffa94067e1092d399c",
+        "model": "gpt-6-luna",
+        "status": "uncertain",
+        "reserved_n": 265572000
+      },
+      {
+        "id": "de3684dd35f1472db23b6f48849450c7",
+        "launch_id": "aff10fea06c449bf9e98ce988b920b11",
+        "model": "gpt-6-luna",
+        "status": "uncertain",
+        "reserved_n": 265572000
+      },
+      {
+        "id": "fe85dc01e0684bd88b80f79bc4060261",
+        "launch_id": "104c71a874d2478a9bd6d0a9c1502f9d",
+        "model": "gpt-6-luna",
+        "status": "uncertain",
+        "reserved_n": 265572000
+      },
+      {
+        "id": "23bf0baa5f86416fba353c8f8b5f58bf",
+        "launch_id": "104c71a874d2478a9bd6d0a9c1502f9d",
+        "model": "gpt-6-luna",
+        "status": "uncertain",
+        "reserved_n": 265572000
+      },
+      {
+        "id": "9ed7b33935734c09bf8b2d65afaec5d6",
+        "launch_id": "2f139a7bfb0641ebbbe8e8ed01fb95fd",
+        "model": "gpt-6.1-sol",
+        "status": "uncertain",
+        "reserved_n": 5311440000
+      },
+      {
+        "id": "91d97a0c591c41afa854a8e933ab1ed8",
+        "launch_id": "issue15-heldout-v2",
+        "model": "gpt-6-luna",
+        "status": "uncertain",
+        "reserved_n": 265572000
+      }
+    ],
+    "launches": [
+      {
+        "launch_id": "104c71a874d2478a9bd6d0a9c1502f9d",
+        "calls": 3321,
+        "spent_usd": 0.656209045,
+        "reserved_usd": 0.531144
+      },
+      {
+        "launch_id": "2f139a7bfb0641ebbbe8e8ed01fb95fd",
+        "calls": 273,
+        "spent_usd": 3.3555795,
+        "reserved_usd": 5.31144
+      },
+      {
+        "launch_id": "61a61fc3bb9a42cfabf5dd6ea60e7bba",
+        "calls": 40,
+        "spent_usd": 0.1353118,
+        "reserved_usd": 0.0
+      },
+      {
+        "launch_id": "633507e104bf4b838ca722a6fc0962b2",
+        "calls": 1,
+        "spent_usd": 0.008481,
+        "reserved_usd": 0.0
+      },
+      {
+        "launch_id": "69332540d0ab42cf8d3b63c07138f774",
+        "calls": 98,
+        "spent_usd": 0.02018298,
+        "reserved_usd": 0.0
+      },
+      {
+        "launch_id": "76c215a74feb4a8cadab2498558b04a8",
+        "calls": 34,
+        "spent_usd": 0.005128455,
+        "reserved_usd": 0.0
+      },
+      {
+        "launch_id": "79be645a8fed4447a2c9db1b14042960",
+        "calls": 15,
+        "spent_usd": 0.1831675,
+        "reserved_usd": 0.0
+      },
+      {
+        "launch_id": "88761f1893094d088eca9090065cbc4b",
+        "calls": 13,
+        "spent_usd": 0.00204609,
+        "reserved_usd": 0.0
+      },
+      {
+        "launch_id": "a7cd6305360a4b71a48e4b705a047caa",
+        "calls": 10,
+        "spent_usd": 0.00150355,
+        "reserved_usd": 0.0
+      },
+      {
+        "launch_id": "aff10fea06c449bf9e98ce988b920b11",
+        "calls": 1,
+        "spent_usd": 0.0,
+        "reserved_usd": 0.265572
+      },
+      {
+        "launch_id": "c2397aebed314e1a8fff77ab0ccdf735",
+        "calls": 71,
+        "spent_usd": 0.011295225,
+        "reserved_usd": 0.0
+      },
+      {
+        "launch_id": "fae9b7df6ee84fffa94067e1092d399c",
+        "calls": 2,
+        "spent_usd": 0.0001112,
+        "reserved_usd": 0.265572
+      },
+      {
+        "launch_id": "issue15-heldout-v2",
+        "calls": 45,
+        "spent_usd": 0.05839901,
+        "reserved_usd": 0.265572
+      }
+    ]
+  },
+  "ledger-after-holdout": {
+    "limit_usd": 200.0,
+    "spent_usd": 7.48034977,
+    "reserved_usd": 7.170444,
+    "available_usd": 185.34920623,
+    "pricing_version": "2026-10-27-standard-30m-149847ab8ae4",
+    "unsettled": [
+      {
+        "id": "7a9168e2f887449685fb7a21c2cd722c",
+        "launch_id": "fae9b7df6ee84fffa94067e1092d399c",
+        "model": "gpt-6-luna",
+        "status": "uncertain",
+        "reserved_n": 265572000
+      },
+      {
+        "id": "de3684dd35f1472db23b6f48849450c7",
+        "launch_id": "aff10fea06c449bf9e98ce988b920b11",
+        "model": "gpt-6-luna",
+        "status": "uncertain",
+        "reserved_n": 265572000
+      },
+      {
+        "id": "fe85dc01e0684bd88b80f79bc4060261",
+        "launch_id": "104c71a874d2478a9bd6d0a9c1502f9d",
+        "model": "gpt-6-luna",
+        "status": "uncertain",
+        "reserved_n": 265572000
+      },
+      {
+        "id": "23bf0baa5f86416fba353c8f8b5f58bf",
+        "launch_id": "104c71a874d2478a9bd6d0a9c1502f9d",
+        "model": "gpt-6-luna",
+        "status": "uncertain",
+        "reserved_n": 265572000
+      },
+      {
+        "id": "9ed7b33935734c09bf8b2d65afaec5d6",
+        "launch_id": "2f139a7bfb0641ebbbe8e8ed01fb95fd",
+        "model": "gpt-6.1-sol",
+        "status": "uncertain",
+        "reserved_n": 5311440000
+      },
+      {
+        "id": "91d97a0c591c41afa854a8e933ab1ed8",
+        "launch_id": "issue15-heldout-v2",
+        "model": "gpt-6-luna",
+        "status": "uncertain",
+        "reserved_n": 265572000
+      },
+      {
+        "id": "6c40c9dd7b6d4e5fb0565e2d39f50faf",
+        "launch_id": "issue15-heldout-v2",
+        "model": "gpt-6-luna",
+        "status": "uncertain",
+        "reserved_n": 265572000
+      },
+      {
+        "id": "b488b4586d824babb2b49dc77f3c5b94",
+        "launch_id": "issue15-heldout-v2",
+        "model": "gpt-6-luna",
+        "status": "uncertain",
+        "reserved_n": 265572000
+      }
+    ],
+    "launches": [
+      {
+        "launch_id": "104c71a874d2478a9bd6d0a9c1502f9d",
+        "calls": 3321,
+        "spent_usd": 0.656209045,
+        "reserved_usd": 0.531144
+      },
+      {
+        "launch_id": "2f139a7bfb0641ebbbe8e8ed01fb95fd",
+        "calls": 273,
+        "spent_usd": 3.3555795,
+        "reserved_usd": 5.31144
+      },
+      {
+        "launch_id": "61a61fc3bb9a42cfabf5dd6ea60e7bba",
+        "calls": 40,
+        "spent_usd": 0.1353118,
+        "reserved_usd": 0.0
+      },
+      {
+        "launch_id": "633507e104bf4b838ca722a6fc0962b2",
+        "calls": 1,
+        "spent_usd": 0.008481,
+        "reserved_usd": 0.0
+      },
+      {
+        "launch_id": "69332540d0ab42cf8d3b63c07138f774",
+        "calls": 98,
+        "spent_usd": 0.02018298,
+        "reserved_usd": 0.0
+      },
+      {
+        "launch_id": "76c215a74feb4a8cadab2498558b04a8",
+        "calls": 34,
+        "spent_usd": 0.005128455,
+        "reserved_usd": 0.0
+      },
+      {
+        "launch_id": "79be645a8fed4447a2c9db1b14042960",
+        "calls": 15,
+        "spent_usd": 0.1831675,
+        "reserved_usd": 0.0
+      },
+      {
+        "launch_id": "88761f1893094d088eca9090065cbc4b",
+        "calls": 13,
+        "spent_usd": 0.00204609,
+        "reserved_usd": 0.0
+      },
+      {
+        "launch_id": "a7cd6305360a4b71a48e4b705a047caa",
+        "calls": 10,
+        "spent_usd": 0.00150355,
+        "reserved_usd": 0.0
+      },
+      {
+        "launch_id": "aff10fea06c449bf9e98ce988b920b11",
+        "calls": 1,
+        "spent_usd": 0.0,
+        "reserved_usd": 0.265572
+      },
+      {
+        "launch_id": "c2397aebed314e1a8fff77ab0ccdf735",
+        "calls": 71,
+        "spent_usd": 0.011295225,
+        "reserved_usd": 0.0
+      },
+      {
+        "launch_id": "fae9b7df6ee84fffa94067e1092d399c",
+        "calls": 2,
+        "spent_usd": 0.0001112,
+        "reserved_usd": 0.265572
+      },
+      {
+        "launch_id": "issue15-heldout-v2",
+        "calls": 1995,
+        "spent_usd": 3.101333425,
+        "reserved_usd": 0.796716
+      }
+    ]
+  },
+  "ledger-before-smoke": {
+    "limit_usd": 200.0,
+    "spent_usd": 4.379016345,
+    "reserved_usd": 6.373728,
+    "available_usd": 189.247255655,
+    "pricing_version": "2026-10-27-standard-30m-149847ab8ae4",
+    "unsettled": [
+      {
+        "id": "7a9168e2f887449685fb7a21c2cd722c",
+        "launch_id": "fae9b7df6ee84fffa94067e1092d399c",
+        "model": "gpt-6-luna",
+        "status": "uncertain",
+        "reserved_n": 265572000
+      },
+      {
+        "id": "de3684dd35f1472db23b6f48849450c7",
+        "launch_id": "aff10fea06c449bf9e98ce988b920b11",
+        "model": "gpt-6-luna",
+        "status": "uncertain",
+        "reserved_n": 265572000
+      },
+      {
+        "id": "fe85dc01e0684bd88b80f79bc4060261",
+        "launch_id": "104c71a874d2478a9bd6d0a9c1502f9d",
+        "model": "gpt-6-luna",
+        "status": "uncertain",
+        "reserved_n": 265572000
+      },
+      {
+        "id": "23bf0baa5f86416fba353c8f8b5f58bf",
+        "launch_id": "104c71a874d2478a9bd6d0a9c1502f9d",
+        "model": "gpt-6-luna",
+        "status": "uncertain",
+        "reserved_n": 265572000
+      },
+      {
+        "id": "9ed7b33935734c09bf8b2d65afaec5d6",
+        "launch_id": "2f139a7bfb0641ebbbe8e8ed01fb95fd",
+        "model": "gpt-6.1-sol",
+        "status": "uncertain",
+        "reserved_n": 5311440000
+      }
+    ],
+    "launches": [
+      {
+        "launch_id": "104c71a874d2478a9bd6d0a9c1502f9d",
+        "calls": 3321,
+        "spent_usd": 0.656209045,
+        "reserved_usd": 0.531144
+      },
+      {
+        "launch_id": "2f139a7bfb0641ebbbe8e8ed01fb95fd",
+        "calls": 273,
+        "spent_usd": 3.3555795,
+        "reserved_usd": 5.31144
+      },
+      {
+        "launch_id": "61a61fc3bb9a42cfabf5dd6ea60e7bba",
+        "calls": 40,
+        "spent_usd": 0.1353118,
+        "reserved_usd": 0.0
+      },
+      {
+        "launch_id": "633507e104bf4b838ca722a6fc0962b2",
+        "calls": 1,
+        "spent_usd": 0.008481,
+        "reserved_usd": 0.0
+      },
+      {
+        "launch_id": "69332540d0ab42cf8d3b63c07138f774",
+        "calls": 98,
+        "spent_usd": 0.02018298,
+        "reserved_usd": 0.0
+      },
+      {
+        "launch_id": "76c215a74feb4a8cadab2498558b04a8",
+        "calls": 34,
+        "spent_usd": 0.005128455,
+        "reserved_usd": 0.0
+      },
+      {
+        "launch_id": "79be645a8fed4447a2c9db1b14042960",
+        "calls": 15,
+        "spent_usd": 0.1831675,
+        "reserved_usd": 0.0
+      },
+      {
+        "launch_id": "88761f1893094d088eca9090065cbc4b",
+        "calls": 13,
+        "spent_usd": 0.00204609,
+        "reserved_usd": 0.0
+      },
+      {
+        "launch_id": "a7cd6305360a4b71a48e4b705a047caa",
+        "calls": 10,
+        "spent_usd": 0.00150355,
+        "reserved_usd": 0.0
+      },
+      {
+        "launch_id": "aff10fea06c449bf9e98ce988b920b11",
+        "calls": 1,
+        "spent_usd": 0.0,
+        "reserved_usd": 0.265572
+      },
+      {
+        "launch_id": "c2397aebed314e1a8fff77ab0ccdf735",
+        "calls": 71,
+        "spent_usd": 0.011295225,
+        "reserved_usd": 0.0
+      },
+      {
+        "launch_id": "fae9b7df6ee84fffa94067e1092d399c",
+        "calls": 2,
+        "spent_usd": 0.0001112,
+        "reserved_usd": 0.265572
+      }
+    ]
+  },
+  "ledger-before-judge": {
+    "limit_usd": 200.0,
+    "spent_usd": 7.48034977,
+    "reserved_usd": 7.170444,
+    "available_usd": 185.34920623,
+    "pricing_version": "2026-10-27-standard-30m-149847ab8ae4",
+    "unsettled": [
+      {
+        "id": "7a9168e2f887449685fb7a21c2cd722c",
+        "launch_id": "fae9b7df6ee84fffa94067e1092d399c",
+        "model": "gpt-6-luna",
+        "status": "uncertain",
+        "reserved_n": 265572000
+      },
+      {
+        "id": "de3684dd35f1472db23b6f48849450c7",
+        "launch_id": "aff10fea06c449bf9e98ce988b920b11",
+        "model": "gpt-6-luna",
+        "status": "uncertain",
+        "reserved_n": 265572000
+      },
+      {
+        "id": "fe85dc01e0684bd88b80f79bc4060261",
+        "launch_id": "104c71a874d2478a9bd6d0a9c1502f9d",
+        "model": "gpt-6-luna",
+        "status": "uncertain",
+        "reserved_n": 265572000
+      },
+      {
+        "id": "23bf0baa5f86416fba353c8f8b5f58bf",
+        "launch_id": "104c71a874d2478a9bd6d0a9c1502f9d",
+        "model": "gpt-6-luna",
+        "status": "uncertain",
+        "reserved_n": 265572000
+      },
+      {
+        "id": "9ed7b33935734c09bf8b2d65afaec5d6",
+        "launch_id": "2f139a7bfb0641ebbbe8e8ed01fb95fd",
+        "model": "gpt-6.1-sol",
+        "status": "uncertain",
+        "reserved_n": 5311440000
+      },
+      {
+        "id": "91d97a0c591c41afa854a8e933ab1ed8",
+        "launch_id": "issue15-heldout-v2",
+        "model": "gpt-6-luna",
+        "status": "uncertain",
+        "reserved_n": 265572000
+      },
+      {
+        "id": "6c40c9dd7b6d4e5fb0565e2d39f50faf",
+        "launch_id": "issue15-heldout-v2",
+        "model": "gpt-6-luna",
+        "status": "uncertain",
+        "reserved_n": 265572000
+      },
+      {
+        "id": "b488b4586d824babb2b49dc77f3c5b94",
+        "launch_id": "issue15-heldout-v2",
+        "model": "gpt-6-luna",
+        "status": "uncertain",
+        "reserved_n": 265572000
+      }
+    ],
+    "launches": [
+      {
+        "launch_id": "104c71a874d2478a9bd6d0a9c1502f9d",
+        "calls": 3321,
+        "spent_usd": 0.656209045,
+        "reserved_usd": 0.531144
+      },
+      {
+        "launch_id": "2f139a7bfb0641ebbbe8e8ed01fb95fd",
+        "calls": 273,
+        "spent_usd": 3.3555795,
+        "reserved_usd": 5.31144
+      },
+      {
+        "launch_id": "61a61fc3bb9a42cfabf5dd6ea60e7bba",
+        "calls": 40,
+        "spent_usd": 0.1353118,
+        "reserved_usd": 0.0
+      },
+      {
+        "launch_id": "633507e104bf4b838ca722a6fc0962b2",
+        "calls": 1,
+        "spent_usd": 0.008481,
+        "reserved_usd": 0.0
+      },
+      {
+        "launch_id": "69332540d0ab42cf8d3b63c07138f774",
+        "calls": 98,
+        "spent_usd": 0.02018298,
+        "reserved_usd": 0.0
+      },
+      {
+        "launch_id": "76c215a74feb4a8cadab2498558b04a8",
+        "calls": 34,
+        "spent_usd": 0.005128455,
+        "reserved_usd": 0.0
+      },
+      {
+        "launch_id": "79be645a8fed4447a2c9db1b14042960",
+        "calls": 15,
+        "spent_usd": 0.1831675,
+        "reserved_usd": 0.0
+      },
+      {
+        "launch_id": "88761f1893094d088eca9090065cbc4b",
+        "calls": 13,
+        "spent_usd": 0.00204609,
+        "reserved_usd": 0.0
+      },
+      {
+        "launch_id": "a7cd6305360a4b71a48e4b705a047caa",
+        "calls": 10,
+        "spent_usd": 0.00150355,
+        "reserved_usd": 0.0
+      },
+      {
+        "launch_id": "aff10fea06c449bf9e98ce988b920b11",
+        "calls": 1,
+        "spent_usd": 0.0,
+        "reserved_usd": 0.265572
+      },
+      {
+        "launch_id": "c2397aebed314e1a8fff77ab0ccdf735",
+        "calls": 71,
+        "spent_usd": 0.011295225,
+        "reserved_usd": 0.0
+      },
+      {
+        "launch_id": "fae9b7df6ee84fffa94067e1092d399c",
+        "calls": 2,
+        "spent_usd": 0.0001112,
+        "reserved_usd": 0.265572
+      },
+      {
+        "launch_id": "issue15-heldout-v2",
+        "calls": 1995,
+        "spent_usd": 3.101333425,
+        "reserved_usd": 0.796716
+      }
+    ]
+  },
+  "ledger-after-judge": {
+    "limit_usd": 200.0,
+    "spent_usd": 7.55613257,
+    "reserved_usd": 7.170444,
+    "available_usd": 185.27342343,
+    "pricing_version": "2026-10-27-standard-30m-149847ab8ae4",
+    "unsettled": [
+      {
+        "id": "7a9168e2f887449685fb7a21c2cd722c",
+        "launch_id": "fae9b7df6ee84fffa94067e1092d399c",
+        "model": "gpt-6-luna",
+        "status": "uncertain",
+        "reserved_n": 265572000
+      },
+      {
+        "id": "de3684dd35f1472db23b6f48849450c7",
+        "launch_id": "aff10fea06c449bf9e98ce988b920b11",
+        "model": "gpt-6-luna",
+        "status": "uncertain",
+        "reserved_n": 265572000
+      },
+      {
+        "id": "fe85dc01e0684bd88b80f79bc4060261",
+        "launch_id": "104c71a874d2478a9bd6d0a9c1502f9d",
+        "model": "gpt-6-luna",
+        "status": "uncertain",
+        "reserved_n": 265572000
+      },
+      {
+        "id": "23bf0baa5f86416fba353c8f8b5f58bf",
+        "launch_id": "104c71a874d2478a9bd6d0a9c1502f9d",
+        "model": "gpt-6-luna",
+        "status": "uncertain",
+        "reserved_n": 265572000
+      },
+      {
+        "id": "9ed7b33935734c09bf8b2d65afaec5d6",
+        "launch_id": "2f139a7bfb0641ebbbe8e8ed01fb95fd",
+        "model": "gpt-6.1-sol",
+        "status": "uncertain",
+        "reserved_n": 5311440000
+      },
+      {
+        "id": "91d97a0c591c41afa854a8e933ab1ed8",
+        "launch_id": "issue15-heldout-v2",
+        "model": "gpt-6-luna",
+        "status": "uncertain",
+        "reserved_n": 265572000
+      },
+      {
+        "id": "6c40c9dd7b6d4e5fb0565e2d39f50faf",
+        "launch_id": "issue15-heldout-v2",
+        "model": "gpt-6-luna",
+        "status": "uncertain",
+        "reserved_n": 265572000
+      },
+      {
+        "id": "b488b4586d824babb2b49dc77f3c5b94",
+        "launch_id": "issue15-heldout-v2",
+        "model": "gpt-6-luna",
+        "status": "uncertain",
+        "reserved_n": 265572000
+      }
+    ],
+    "launches": [
+      {
+        "launch_id": "104c71a874d2478a9bd6d0a9c1502f9d",
+        "calls": 3321,
+        "spent_usd": 0.656209045,
+        "reserved_usd": 0.531144
+      },
+      {
+        "launch_id": "2f139a7bfb0641ebbbe8e8ed01fb95fd",
+        "calls": 273,
+        "spent_usd": 3.3555795,
+        "reserved_usd": 5.31144
+      },
+      {
+        "launch_id": "61a61fc3bb9a42cfabf5dd6ea60e7bba",
+        "calls": 40,
+        "spent_usd": 0.1353118,
+        "reserved_usd": 0.0
+      },
+      {
+        "launch_id": "633507e104bf4b838ca722a6fc0962b2",
+        "calls": 1,
+        "spent_usd": 0.008481,
+        "reserved_usd": 0.0
+      },
+      {
+        "launch_id": "69332540d0ab42cf8d3b63c07138f774",
+        "calls": 98,
+        "spent_usd": 0.02018298,
+        "reserved_usd": 0.0
+      },
+      {
+        "launch_id": "76c215a74feb4a8cadab2498558b04a8",
+        "calls": 34,
+        "spent_usd": 0.005128455,
+        "reserved_usd": 0.0
+      },
+      {
+        "launch_id": "79be645a8fed4447a2c9db1b14042960",
+        "calls": 15,
+        "spent_usd": 0.1831675,
+        "reserved_usd": 0.0
+      },
+      {
+        "launch_id": "88761f1893094d088eca9090065cbc4b",
+        "calls": 13,
+        "spent_usd": 0.00204609,
+        "reserved_usd": 0.0
+      },
+      {
+        "launch_id": "a7cd6305360a4b71a48e4b705a047caa",
+        "calls": 10,
+        "spent_usd": 0.00150355,
+        "reserved_usd": 0.0
+      },
+      {
+        "launch_id": "aff10fea06c449bf9e98ce988b920b11",
+        "calls": 1,
+        "spent_usd": 0.0,
+        "reserved_usd": 0.265572
+      },
+      {
+        "launch_id": "c2397aebed314e1a8fff77ab0ccdf735",
+        "calls": 71,
+        "spent_usd": 0.011295225,
+        "reserved_usd": 0.0
+      },
+      {
+        "launch_id": "fae9b7df6ee84fffa94067e1092d399c",
+        "calls": 2,
+        "spent_usd": 0.0001112,
+        "reserved_usd": 0.265572
+      },
+      {
+        "launch_id": "issue15-heldout-v2",
+        "calls": 2023,
+        "spent_usd": 3.177116225,
+        "reserved_usd": 0.796716
+      }
+    ]
+  }
+}

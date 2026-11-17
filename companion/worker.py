@@ -15,6 +15,8 @@ def _investigate(connection, stopped, request):
     from .budget import launch_scope
     launch_id = request.pop("_launch_id")
     judgment = request.pop("_judgment", None)
+    judge_kind = request.pop("_judge_kind", "legacy")
+    judge_context = request.pop("_judge_context", None)
     from .runner import run_system
     def ask(question):
         connection.send(('question', DEFAULT_POLICY.sanitize_text(question)))
@@ -35,8 +37,14 @@ def _investigate(connection, stopped, request):
                 from .judge import judge_answer
                 from .tools import Snapshot
                 task, answer = judgment
-                result = {**judge_answer(task, answer, request.get("_snapshot") or Snapshot.load(task["repo"]),
-                                        request["settings"], _event_sink=judge_event), "error": None}
+                snapshot = request.get("_snapshot") or Snapshot.load(task["repo"])
+                if judge_kind == "contract":
+                    from .contract_judge import judge_contract
+                    result = {**judge_contract(task, answer, snapshot, request["settings"],
+                        context=judge_context, _event_sink=judge_event), "error": None}
+                else:
+                    result = {**judge_answer(task, answer, snapshot, request["settings"],
+                        _event_sink=judge_event), "error": None}
         connection.send(('result', DEFAULT_POLICY.sanitize_value(result)))
     except Exception as error:
         # Never persist arbitrary exception strings, tracebacks or request data.
@@ -69,7 +77,7 @@ def run_cancellable(system: str, ticket: str, repo: str, settings: Settings,
                     trace_path: Path | None, *, task_id=None, repo_path=None,
                     cancel_event=None, user_reply=DEFAULT_USER_REPLY,
                     on_question=None, poll_reply=None, on_event=None, shutdown_grace_s=1.0,
-                    _target=None, _snapshot=None, _judgment=None, _judgment_metadata=None):
+                    _target=None, _snapshot=None, _judgment=None, _judgment_metadata=None, _judge_kind="legacy", _judge_context=None):
     """Run in a spawn worker. UI callbacks must be nonblocking; no target code runs.
 
     `on_question(text)` displays a prompt; `poll_reply()` returns None until a
@@ -79,6 +87,8 @@ def run_cancellable(system: str, ticket: str, repo: str, settings: Settings,
     `_target` is a private deterministic test seam, never supplied by repository text.
     """
     settings.__post_init__()
+    if _judge_kind not in {'legacy', 'contract'}:
+        raise ValueError('unknown judge kind')
     if system not in SYSTEMS:
         raise ValueError('unknown investigation system')
     if not 0 <= shutdown_grace_s <= 10:
@@ -92,7 +102,8 @@ def run_cancellable(system: str, ticket: str, repo: str, settings: Settings,
         tracer.log('controller', action='judge_start', launch_id=current_launch_id(), **_judgment_metadata)
     request = dict(system=system, ticket=ticket, repo=repo, settings=settings,
                    task_id=task_id, repo_path=repo_path, _snapshot=_snapshot,
-                   _launch_id=current_launch_id(), _judgment=_judgment)
+                   _launch_id=current_launch_id(), _judgment=_judgment,
+                   _judge_kind=_judge_kind, _judge_context=_judge_context)
     process = context.Process(target=_target or _investigate, args=(child, stopped, request))
     started = time.monotonic()
     deadline = started + settings.max_wall_seconds

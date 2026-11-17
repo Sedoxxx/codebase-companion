@@ -1,0 +1,18 @@
+{
+  "platform": "macOS-26.2-arm64-arm-64bit",
+  "python": "3.12.3",
+  "packages": {
+    "openai": "3.37.0",
+    "pydantic": "2.14.3",
+    "duckdb": "1.5.6",
+    "torch": "2.5.1",
+    "sentence-transformers": "3.3.1"
+  },
+  "embedding_threads": 4,
+  "embedding_batch_size": 4,
+  "embedding_max_tokens": 512,
+  "embedding_dimensions": 768,
+  "chunk_lines": 40,
+  "provider_inference_only_budget": true,
+  "local_compute_electricity_cost": "not measured"
+}
