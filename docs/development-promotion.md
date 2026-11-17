@@ -104,3 +104,9 @@ predeclared question, not to obtain more budget or retune after holdout results.
 Tests use offline fixtures for promotion, planted regressions, unknown costs,
 synthetic rejection, retry accounting, split/cohort mismatch, source drift, opt-in
 and one-shot holdout locking. No new paid calls or human evidence are claimed.
+
+Offline contract rescoring checks the experiment's recorded release fingerprint
+before writing results. Legacy contract experiments must instead match their
+recorded selected-task hash and snapshot identities; missing identity fails closed.
+A byte-identical release copy is portable, while a newly sealed changed release
+requires a separate experiment rather than rewriting old metrics.

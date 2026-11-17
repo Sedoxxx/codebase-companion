@@ -279,9 +279,24 @@ def _rescore(out: Path) -> None:
     config = json.loads((out / 'config.json').read_text(encoding='utf-8')) if (out / 'config.json').exists() else {}
     snapshots = {}
     if config.get('task_set', '').startswith('contract-'):
-        from .evaluation_contract import load_contract
-        release_options = {'release_dir':Path(config['contract_release_path'])} if config.get('contract_release_path') else {}
-        loaded, snapshots = load_contract(config['task_set'].removeprefix('contract-'), allow_holdout=True, **release_options)
+        from .evaluation_contract import load_contract, RELEASE_DIR
+        release_path = Path(config['contract_release_path']) if config.get('contract_release_path') else RELEASE_DIR
+        loaded, snapshots = load_contract(config['task_set'].removeprefix('contract-'),
+                                          allow_holdout=True, release_dir=release_path)
+        release_fingerprint = json.loads((release_path / 'manifest.json').read_text(encoding='utf-8'))['fingerprint']
+        if config.get('release_fingerprint'):
+            if config['release_fingerprint'] != release_fingerprint:
+                raise ValueError('rescore release differs from the recorded experiment')
+        else:
+            # Older contract configurations pinned selected tasks and snapshots,
+            # rather than the complete release. Require both identities.
+            selected = [task for task in loaded if task['id'] in config.get('task_ids', [])]
+            identities = {name: {'commit': snapshot.commit, 'tag': snapshot.tag}
+                          for name, snapshot in snapshots.items()}
+            if (not selected or len(selected) != len(config.get('task_ids', []))
+                    or canonical_hash(selected) != config.get('task_file_sha256')
+                    or identities != config.get('snapshots')):
+                raise ValueError('legacy rescore task/snapshot identity is missing or changed')
     else:
         loaded = load_tasks('eval') + load_tasks('dev')
     tasks = {t['id']:t for t in loaded}
