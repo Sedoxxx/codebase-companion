@@ -133,7 +133,7 @@ def cmd_eval(args) -> None:
     if not args.live:
         raise ValueError("evaluation makes paid calls; pass --live after declaring tasks and budget")
     evaluate(Path(args.out), _settings(args), systems=args.systems, runs=args.runs, task_set=args.tasks,
-             workers=args.workers, only=args.only.split(",") if args.only else None, judge=not args.no_judge, mode=args.mode, allow_holdout=args.allow_holdout)
+             workers=args.workers, only=args.only.split(",") if args.only else None, judge=not args.no_judge, mode=args.mode, allow_holdout=args.allow_holdout, release_dir=args.release_dir)
 
 
 def cmd_report(args) -> None:
@@ -192,6 +192,7 @@ def main(argv=None) -> None:
     e.add_argument("--systems", nargs="+", default=["agent", "retrieval", "closed_book"], choices=SYSTEMS)
     e.add_argument("--runs", type=int, default=1, help="repetitions per task and system")
     e.add_argument("--tasks", default="eval", choices=["eval", "dev", "contract-dev", "contract-holdout"])
+    e.add_argument("--release-dir", help="separate immutable contract release directory")
     e.add_argument("--allow-holdout", action="store_true", help="explicitly authorize the frozen holdout split")
     e.add_argument("--live", action="store_true", help="opt in to paid agent/judge execution")
     e.add_argument("--mode", choices=["live", "judge"], default="live", help="judge only never reruns agents")

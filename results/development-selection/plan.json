@@ -1,0 +1,301 @@
+{
+  "schema_version": 1,
+  "question": "Do bounded retrieval, memory or escalation variants improve actionable success without increasing complete investigation cost on the repository-disjoint development release?",
+  "split": "dev",
+  "task_ids": [
+    "C-F01",
+    "C-F02",
+    "C-F03",
+    "C-F05",
+    "C-F07",
+    "C-F10",
+    "C-F12",
+    "C-R01",
+    "C-R02",
+    "C-R03",
+    "C-R04",
+    "C-R05",
+    "C-R06",
+    "C-R08",
+    "C-R09"
+  ],
+  "runs": 1,
+  "release_dir": "evaluation/contract-v1",
+  "release_fingerprint": "ef50b66a51eb52a0fe776f697278437f68a677e8ebb295c93cf960fb9298c315",
+  "systems": [
+    "agent",
+    "agent_ranked",
+    "agent_hybrid",
+    "agent_hybrid_rerank",
+    "agent_memory",
+    "agent_escalate"
+  ],
+  "primary": "agent_ranked",
+  "configurations": {
+    "agent": {
+      "system": "agent",
+      "settings": {
+        "model": "gpt-6-luna",
+        "reasoning_effort": "low",
+        "judge_model": "gpt-6.1-sol",
+        "max_tool_calls": 20,
+        "max_model_calls": 24,
+        "max_repo_tokens": 12000,
+        "max_wall_seconds": 600,
+        "no_progress_limit": 3,
+        "max_read_lines": 200,
+        "max_search_hits": 30,
+        "search_timeout_s": 5.0,
+        "max_gate_repairs": 1,
+        "api_retries": 3,
+        "api_timeout_s": 120.0,
+        "max_output_tokens": 4096,
+        "max_observation_chars": 16000,
+        "max_file_bytes": 2000000,
+        "extra": {}
+      },
+      "source_sha256": "3932550e8748a2f9c1e956afe2cf076aaa6037a97957d5aad32981742713daba",
+      "environment": {
+        "python": [
+          3,
+          12
+        ],
+        "packages": {
+          "openai": "3.37.0",
+          "pydantic": "2.14.3",
+          "sentence-transformers": null,
+          "torch": null
+        },
+        "hybrid_index_dir": null,
+        "hybrid_index_sha256": null
+      }
+    },
+    "agent_ranked": {
+      "system": "agent_ranked",
+      "settings": {
+        "model": "gpt-6-luna",
+        "reasoning_effort": "low",
+        "judge_model": "gpt-6.1-sol",
+        "max_tool_calls": 20,
+        "max_model_calls": 24,
+        "max_repo_tokens": 12000,
+        "max_wall_seconds": 600,
+        "no_progress_limit": 3,
+        "max_read_lines": 200,
+        "max_search_hits": 30,
+        "search_timeout_s": 5.0,
+        "max_gate_repairs": 1,
+        "api_retries": 3,
+        "api_timeout_s": 120.0,
+        "max_output_tokens": 4096,
+        "max_observation_chars": 16000,
+        "max_file_bytes": 2000000,
+        "extra": {}
+      },
+      "source_sha256": "3932550e8748a2f9c1e956afe2cf076aaa6037a97957d5aad32981742713daba",
+      "environment": {
+        "python": [
+          3,
+          12
+        ],
+        "packages": {
+          "openai": "3.37.0",
+          "pydantic": "2.14.3",
+          "sentence-transformers": null,
+          "torch": null
+        },
+        "hybrid_index_dir": null,
+        "hybrid_index_sha256": null
+      }
+    },
+    "agent_hybrid": {
+      "system": "agent_hybrid",
+      "settings": {
+        "model": "gpt-6-luna",
+        "reasoning_effort": "low",
+        "judge_model": "gpt-6.1-sol",
+        "max_tool_calls": 20,
+        "max_model_calls": 24,
+        "max_repo_tokens": 12000,
+        "max_wall_seconds": 600,
+        "no_progress_limit": 3,
+        "max_read_lines": 200,
+        "max_search_hits": 30,
+        "search_timeout_s": 5.0,
+        "max_gate_repairs": 1,
+        "api_retries": 3,
+        "api_timeout_s": 120.0,
+        "max_output_tokens": 4096,
+        "max_observation_chars": 16000,
+        "max_file_bytes": 2000000,
+        "extra": {}
+      },
+      "source_sha256": "3932550e8748a2f9c1e956afe2cf076aaa6037a97957d5aad32981742713daba",
+      "environment": {
+        "python": [
+          3,
+          12
+        ],
+        "packages": {
+          "openai": "3.37.0",
+          "pydantic": "2.14.3",
+          "sentence-transformers": null,
+          "torch": null
+        },
+        "hybrid_index_dir": null,
+        "hybrid_index_sha256": null
+      }
+    },
+    "agent_hybrid_rerank": {
+      "system": "agent_hybrid_rerank",
+      "settings": {
+        "model": "gpt-6-luna",
+        "reasoning_effort": "low",
+        "judge_model": "gpt-6.1-sol",
+        "max_tool_calls": 20,
+        "max_model_calls": 24,
+        "max_repo_tokens": 12000,
+        "max_wall_seconds": 600,
+        "no_progress_limit": 3,
+        "max_read_lines": 200,
+        "max_search_hits": 30,
+        "search_timeout_s": 5.0,
+        "max_gate_repairs": 1,
+        "api_retries": 3,
+        "api_timeout_s": 120.0,
+        "max_output_tokens": 4096,
+        "max_observation_chars": 16000,
+        "max_file_bytes": 2000000,
+        "extra": {}
+      },
+      "source_sha256": "3932550e8748a2f9c1e956afe2cf076aaa6037a97957d5aad32981742713daba",
+      "environment": {
+        "python": [
+          3,
+          12
+        ],
+        "packages": {
+          "openai": "3.37.0",
+          "pydantic": "2.14.3",
+          "sentence-transformers": null,
+          "torch": null
+        },
+        "hybrid_index_dir": null,
+        "hybrid_index_sha256": null
+      }
+    },
+    "agent_memory": {
+      "system": "agent_memory",
+      "settings": {
+        "model": "gpt-6-luna",
+        "reasoning_effort": "low",
+        "judge_model": "gpt-6.1-sol",
+        "max_tool_calls": 20,
+        "max_model_calls": 24,
+        "max_repo_tokens": 12000,
+        "max_wall_seconds": 600,
+        "no_progress_limit": 3,
+        "max_read_lines": 200,
+        "max_search_hits": 30,
+        "search_timeout_s": 5.0,
+        "max_gate_repairs": 1,
+        "api_retries": 3,
+        "api_timeout_s": 120.0,
+        "max_output_tokens": 4096,
+        "max_observation_chars": 16000,
+        "max_file_bytes": 2000000,
+        "extra": {}
+      },
+      "source_sha256": "3932550e8748a2f9c1e956afe2cf076aaa6037a97957d5aad32981742713daba",
+      "environment": {
+        "python": [
+          3,
+          12
+        ],
+        "packages": {
+          "openai": "3.37.0",
+          "pydantic": "2.14.3",
+          "sentence-transformers": null,
+          "torch": null
+        },
+        "hybrid_index_dir": null,
+        "hybrid_index_sha256": null
+      }
+    },
+    "agent_escalate": {
+      "system": "agent_escalate",
+      "settings": {
+        "model": "gpt-6-luna",
+        "reasoning_effort": "low",
+        "judge_model": "gpt-6.1-sol",
+        "max_tool_calls": 20,
+        "max_model_calls": 24,
+        "max_repo_tokens": 12000,
+        "max_wall_seconds": 600,
+        "no_progress_limit": 3,
+        "max_read_lines": 200,
+        "max_search_hits": 30,
+        "search_timeout_s": 5.0,
+        "max_gate_repairs": 1,
+        "api_retries": 3,
+        "api_timeout_s": 120.0,
+        "max_output_tokens": 4096,
+        "max_observation_chars": 16000,
+        "max_file_bytes": 2000000,
+        "extra": {}
+      },
+      "source_sha256": "3932550e8748a2f9c1e956afe2cf076aaa6037a97957d5aad32981742713daba",
+      "environment": {
+        "python": [
+          3,
+          12
+        ],
+        "packages": {
+          "openai": "3.37.0",
+          "pydantic": "2.14.3",
+          "sentence-transformers": null,
+          "torch": null
+        },
+        "hybrid_index_dir": null,
+        "hybrid_index_sha256": null
+      }
+    }
+  },
+  "configuration_hashes": {
+    "agent": "a85768545dcb604b130a69f1c948f34a5e31eb8d551397e508b042f322b1bcd3",
+    "agent_ranked": "5e965c909e9d15dcb8ebd550940e040319933ab249a99aa3a4b367c3a8285502",
+    "agent_hybrid": "b8f57029d89f136410829f145038e2137826f04a8286053a42c3a6572750bacf",
+    "agent_hybrid_rerank": "4f7bf355653e074670adc4ab293aa16bc35a2aa3e0edcd0d37b6aaad6295ca13",
+    "agent_memory": "46d854b2b06414a13609e499c0ad509e2081e62f1ecc44e3e2bc0458b8633b8c",
+    "agent_escalate": "1a7082cb1545b32c0458fd494836d60599b8b1672dafb193475755f6664534b8"
+  },
+  "metric": "actionable_success",
+  "review_metric_version": "contract-v1",
+  "quality_tolerance": 0,
+  "cost_tolerance": 0,
+  "minimum_tasks": 5,
+  "bootstrap_resamples": 10000,
+  "seed": 26,
+  "multiplicity": "one primary; all other comparisons exploratory",
+  "budget_usd": "1",
+  "synthetic": false,
+  "source_sha256": "3932550e8748a2f9c1e956afe2cf076aaa6037a97957d5aad32981742713daba",
+  "data_sha256": "ff82dbc4b0866481224fa31ecb65b372254792ff8602d233964b2ff19ad11e4f",
+  "judge": false,
+  "provider_deterministic": false,
+  "environment": {
+    "python": [
+      3,
+      12
+    ],
+    "packages": {
+      "openai": "3.37.0",
+      "pydantic": "2.14.3",
+      "sentence-transformers": null,
+      "torch": null
+    },
+    "hybrid_index_dir": null,
+    "hybrid_index_sha256": null
+  },
+  "sha256": "6fe34ced0f45f6d960d69b24927e3149d0ac76b3fab956845fd192bbd4a660c8"
+}

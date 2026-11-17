@@ -92,7 +92,7 @@ def _bounded(jobs, function, workers, cancelled):
 
 def evaluate(out: Path, settings: Settings, systems: list[str], runs=1, task_set='eval',
              workers=4, only=None, judge=True, *, mode='live', cancel_event=None,
-             allow_holdout=False):
+             allow_holdout=False, release_dir=None):
     """Explicit Python live entrypoint; CLI additionally requires --live.
 
     mode='judge' grades saved successful attempts without rerunning agents.
@@ -105,18 +105,22 @@ def evaluate(out: Path, settings: Settings, systems: list[str], runs=1, task_set
         raise ValueError('systems must be known, nonempty and unique')
     if mode not in {'live', 'judge'}:
         raise ValueError('use replay/rescore/ingestion for offline work')
+    if release_dir is not None and not task_set.startswith('contract-'):
+        raise ValueError('release_dir requires a contract split')
     settings.__post_init__()
     cancelled = cancel_event if cancel_event is not None else threading.Event()
     with experiment_lock(out):
-        _evaluate(out, settings, systems, runs, task_set, workers, only, judge, mode, cancelled, allow_holdout)
+        _evaluate(out, settings, systems, runs, task_set, workers, only, judge, mode, cancelled, allow_holdout, release_dir)
 
 
-def _evaluate(out, settings, systems, runs, task_set, workers, only, judge, mode, cancelled, allow_holdout):
+def _evaluate(out, settings, systems, runs, task_set, workers, only, judge, mode, cancelled, allow_holdout, release_dir):
     snapshots = {}
     if task_set.startswith('contract-'):
-        from .evaluation_contract import load_contract
+        from .evaluation_contract import load_contract, RELEASE_DIR
         split = task_set.removeprefix('contract-')
-        tasks, snapshots = load_contract(split, allow_holdout=allow_holdout)
+        release_path = Path(release_dir) if release_dir is not None else RELEASE_DIR
+        tasks, snapshots = load_contract(split, allow_holdout=allow_holdout, release_dir=release_path)
+        release_fingerprint = json.loads((release_path / 'manifest.json').read_text(encoding='utf-8'))['fingerprint']
     else:
         tasks = load_tasks(task_set)
     if only:
@@ -130,10 +134,11 @@ def _evaluate(out, settings, systems, runs, task_set, workers, only, judge, mode
         from .experiment import provenance
         config = {'schema_version': 3, 'settings': settings.to_dict(), 'systems': sorted(systems),
             'runs': runs, 'task_set': task_set, 'task_ids': sorted(t['id'] for t in tasks),
+            'release_fingerprint': release_fingerprint, 'contract_release_path': str(release_path.resolve()),
             'task_file_sha256': canonical_hash(tasks), 'task_categories': {t['id']: t['category'] for t in tasks},
             'snapshots': {name: {'commit': s.commit, 'tag': s.tag} for name, s in snapshots.items()},
             **provenance()}
-        config['fingerprint'] = canonical_hash({k:v for k,v in config.items() if k != 'git_commit'})
+        config['fingerprint'] = canonical_hash({k:v for k,v in config.items() if k not in {'git_commit', 'contract_release_path'}})
     else:
         config = experiment_config(settings, systems, runs, task_set, tasks)
     ensure_config(out, config)
@@ -275,7 +280,8 @@ def _rescore(out: Path) -> None:
     snapshots = {}
     if config.get('task_set', '').startswith('contract-'):
         from .evaluation_contract import load_contract
-        loaded, snapshots = load_contract(config['task_set'].removeprefix('contract-'), allow_holdout=True)
+        release_options = {'release_dir':Path(config['contract_release_path'])} if config.get('contract_release_path') else {}
+        loaded, snapshots = load_contract(config['task_set'].removeprefix('contract-'), allow_holdout=True, **release_options)
     else:
         loaded = load_tasks('eval') + load_tasks('dev')
     tasks = {t['id']:t for t in loaded}
