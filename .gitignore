@@ -23,6 +23,7 @@ results/*
 !results/escalation-trial/
 !results/escalation-live/
 !results/review-validation/
+!results/development-selection/
 
 # Editors / OS
 .vscode/

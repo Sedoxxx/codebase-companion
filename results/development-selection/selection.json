@@ -1,0 +1,48 @@
+{
+  "plan_sha256": "6fe34ced0f45f6d960d69b24927e3149d0ac76b3fab956845fd192bbd4a660c8",
+  "selected": "agent",
+  "configuration": {
+    "system": "agent",
+    "settings": {
+      "model": "gpt-6-luna",
+      "reasoning_effort": "low",
+      "judge_model": "gpt-6.1-sol",
+      "max_tool_calls": 20,
+      "max_model_calls": 24,
+      "max_repo_tokens": 12000,
+      "max_wall_seconds": 600,
+      "no_progress_limit": 3,
+      "max_read_lines": 200,
+      "max_search_hits": 30,
+      "search_timeout_s": 5.0,
+      "max_gate_repairs": 1,
+      "api_retries": 3,
+      "api_timeout_s": 120.0,
+      "max_output_tokens": 4096,
+      "max_observation_chars": 16000,
+      "max_file_bytes": 2000000,
+      "extra": {}
+    },
+    "source_sha256": "3932550e8748a2f9c1e956afe2cf076aaa6037a97957d5aad32981742713daba",
+    "environment": {
+      "python": [
+        3,
+        12
+      ],
+      "packages": {
+        "openai": "3.37.0",
+        "pydantic": "2.14.3",
+        "sentence-transformers": null,
+        "torch": null
+      },
+      "hybrid_index_dir": null,
+      "hybrid_index_sha256": null
+    }
+  },
+  "configuration_sha256": "a85768545dcb604b130a69f1c948f34a5e31eb8d551397e508b042f322b1bcd3",
+  "selection_basis": "insufficient_evidence",
+  "comparison_sha256": "34bb854d97bd36440a3912408162f9d84ab9775a3af4a43e52f1540a07209d3d",
+  "development_artifact_sha256": "44136fa355b3678a1146ad16f7e8649e94fb4fc21fe77e8310c060f61caaff8a",
+  "reviews_sha256": "44136fa355b3678a1146ad16f7e8649e94fb4fc21fe77e8310c060f61caaff8a",
+  "sha256": "bae68e63e6776b1b6aacd09f5f960127d083ec35a41a6107bf8b8ad4bc66ec4a"
+}

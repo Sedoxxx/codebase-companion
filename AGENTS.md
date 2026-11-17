@@ -31,6 +31,7 @@ Codebase Companion investigates Python tickets using read-only frozen snapshots 
 - `companion/evaluation_contract.py` and `evaluation/contract-v1/`: separate repository-held-out release; [docs/evaluation-contract-w1.md](docs/evaluation-contract-w1.md). Never tune on holdout labels.
 - `tests/`: mocked model behavior and temporary ledgers only. `docs/`: milestone reports and budget instructions.
 - `companion/evals/metrics.py`: contract review dimensions, metadata-only diagnostics and overlap-safe timing; [docs/evals-metrics.md](docs/evals-metrics.md). Missing review/timing remains unknown.
+- `companion/optimization.py`: preregistered development comparison, conservative selection and one-shot holdout claim; [docs/development-promotion.md](docs/development-promotion.md). No synthetic promotions or holdout retuning.
 - `companion/evals/statistics.py`: paired task bootstrap, repeat reliability and independent-label calibration; [docs/evals-statistics.md](docs/evals-statistics.md).
 - `companion/evals/pricing.py`: independent offline cost recomputation; see [docs/evals-pricing.md](docs/evals-pricing.md) for historical pricing, NULL semantics and ledger limits.
 

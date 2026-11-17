@@ -262,3 +262,48 @@ def test_successful_judge_worker_streams_budget_events(monkeypatch):
     events = [item for kind, item in connection.sent if kind == 'event']
     assert evaluate.budget_diagnostics(events)['settled_cost_usd'] == .012
     assert 'private answer' not in json.dumps(connection.sent)
+
+
+def test_contract_rescore_pins_release_and_legacy_selected_task_identity(tmp_path, monkeypatch):
+    import hashlib
+    import shutil
+    from companion.evaluation_contract import RELEASE_DIR
+    from companion.experiment import canonical_hash
+    release = tmp_path / 'release'
+    shutil.copytree(RELEASE_DIR, release)
+    out = tmp_path / 'experiment'
+    cancelled = threading.Event()
+    cancelled.set()
+    monkeypatch.setattr(evaluate, 'write_report', lambda *a, **k: '')
+    from companion.evaluation_contract import load_contract
+    tasks, _ = load_contract('dev', release_dir=release)
+    evaluate.evaluate(out, Settings(), ['agent'], task_set='contract-dev', only=[tasks[0]['id']],
+                      release_dir=release, judge=False, cancel_event=cancelled)
+    # A byte-identical release moved elsewhere remains usable.
+    moved = tmp_path / 'moved'
+    shutil.copytree(release, moved)
+    config_path = out / 'config.json'
+    config = json.loads(config_path.read_text())
+    config['contract_release_path'] = str(moved)
+    config_path.write_text(json.dumps(config))
+    evaluate._rescore(out)
+    before = (out / 'rescore.json').read_bytes()
+    legacy = dict(config)
+    legacy.pop('release_fingerprint')
+    config_path.write_text(json.dumps(legacy))
+    evaluate._rescore(out)  # matching old selected-task and snapshot identities
+    labels = moved / 'dev_tasks.jsonl'
+    rows = [json.loads(line) for line in labels.read_text().splitlines()]
+    rows[0]['limitation_keywords'] = ['different-label']
+    labels.write_text(''.join(json.dumps(row) + '\n' for row in rows))
+    manifest_path = moved / 'manifest.json'
+    manifest = json.loads(manifest_path.read_text())
+    manifest['task_files']['dev_tasks.jsonl'] = hashlib.sha256(labels.read_bytes()).hexdigest()
+    manifest['fingerprint'] = canonical_hash({k: manifest[k] for k in
+        ('schema_version', 'repositories', 'task_files', 'metric_contract_sha256')})
+    manifest_path.write_text(json.dumps(manifest))
+    for original, pattern in ((config, 'release differs'), (legacy, 'identity')):
+        config_path.write_text(json.dumps(original))
+        with pytest.raises(ValueError, match=pattern):
+            evaluate._rescore(out)
+        assert (out / 'rescore.json').read_bytes() == before

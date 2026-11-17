@@ -1,0 +1,287 @@
+{
+  "plan_sha256": "6fe34ced0f45f6d960d69b24927e3149d0ac76b3fab956845fd192bbd4a660c8",
+  "synthetic": false,
+  "costs": {
+    "agent": {
+      "agent": {
+        "attempts": 0,
+        "known_recorded_usd": "0",
+        "known_failed_attempt_usd": "0",
+        "unknown_or_uncertain_attempts": 0,
+        "total_usd": "0",
+        "scope": "all recorded attempts, including retries; runtime settled costs, not invoice verification"
+      },
+      "judge": {
+        "attempts": 0,
+        "known_recorded_usd": "0",
+        "known_failed_attempt_usd": "0",
+        "unknown_or_uncertain_attempts": 0,
+        "total_usd": "0",
+        "scope": "all recorded attempts, including retries; runtime settled costs, not invoice verification"
+      },
+      "known_recorded_usd": "0",
+      "total_usd": "0"
+    },
+    "agent_ranked": {
+      "agent": {
+        "attempts": 0,
+        "known_recorded_usd": "0",
+        "known_failed_attempt_usd": "0",
+        "unknown_or_uncertain_attempts": 0,
+        "total_usd": "0",
+        "scope": "all recorded attempts, including retries; runtime settled costs, not invoice verification"
+      },
+      "judge": {
+        "attempts": 0,
+        "known_recorded_usd": "0",
+        "known_failed_attempt_usd": "0",
+        "unknown_or_uncertain_attempts": 0,
+        "total_usd": "0",
+        "scope": "all recorded attempts, including retries; runtime settled costs, not invoice verification"
+      },
+      "known_recorded_usd": "0",
+      "total_usd": "0"
+    },
+    "agent_hybrid": {
+      "agent": {
+        "attempts": 0,
+        "known_recorded_usd": "0",
+        "known_failed_attempt_usd": "0",
+        "unknown_or_uncertain_attempts": 0,
+        "total_usd": "0",
+        "scope": "all recorded attempts, including retries; runtime settled costs, not invoice verification"
+      },
+      "judge": {
+        "attempts": 0,
+        "known_recorded_usd": "0",
+        "known_failed_attempt_usd": "0",
+        "unknown_or_uncertain_attempts": 0,
+        "total_usd": "0",
+        "scope": "all recorded attempts, including retries; runtime settled costs, not invoice verification"
+      },
+      "known_recorded_usd": "0",
+      "total_usd": "0"
+    },
+    "agent_hybrid_rerank": {
+      "agent": {
+        "attempts": 0,
+        "known_recorded_usd": "0",
+        "known_failed_attempt_usd": "0",
+        "unknown_or_uncertain_attempts": 0,
+        "total_usd": "0",
+        "scope": "all recorded attempts, including retries; runtime settled costs, not invoice verification"
+      },
+      "judge": {
+        "attempts": 0,
+        "known_recorded_usd": "0",
+        "known_failed_attempt_usd": "0",
+        "unknown_or_uncertain_attempts": 0,
+        "total_usd": "0",
+        "scope": "all recorded attempts, including retries; runtime settled costs, not invoice verification"
+      },
+      "known_recorded_usd": "0",
+      "total_usd": "0"
+    },
+    "agent_memory": {
+      "agent": {
+        "attempts": 0,
+        "known_recorded_usd": "0",
+        "known_failed_attempt_usd": "0",
+        "unknown_or_uncertain_attempts": 0,
+        "total_usd": "0",
+        "scope": "all recorded attempts, including retries; runtime settled costs, not invoice verification"
+      },
+      "judge": {
+        "attempts": 0,
+        "known_recorded_usd": "0",
+        "known_failed_attempt_usd": "0",
+        "unknown_or_uncertain_attempts": 0,
+        "total_usd": "0",
+        "scope": "all recorded attempts, including retries; runtime settled costs, not invoice verification"
+      },
+      "known_recorded_usd": "0",
+      "total_usd": "0"
+    },
+    "agent_escalate": {
+      "agent": {
+        "attempts": 0,
+        "known_recorded_usd": "0",
+        "known_failed_attempt_usd": "0",
+        "unknown_or_uncertain_attempts": 0,
+        "total_usd": "0",
+        "scope": "all recorded attempts, including retries; runtime settled costs, not invoice verification"
+      },
+      "judge": {
+        "attempts": 0,
+        "known_recorded_usd": "0",
+        "known_failed_attempt_usd": "0",
+        "unknown_or_uncertain_attempts": 0,
+        "total_usd": "0",
+        "scope": "all recorded attempts, including retries; runtime settled costs, not invoice verification"
+      },
+      "known_recorded_usd": "0",
+      "total_usd": "0"
+    }
+  },
+  "comparisons": {
+    "agent_ranked": {
+      "paired": {
+        "cohort": "6fe34ced0f45f6d960d69b24927e3149d0ac76b3fab956845fd192bbd4a660c8",
+        "metric": "actionable_success",
+        "baseline": "agent",
+        "candidate": "agent_ranked",
+        "difference": null,
+        "interval_95_percentile": null,
+        "task_count": 0,
+        "paired_repetitions": 0,
+        "incomplete_slots": 15,
+        "baseline_tasks": 15,
+        "candidate_tasks": 15,
+        "baseline_slots": 15,
+        "candidate_slots": 15,
+        "excluded_retries": 0,
+        "unknown_identity": 0,
+        "seed": 26,
+        "resamples": 10000,
+        "small_stratum": true,
+        "per_task_difference": [],
+        "method": "task-cluster paired percentile bootstrap; equal task weight",
+        "synthetic": false,
+        "outcome_provenance": null,
+        "role": "primary",
+        "multiplicity": "one preregistered primary comparison; all others exploratory"
+      },
+      "decision": "insufficient_evidence",
+      "critical_error_count_delta": null,
+      "regressed_tasks": []
+    },
+    "agent_hybrid": {
+      "paired": {
+        "cohort": "6fe34ced0f45f6d960d69b24927e3149d0ac76b3fab956845fd192bbd4a660c8",
+        "metric": "actionable_success",
+        "baseline": "agent",
+        "candidate": "agent_hybrid",
+        "difference": null,
+        "interval_95_percentile": null,
+        "task_count": 0,
+        "paired_repetitions": 0,
+        "incomplete_slots": 15,
+        "baseline_tasks": 15,
+        "candidate_tasks": 15,
+        "baseline_slots": 15,
+        "candidate_slots": 15,
+        "excluded_retries": 0,
+        "unknown_identity": 0,
+        "seed": 26,
+        "resamples": 10000,
+        "small_stratum": true,
+        "per_task_difference": [],
+        "method": "task-cluster paired percentile bootstrap; equal task weight",
+        "synthetic": false,
+        "outcome_provenance": null,
+        "role": "exploratory",
+        "multiplicity": "one preregistered primary comparison; all others exploratory"
+      },
+      "decision": "insufficient_evidence",
+      "critical_error_count_delta": null,
+      "regressed_tasks": []
+    },
+    "agent_hybrid_rerank": {
+      "paired": {
+        "cohort": "6fe34ced0f45f6d960d69b24927e3149d0ac76b3fab956845fd192bbd4a660c8",
+        "metric": "actionable_success",
+        "baseline": "agent",
+        "candidate": "agent_hybrid_rerank",
+        "difference": null,
+        "interval_95_percentile": null,
+        "task_count": 0,
+        "paired_repetitions": 0,
+        "incomplete_slots": 15,
+        "baseline_tasks": 15,
+        "candidate_tasks": 15,
+        "baseline_slots": 15,
+        "candidate_slots": 15,
+        "excluded_retries": 0,
+        "unknown_identity": 0,
+        "seed": 26,
+        "resamples": 10000,
+        "small_stratum": true,
+        "per_task_difference": [],
+        "method": "task-cluster paired percentile bootstrap; equal task weight",
+        "synthetic": false,
+        "outcome_provenance": null,
+        "role": "exploratory",
+        "multiplicity": "one preregistered primary comparison; all others exploratory"
+      },
+      "decision": "insufficient_evidence",
+      "critical_error_count_delta": null,
+      "regressed_tasks": []
+    },
+    "agent_memory": {
+      "paired": {
+        "cohort": "6fe34ced0f45f6d960d69b24927e3149d0ac76b3fab956845fd192bbd4a660c8",
+        "metric": "actionable_success",
+        "baseline": "agent",
+        "candidate": "agent_memory",
+        "difference": null,
+        "interval_95_percentile": null,
+        "task_count": 0,
+        "paired_repetitions": 0,
+        "incomplete_slots": 15,
+        "baseline_tasks": 15,
+        "candidate_tasks": 15,
+        "baseline_slots": 15,
+        "candidate_slots": 15,
+        "excluded_retries": 0,
+        "unknown_identity": 0,
+        "seed": 26,
+        "resamples": 10000,
+        "small_stratum": true,
+        "per_task_difference": [],
+        "method": "task-cluster paired percentile bootstrap; equal task weight",
+        "synthetic": false,
+        "outcome_provenance": null,
+        "role": "exploratory",
+        "multiplicity": "one preregistered primary comparison; all others exploratory"
+      },
+      "decision": "insufficient_evidence",
+      "critical_error_count_delta": null,
+      "regressed_tasks": []
+    },
+    "agent_escalate": {
+      "paired": {
+        "cohort": "6fe34ced0f45f6d960d69b24927e3149d0ac76b3fab956845fd192bbd4a660c8",
+        "metric": "actionable_success",
+        "baseline": "agent",
+        "candidate": "agent_escalate",
+        "difference": null,
+        "interval_95_percentile": null,
+        "task_count": 0,
+        "paired_repetitions": 0,
+        "incomplete_slots": 15,
+        "baseline_tasks": 15,
+        "candidate_tasks": 15,
+        "baseline_slots": 15,
+        "candidate_slots": 15,
+        "excluded_retries": 0,
+        "unknown_identity": 0,
+        "seed": 26,
+        "resamples": 10000,
+        "small_stratum": true,
+        "per_task_difference": [],
+        "method": "task-cluster paired percentile bootstrap; equal task weight",
+        "synthetic": false,
+        "outcome_provenance": null,
+        "role": "exploratory",
+        "multiplicity": "one preregistered primary comparison; all others exploratory"
+      },
+      "decision": "insufficient_evidence",
+      "critical_error_count_delta": null,
+      "regressed_tasks": []
+    }
+  },
+  "selected": "agent",
+  "selection_basis": "insufficient_evidence",
+  "reviews_sha256": "44136fa355b3678a1146ad16f7e8649e94fb4fc21fe77e8310c060f61caaff8a",
+  "artifact_sha256": "44136fa355b3678a1146ad16f7e8649e94fb4fc21fe77e8310c060f61caaff8a"
+}
