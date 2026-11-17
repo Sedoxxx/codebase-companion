@@ -24,6 +24,11 @@ def _settings(args) -> Settings:
         s.judge_model = args.judge_model
     if getattr(args, "timeout", None) is not None:
         s.max_wall_seconds = args.timeout
+    # only the agent_escalate system reads these, other runs keep an empty extra dict
+    if getattr(args, "escalation_model", None):
+        s.extra["escalation_model"] = args.escalation_model
+    if getattr(args, "max_run_usd", None) is not None:
+        s.extra["max_run_usd"] = args.max_run_usd
     s.__post_init__()
     return s
 
@@ -154,6 +159,8 @@ def main(argv=None) -> None:
             sp.add_argument("--timeout", type=float, help="investigation deadline in seconds, including worker startup")
         sp.add_argument("--model", help="override the agent model (default gpt-6-luna)")
         sp.add_argument("--effort", choices=["none", "low", "medium", "high"], help="reasoning effort")
+        sp.add_argument("--escalation-model", help="agent_escalate only: stronger model (default gpt-6.1-sol)")
+        sp.add_argument("--max-run-usd", type=float, help="agent_escalate only: cost budget per run (default 0.10)")
 
     a = sub.add_parser("ask", help="investigate your own question on a snapshot")
     a.add_argument("question")

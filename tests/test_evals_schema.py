@@ -114,7 +114,7 @@ def test_synthetic_5000_reproducible_scenarios_and_planted_control(tmp_path):
     write_fixtures(tmp_path / 'two', count=30)
     for path in (tmp_path / 'one').iterdir():
         assert path.read_bytes() == (tmp_path / 'two' / path.name).read_bytes()
-    events = [NativeEvent.model_validate_json(line) for line in (tmp_path / 'one/events.jsonl').read_text().splitlines()]
+    events = [NativeEvent.model_validate_json(line) for line in (tmp_path / 'one/events.jsonl').read_text(encoding='utf-8').splitlines()]
     assert events[0] == events[-1]
     assert all(e.synthetic and e.redacted_payload is None for e in events)
     with pytest.raises(FileExistsError):
@@ -177,7 +177,7 @@ def test_native_trace_tuple_evidence_survives_without_paths():
     from pathlib import Path
 
     trace = Path(__file__).resolve().parent.parent / 'results/m2-eval/traces/agent/R01__r1.jsonl'
-    events = [json.loads(line) for line in trace.read_text().splitlines()]
+    events = [json.loads(line) for line in trace.read_text(encoding='utf-8').splitlines()]
     raw = next(e for e in events if e['event'] == 'tool_result' and e.get('evidence'))
     assert isinstance(raw['evidence'][0], list)
     event = adapt_native(raw)

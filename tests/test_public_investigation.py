@@ -41,7 +41,7 @@ def test_invocation_reuses_guarded_runner_preserves_exclusive_artifacts(tmp_path
     monkeypatch.setattr(module, 'run_system', run)
     destination = tmp_path / 'run'
     module.investigate(destination)
-    config = json.loads((destination / 'config.json').read_text())
+    config = json.loads((destination / 'config.json').read_text(encoding='utf-8'))
     assert len(calls) == config['paid_question_count'] == 1
     assert config['judge'] is False
     assert config['upstream']['commit'] == '0e322af87745eff34caffe4df68456ebc20d9068'

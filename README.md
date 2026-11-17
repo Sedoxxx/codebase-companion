@@ -8,6 +8,7 @@ change locations and open questions. Every claim cites `path:start-end`.
 - **M1** (plan): [docs/M1.md](docs/M1.md)
 - **M2** (working agent, tracing, first evaluation, failure analysis): [docs/M2.md](docs/M2.md)
 - **M3** (variant hypotheses, implementation and comparison protocol): [docs/M3.md](docs/M3.md)
+- **M3 replication** (second independent run, pooled comparison, selection): [docs/M3-replication.md](docs/M3-replication.md)
 - **Try it yourself:** [docs/TRY_AGENT.md](docs/TRY_AGENT.md)
 - **Review fixes and deterministic rescore:** [docs/M2-rescore.md](docs/M2-rescore.md)
 
@@ -42,6 +43,14 @@ OPENAI_API_KEY=sk-...
 `.env` is git-ignored. The key is only read from the environment (the code also looks
 for a `.env` in the current directory or its parents).
 
+On Windows, snapshot and task hashes are checked byte for byte, so the checkout must use
+LF line endings. `.gitattributes` does this for fresh clones. A clone made before that
+file existed may still have CRLF files; with a clean working tree, refresh it once:
+
+```bash
+git rm --cached -r -q . && git reset --hard -q
+```
+
 ## Run the agent
 
 One documented entry point: `python -m companion` (same as the `companion` command).
@@ -61,6 +70,9 @@ python -m companion run R05 --system closed_book
 python -m companion run R05 --variant clarify
 python -m companion run F05 --variant callers
 python -m companion run R01 --variant verify
+
+# optional, not an M3 variant: rerun weak answers with a stronger model (docs/escalation.md)
+python -m companion run F05 --system agent_escalate
 
 # read a trace step by step
 python -m companion show results/m2-eval/traces/agent/R05__r1.jsonl

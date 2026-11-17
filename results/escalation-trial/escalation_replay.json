@@ -1,0 +1,719 @@
+{
+  "runs": [
+    {
+      "task_id": "F01",
+      "run": 1,
+      "pass": true,
+      "cost": 0.002771055,
+      "trigger": null,
+      "escalate": false,
+      "reason": "the first answer passed every cheap check",
+      "estimated_extra_usd": 0.065215
+    },
+    {
+      "task_id": "F01",
+      "run": 2,
+      "pass": true,
+      "cost": 0.002140795,
+      "trigger": null,
+      "escalate": false,
+      "reason": "the first answer passed every cheap check",
+      "estimated_extra_usd": 0.052473
+    },
+    {
+      "task_id": "F01",
+      "run": 3,
+      "pass": true,
+      "cost": 0.00218921,
+      "trigger": null,
+      "escalate": false,
+      "reason": "the first answer passed every cheap check",
+      "estimated_extra_usd": 0.05281
+    },
+    {
+      "task_id": "F02",
+      "run": 1,
+      "pass": true,
+      "cost": 0.002519135,
+      "trigger": null,
+      "escalate": false,
+      "reason": "the first answer passed every cheap check",
+      "estimated_extra_usd": 0.064406
+    },
+    {
+      "task_id": "F02",
+      "run": 2,
+      "pass": true,
+      "cost": 0.001782025,
+      "trigger": null,
+      "escalate": false,
+      "reason": "the first answer passed every cheap check",
+      "estimated_extra_usd": 0.045143
+    },
+    {
+      "task_id": "F02",
+      "run": 3,
+      "pass": true,
+      "cost": 0.001764455,
+      "trigger": null,
+      "escalate": false,
+      "reason": "the first answer passed every cheap check",
+      "estimated_extra_usd": 0.044604
+    },
+    {
+      "task_id": "F03",
+      "run": 1,
+      "pass": true,
+      "cost": 0.001743295,
+      "trigger": null,
+      "escalate": false,
+      "reason": "the first answer passed every cheap check",
+      "estimated_extra_usd": 0.043419
+    },
+    {
+      "task_id": "F03",
+      "run": 2,
+      "pass": true,
+      "cost": 0.0015777950000000001,
+      "trigger": null,
+      "escalate": false,
+      "reason": "the first answer passed every cheap check",
+      "estimated_extra_usd": 0.038943
+    },
+    {
+      "task_id": "F03",
+      "run": 3,
+      "pass": true,
+      "cost": 0.001622215,
+      "trigger": null,
+      "escalate": false,
+      "reason": "the first answer passed every cheap check",
+      "estimated_extra_usd": 0.040835
+    },
+    {
+      "task_id": "F04",
+      "run": 1,
+      "pass": true,
+      "cost": 0.00183059,
+      "trigger": null,
+      "escalate": false,
+      "reason": "the first answer passed every cheap check",
+      "estimated_extra_usd": 0.044908
+    },
+    {
+      "task_id": "F04",
+      "run": 2,
+      "pass": true,
+      "cost": 0.001375165,
+      "trigger": null,
+      "escalate": false,
+      "reason": "the first answer passed every cheap check",
+      "estimated_extra_usd": 0.034894
+    },
+    {
+      "task_id": "F04",
+      "run": 3,
+      "pass": true,
+      "cost": 0.00180224,
+      "trigger": null,
+      "escalate": false,
+      "reason": "the first answer passed every cheap check",
+      "estimated_extra_usd": 0.044259
+    },
+    {
+      "task_id": "F05",
+      "run": 1,
+      "pass": false,
+      "cost": 0.00209958,
+      "trigger": null,
+      "escalate": false,
+      "reason": "the first answer passed every cheap check",
+      "estimated_extra_usd": 0.05129
+    },
+    {
+      "task_id": "F05",
+      "run": 2,
+      "pass": true,
+      "cost": 0.001630555,
+      "trigger": null,
+      "escalate": false,
+      "reason": "the first answer passed every cheap check",
+      "estimated_extra_usd": 0.0414
+    },
+    {
+      "task_id": "F05",
+      "run": 3,
+      "pass": false,
+      "cost": 0.0016847400000000001,
+      "trigger": null,
+      "escalate": false,
+      "reason": "the first answer passed every cheap check",
+      "estimated_extra_usd": 0.042458
+    },
+    {
+      "task_id": "F06",
+      "run": 1,
+      "pass": true,
+      "cost": 0.00165171,
+      "trigger": null,
+      "escalate": false,
+      "reason": "the first answer passed every cheap check",
+      "estimated_extra_usd": 0.041891
+    },
+    {
+      "task_id": "F06",
+      "run": 2,
+      "pass": true,
+      "cost": 0.0013936299999999999,
+      "trigger": null,
+      "escalate": false,
+      "reason": "the first answer passed every cheap check",
+      "estimated_extra_usd": 0.035572
+    },
+    {
+      "task_id": "F06",
+      "run": 3,
+      "pass": true,
+      "cost": 0.001481395,
+      "trigger": null,
+      "escalate": false,
+      "reason": "the first answer passed every cheap check",
+      "estimated_extra_usd": 0.037445
+    },
+    {
+      "task_id": "F07",
+      "run": 1,
+      "pass": false,
+      "cost": 0.0014121,
+      "trigger": null,
+      "escalate": false,
+      "reason": "the first answer passed every cheap check",
+      "estimated_extra_usd": 0.035973
+    },
+    {
+      "task_id": "F07",
+      "run": 2,
+      "pass": false,
+      "cost": 0.00137981,
+      "trigger": null,
+      "escalate": false,
+      "reason": "the first answer passed every cheap check",
+      "estimated_extra_usd": 0.036011
+    },
+    {
+      "task_id": "F07",
+      "run": 3,
+      "pass": false,
+      "cost": 0.0015921099999999999,
+      "trigger": null,
+      "escalate": false,
+      "reason": "the first answer passed every cheap check",
+      "estimated_extra_usd": 0.039846
+    },
+    {
+      "task_id": "F08",
+      "run": 1,
+      "pass": true,
+      "cost": 0.00126039,
+      "trigger": null,
+      "escalate": false,
+      "reason": "the first answer passed every cheap check",
+      "estimated_extra_usd": 0.032611
+    },
+    {
+      "task_id": "F08",
+      "run": 2,
+      "pass": true,
+      "cost": 0.001409415,
+      "trigger": null,
+      "escalate": false,
+      "reason": "the first answer passed every cheap check",
+      "estimated_extra_usd": 0.03613
+    },
+    {
+      "task_id": "F08",
+      "run": 3,
+      "pass": true,
+      "cost": 0.00120786,
+      "trigger": null,
+      "escalate": false,
+      "reason": "the first answer passed every cheap check",
+      "estimated_extra_usd": 0.031886
+    },
+    {
+      "task_id": "F09",
+      "run": 1,
+      "pass": false,
+      "cost": 0.002115605,
+      "trigger": null,
+      "escalate": false,
+      "reason": "the first answer passed every cheap check",
+      "estimated_extra_usd": 0.052164
+    },
+    {
+      "task_id": "F09",
+      "run": 2,
+      "pass": false,
+      "cost": 0.002474765,
+      "trigger": null,
+      "escalate": false,
+      "reason": "the first answer passed every cheap check",
+      "estimated_extra_usd": 0.060257
+    },
+    {
+      "task_id": "F09",
+      "run": 3,
+      "pass": false,
+      "cost": 0.002494265,
+      "trigger": null,
+      "escalate": false,
+      "reason": "the first answer passed every cheap check",
+      "estimated_extra_usd": 0.059053
+    },
+    {
+      "task_id": "F10",
+      "run": 1,
+      "pass": false,
+      "cost": 0.00159293,
+      "trigger": null,
+      "escalate": false,
+      "reason": "the agent asked for clarification, a stronger model cannot answer for the developer",
+      "estimated_extra_usd": 0.040056
+    },
+    {
+      "task_id": "F10",
+      "run": 2,
+      "pass": false,
+      "cost": 0.0016471650000000001,
+      "trigger": null,
+      "escalate": false,
+      "reason": "the first answer passed every cheap check",
+      "estimated_extra_usd": 0.041412
+    },
+    {
+      "task_id": "F10",
+      "run": 3,
+      "pass": false,
+      "cost": 0.00175567,
+      "trigger": null,
+      "escalate": false,
+      "reason": "the agent asked for clarification, a stronger model cannot answer for the developer",
+      "estimated_extra_usd": 0.045104
+    },
+    {
+      "task_id": "F11",
+      "run": 1,
+      "pass": true,
+      "cost": 0.002316805,
+      "trigger": "partial",
+      "escalate": true,
+      "reason": "the agent marked its own answer as partial",
+      "estimated_extra_usd": 0.055593
+    },
+    {
+      "task_id": "F11",
+      "run": 2,
+      "pass": true,
+      "cost": 0.00158163,
+      "trigger": null,
+      "escalate": false,
+      "reason": "the first answer passed every cheap check",
+      "estimated_extra_usd": 0.039335
+    },
+    {
+      "task_id": "F11",
+      "run": 3,
+      "pass": true,
+      "cost": 0.00195817,
+      "trigger": null,
+      "escalate": false,
+      "reason": "the first answer passed every cheap check",
+      "estimated_extra_usd": 0.050219
+    },
+    {
+      "task_id": "F12",
+      "run": 1,
+      "pass": true,
+      "cost": 0.00187197,
+      "trigger": null,
+      "escalate": false,
+      "reason": "the first answer passed every cheap check",
+      "estimated_extra_usd": 0.045873
+    },
+    {
+      "task_id": "F12",
+      "run": 2,
+      "pass": true,
+      "cost": 0.00213918,
+      "trigger": null,
+      "escalate": false,
+      "reason": "the first answer passed every cheap check",
+      "estimated_extra_usd": 0.05167
+    },
+    {
+      "task_id": "R01",
+      "run": 1,
+      "pass": true,
+      "cost": 0.001412885,
+      "trigger": null,
+      "escalate": false,
+      "reason": "the first answer passed every cheap check",
+      "estimated_extra_usd": 0.036615
+    },
+    {
+      "task_id": "R01",
+      "run": 2,
+      "pass": true,
+      "cost": 0.0021963349999999998,
+      "trigger": null,
+      "escalate": false,
+      "reason": "the first answer passed every cheap check",
+      "estimated_extra_usd": 0.053384
+    },
+    {
+      "task_id": "R01",
+      "run": 3,
+      "pass": true,
+      "cost": 0.001708925,
+      "trigger": null,
+      "escalate": false,
+      "reason": "the first answer passed every cheap check",
+      "estimated_extra_usd": 0.042194
+    },
+    {
+      "task_id": "R02",
+      "run": 1,
+      "pass": true,
+      "cost": 0.00298716,
+      "trigger": null,
+      "escalate": false,
+      "reason": "the first answer passed every cheap check",
+      "estimated_extra_usd": 0.070169
+    },
+    {
+      "task_id": "R02",
+      "run": 2,
+      "pass": true,
+      "cost": 0.00225788,
+      "trigger": null,
+      "escalate": false,
+      "reason": "the first answer passed every cheap check",
+      "estimated_extra_usd": 0.054496
+    },
+    {
+      "task_id": "R02",
+      "run": 3,
+      "pass": true,
+      "cost": 0.00240676,
+      "trigger": null,
+      "escalate": false,
+      "reason": "the first answer passed every cheap check",
+      "estimated_extra_usd": 0.058283
+    },
+    {
+      "task_id": "R03",
+      "run": 1,
+      "pass": false,
+      "cost": 0.00245507,
+      "trigger": null,
+      "escalate": false,
+      "reason": "the first answer passed every cheap check",
+      "estimated_extra_usd": 0.058762
+    },
+    {
+      "task_id": "R03",
+      "run": 2,
+      "pass": true,
+      "cost": 0.002347395,
+      "trigger": null,
+      "escalate": false,
+      "reason": "the first answer passed every cheap check",
+      "estimated_extra_usd": 0.0567
+    },
+    {
+      "task_id": "R03",
+      "run": 3,
+      "pass": false,
+      "cost": 0.00188083,
+      "trigger": null,
+      "escalate": false,
+      "reason": "the first answer passed every cheap check",
+      "estimated_extra_usd": 0.046828
+    },
+    {
+      "task_id": "R04",
+      "run": 1,
+      "pass": true,
+      "cost": 0.00263878,
+      "trigger": null,
+      "escalate": false,
+      "reason": "the first answer passed every cheap check",
+      "estimated_extra_usd": 0.063516
+    },
+    {
+      "task_id": "R04",
+      "run": 2,
+      "pass": true,
+      "cost": 0.001733185,
+      "trigger": null,
+      "escalate": false,
+      "reason": "the first answer passed every cheap check",
+      "estimated_extra_usd": 0.043776
+    },
+    {
+      "task_id": "R04",
+      "run": 3,
+      "pass": true,
+      "cost": 0.001982715,
+      "trigger": null,
+      "escalate": false,
+      "reason": "the first answer passed every cheap check",
+      "estimated_extra_usd": 0.048691
+    },
+    {
+      "task_id": "R05",
+      "run": 1,
+      "pass": true,
+      "cost": 0.001608765,
+      "trigger": null,
+      "escalate": false,
+      "reason": "the first answer passed every cheap check",
+      "estimated_extra_usd": 0.041059
+    },
+    {
+      "task_id": "R05",
+      "run": 2,
+      "pass": true,
+      "cost": 0.001659305,
+      "trigger": null,
+      "escalate": false,
+      "reason": "the first answer passed every cheap check",
+      "estimated_extra_usd": 0.042421
+    },
+    {
+      "task_id": "R05",
+      "run": 3,
+      "pass": true,
+      "cost": 0.001903095,
+      "trigger": null,
+      "escalate": false,
+      "reason": "the first answer passed every cheap check",
+      "estimated_extra_usd": 0.047094
+    },
+    {
+      "task_id": "R06",
+      "run": 1,
+      "pass": true,
+      "cost": 0.0015644650000000001,
+      "trigger": null,
+      "escalate": false,
+      "reason": "the first answer passed every cheap check",
+      "estimated_extra_usd": 0.039439
+    },
+    {
+      "task_id": "R06",
+      "run": 2,
+      "pass": true,
+      "cost": 0.001731475,
+      "trigger": null,
+      "escalate": false,
+      "reason": "the first answer passed every cheap check",
+      "estimated_extra_usd": 0.044224
+    },
+    {
+      "task_id": "R06",
+      "run": 3,
+      "pass": true,
+      "cost": 0.00160234,
+      "trigger": null,
+      "escalate": false,
+      "reason": "the first answer passed every cheap check",
+      "estimated_extra_usd": 0.040742
+    },
+    {
+      "task_id": "R07",
+      "run": 1,
+      "pass": true,
+      "cost": 0.0014944049999999999,
+      "trigger": null,
+      "escalate": false,
+      "reason": "the first answer passed every cheap check",
+      "estimated_extra_usd": 0.038271
+    },
+    {
+      "task_id": "R07",
+      "run": 2,
+      "pass": true,
+      "cost": 0.001238675,
+      "trigger": null,
+      "escalate": false,
+      "reason": "the first answer passed every cheap check",
+      "estimated_extra_usd": 0.032201
+    },
+    {
+      "task_id": "R07",
+      "run": 3,
+      "pass": true,
+      "cost": 0.001667435,
+      "trigger": null,
+      "escalate": false,
+      "reason": "the first answer passed every cheap check",
+      "estimated_extra_usd": 0.042084
+    },
+    {
+      "task_id": "R08",
+      "run": 1,
+      "pass": true,
+      "cost": 0.002913375,
+      "trigger": null,
+      "escalate": false,
+      "reason": "the first answer passed every cheap check",
+      "estimated_extra_usd": 0.068398
+    },
+    {
+      "task_id": "R08",
+      "run": 2,
+      "pass": true,
+      "cost": 0.002110405,
+      "trigger": null,
+      "escalate": false,
+      "reason": "the first answer passed every cheap check",
+      "estimated_extra_usd": 0.052098
+    },
+    {
+      "task_id": "R08",
+      "run": 3,
+      "pass": true,
+      "cost": 0.002178635,
+      "trigger": null,
+      "escalate": false,
+      "reason": "the first answer passed every cheap check",
+      "estimated_extra_usd": 0.054023
+    },
+    {
+      "task_id": "R09",
+      "run": 1,
+      "pass": true,
+      "cost": 0.00168411,
+      "trigger": null,
+      "escalate": false,
+      "reason": "the first answer passed every cheap check",
+      "estimated_extra_usd": 0.042093
+    },
+    {
+      "task_id": "R09",
+      "run": 2,
+      "pass": true,
+      "cost": 0.00199095,
+      "trigger": null,
+      "escalate": false,
+      "reason": "the first answer passed every cheap check",
+      "estimated_extra_usd": 0.048925
+    },
+    {
+      "task_id": "R09",
+      "run": 3,
+      "pass": false,
+      "cost": 0.00185629,
+      "trigger": null,
+      "escalate": false,
+      "reason": "the first answer passed every cheap check",
+      "estimated_extra_usd": 0.046862
+    },
+    {
+      "task_id": "R10",
+      "run": 1,
+      "pass": true,
+      "cost": 0.001457245,
+      "trigger": null,
+      "escalate": false,
+      "reason": "the first answer passed every cheap check",
+      "estimated_extra_usd": 0.036987
+    },
+    {
+      "task_id": "R10",
+      "run": 2,
+      "pass": true,
+      "cost": 0.002017875,
+      "trigger": null,
+      "escalate": false,
+      "reason": "the first answer passed every cheap check",
+      "estimated_extra_usd": 0.049351
+    },
+    {
+      "task_id": "R10",
+      "run": 3,
+      "pass": true,
+      "cost": 0.002007175,
+      "trigger": null,
+      "escalate": false,
+      "reason": "the first answer passed every cheap check",
+      "estimated_extra_usd": 0.050169
+    },
+    {
+      "task_id": "R11",
+      "run": 1,
+      "pass": false,
+      "cost": 0.002253295,
+      "trigger": null,
+      "escalate": false,
+      "reason": "the first answer passed every cheap check",
+      "estimated_extra_usd": 0.054677
+    },
+    {
+      "task_id": "R11",
+      "run": 2,
+      "pass": true,
+      "cost": 0.001737725,
+      "trigger": null,
+      "escalate": false,
+      "reason": "the first answer passed every cheap check",
+      "estimated_extra_usd": 0.043712
+    },
+    {
+      "task_id": "R11",
+      "run": 3,
+      "pass": true,
+      "cost": 0.00196196,
+      "trigger": null,
+      "escalate": false,
+      "reason": "the first answer passed every cheap check",
+      "estimated_extra_usd": 0.048479
+    },
+    {
+      "task_id": "R12",
+      "run": 1,
+      "pass": true,
+      "cost": 0.001663695,
+      "trigger": null,
+      "escalate": false,
+      "reason": "the first answer passed every cheap check",
+      "estimated_extra_usd": 0.040934
+    },
+    {
+      "task_id": "R12",
+      "run": 2,
+      "pass": true,
+      "cost": 0.001427435,
+      "trigger": null,
+      "escalate": false,
+      "reason": "the first answer passed every cheap check",
+      "estimated_extra_usd": 0.036495
+    },
+    {
+      "task_id": "R12",
+      "run": 3,
+      "pass": true,
+      "cost": 0.001428145,
+      "trigger": null,
+      "escalate": false,
+      "reason": "the first answer passed every cheap check",
+      "estimated_extra_usd": 0.035929
+    }
+  ],
+  "enable": false,
+  "luna_pass": 0.7887323943661971,
+  "routed_pass": 0.7887323943661971,
+  "luna_cpc": 0.002364921785714286,
+  "routed_cpc": 0.0030495717857142862
+}

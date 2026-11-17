@@ -4,3 +4,6 @@
 
 # Preserve byte-pinned upstream source, including its original whitespace.
 evaluation/contract-v1/snapshots/** -whitespace
+
+# Preserve generated CSV bytes pinned by the M3 artifact manifest.
+results/m3-eval/**/*.csv -text whitespace=cr-at-eol
