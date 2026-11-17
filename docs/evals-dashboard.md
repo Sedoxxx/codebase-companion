@@ -21,3 +21,10 @@ Diagnostics reuse `trace_diagnostics`; repeated calls are candidates, not proof 
 Validation is offline. Synthetic fixtures verify UI plumbing and metric/filter consistency; they do not establish live-agent quality or human agreement.
 
 Observed checks for this change: full suite with optional dashboard dependencies, 342 passed; final focused dashboard suite, six passed, including all six pages and configuration-filter switching through Streamlit AppTest and payload exclusion. The actual launcher bound `127.0.0.1:8533`; `GET /_stcore/health` returned `ok`, then the server stopped cleanly. These are UI and offline fixture checks, not a new live evaluation.
+
+Comparisons can select configurations or native systems. Native system comparisons
+require one experiment (use the Experiment filter) and reuse the shared adapter
+that separates the system from its independent-repeat identity. Configuration
+comparisons require one experiment and one system per configuration; separate
+replications sharing a configuration hash are never silently pooled. Judge pricing
+uses its own model identity; missing judge provider provenance stays unknown.

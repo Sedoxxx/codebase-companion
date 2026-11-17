@@ -1,8 +1,9 @@
 import json
 from pathlib import Path
 
-import duckdb
 import pytest
+
+duckdb = pytest.importorskip("duckdb")
 
 from companion.evals.dashboard import (FILTERS, PAGES, UNKNOWN, cohort_summary, compare_cohort,
     configuration_color, local_database, read_warehouse, safe_text, select_cohort, warehouse_revision)
@@ -133,3 +134,48 @@ def test_retained_payload_and_context_free_text_never_rendered(tmp_path):
     row = next(row for row in rows if row['attempt']['id'] == 'base-0')
     assert row['diagnostics']['context_events'] == [{'action': 'context_compacted', 'context_tokens': 23}]
     assert 'PRIVATE_' not in json.dumps(rows, default=str)
+
+
+def test_judge_price_never_inherits_agent_identity(tmp_path):
+    from companion.evals.schema import JudgeCall, ModelCall
+    path = tmp_path / 'evaluation.duckdb'
+    warehouse(path)
+    usage = dict(input_total=100, cached_input=0, cache_write=0, output_total=10, reasoning_output=0)
+    with duckdb.connect(str(path)) as connection:
+        connection.execute("UPDATE experiment SET model='gpt-6-luna', provider='openai', synthetic=false")
+        connection.execute('UPDATE attempt SET synthetic=false')
+        connection.execute('UPDATE outcome SET synthetic=false')
+        store(connection, 'judge_call', JudgeCall(id='judge', attempt_id='base-0', ordinal=1,
+              outcome_id='base-0', usage=usage, model=None))
+        store(connection, 'model_call', ModelCall(id='mismatch', attempt_id='base-1', ordinal=1,
+              usage=usage, synthetic=True))
+    rows = read_warehouse(path)['rows']
+    judge = next(r for r in rows if r['attempt']['id'] == 'base-0')['calls'][0]
+    assert judge['recomputed_cost_usd'] is None
+    assert judge['unknown_reason'] == 'unknown_price'
+    mismatch = next(r for r in rows if r['attempt']['id'] == 'base-1')['calls'][0]
+    assert mismatch['unknown_reason'] == 'synthetic_provenance_mismatch'
+
+
+def test_native_system_comparison_pairs_repeats_and_isolates_experiments(tmp_path):
+    path = tmp_path / 'evaluation.duckdb'
+    with duckdb.connect(str(path)) as connection:
+        migrate(connection)
+        for exp in ('one', 'two'):
+            store(connection, 'experiment', Experiment(id=exp, config_hash='same-fingerprint'))
+            for system in ('agent', 'variant'):
+                identity = exp + system
+                store(connection, 'attempt', Attempt(id=identity, experiment_id=exp, task_id='task',
+                      repetition_id=system + ':1', attempt_number=1, status='completed'))
+                store(connection, 'outcome', Outcome(id=identity, attempt_id=identity,
+                      task_success=system == 'agent', provenance='llm_judge'))
+    rows = read_warehouse(path)['rows']
+    with pytest.raises(ValueError, match='one experiment'):
+        compare_cohort(rows, 'agent', 'variant', dimension='system', resamples=100)
+    selected = select_cohort(rows, {'experiment': ['one']})
+    result = compare_cohort(selected, 'agent', 'variant', dimension='system', resamples=100)
+    assert result['paired_repetitions'] == 1
+    assert result['difference'] == -1
+    assert {row['system'] for row in selected} == {'agent', 'variant'}
+    with pytest.raises(ValueError, match='one experiment and system'):
+        compare_cohort(rows, 'same-fingerprint', 'other', resamples=100)

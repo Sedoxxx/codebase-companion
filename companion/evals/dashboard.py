@@ -14,7 +14,7 @@ from companion.evals.schema import Attempt, NativeEvent, Outcome
 from companion.evals.statistics import outcome_rows, paired_comparison
 
 PAGES = ('Overview', 'Spend', 'Quality-cost', 'Diagnostics / trace', 'Comparisons', 'Privacy / completeness')
-FILTERS = ('synthetic', 'date', 'commit', 'config', 'system', 'model', 'repository', 'split', 'category', 'rubric', 'pricing')
+FILTERS = ('synthetic', 'date', 'commit', 'config', 'system', 'model', 'repository', 'split', 'category', 'rubric', 'pricing', 'experiment')
 UNKNOWN = '(unknown)'
 
 
@@ -82,14 +82,22 @@ def read_warehouse(path):
                 records = connection.execute(f'SELECT to_json("{name}") FROM "{name}" WHERE attempt_id=?', [attempt['id']]).fetchall()
                 for raw, in records:
                     call = json.loads(raw)
-                    priced = price_call(call.get('model') or exp.get('model'), exp.get('provider'), call.get('usage'),
-                                        table, pricing_hash, synthetic=attempt['synthetic'])
+                    # Judge identity is independent of the investigation model. The
+                    # current judge schema has no provider: unknown stays unknown.
+                    model = exp.get('model') if role == 'agent' else call.get('model')
+                    provider = exp.get('provider') if role == 'agent' else None
+                    if call.get('synthetic') != exp.get('synthetic') or attempt['synthetic'] != exp.get('synthetic'):
+                        priced = {'recomputed_cost_usd': None, 'reported_difference_usd': None,
+                                  'pricing_hash': pricing_hash, 'unknown_reason': 'synthetic_provenance_mismatch'}
+                    else:
+                        priced = price_call(model, provider, call.get('usage'), table, pricing_hash,
+                                            synthetic=call['synthetic'])
                     calls.append({'role': role, 'investigation_id': attempt['id'],
                                   'attempt_failed': attempt['status'] in {'failed', 'error'}, **priced})
             timestamp = attempt.get('started_at')
             # Repository/category are deliberately unknown: the current warehouse schema
             # does not retain task metadata. Never infer these from ticket text or IDs.
-            dimensions = dict(synthetic=attempt['synthetic'],
+            dimensions = dict(experiment=attempt['experiment_id'], synthetic=attempt['synthetic'],
                 date=datetime.fromtimestamp(timestamp, timezone.utc).date().isoformat() if timestamp is not None else UNKNOWN,
                 commit=exp.get('code_sha') or UNKNOWN, config=exp.get('config_hash') or exp.get('id') or UNKNOWN,
                 system=exp.get('system') or (attempt.get('repetition_id') or '').partition(':')[0] or UNKNOWN,
@@ -118,18 +126,38 @@ def cohort_summary(rows):
             'complete_traces': sum(row['diagnostics']['trace_complete'] for row in rows)}
 
 
-def compare_cohort(rows, baseline, candidate, *, resamples=10000):
+def compare_cohort(rows, baseline, candidate, *, resamples=10000, dimension="config"):
     if len({row['synthetic'] for row in rows}) > 1:
         raise ValueError('select real or synthetic data, never both')
-    selected = [row for row in rows if row['config'] in {baseline, candidate}]
+    if dimension not in {'config', 'system'}:
+        raise ValueError('unknown comparison dimension')
+    selected = [row for row in rows if row[dimension] in {baseline, candidate}]
+    experiments = {row['attempt']['experiment_id'] for row in selected}
+    if dimension == 'system' and len(experiments) != 1:
+        raise ValueError('system comparisons require one experiment')
+    for config in {row['config'] for row in selected}:
+        group = [row for row in selected if row['config'] == config]
+        if dimension == 'config' and (len({row['attempt']['experiment_id'] for row in group}) > 1
+                                     or len({row['system'] for row in group}) > 1):
+            raise ValueError('configuration comparisons require one experiment and system per configuration')
     attempts, outcomes = [], []
     for row in selected:
-        attempt = dict(row['attempt'], experiment_id=row['config'])
+        attempt = dict(row['attempt'])
+        if dimension == 'config':
+            attempt['experiment_id'] = row['config']
+            # Native imports encode system in repetition; normalize via the
+            # shared native adapter before selecting the experiment as config.
+            repetition = attempt.get('repetition_id') or ''
+            if repetition.startswith(row['system'] + ':'):
+                attempt['repetition_id'] = repetition.partition(':')[2]
         attempts.append(Attempt.model_validate(attempt))
         if row['outcome'] is not None:
             outcomes.append(Outcome.model_validate(row['outcome']))
-    values = outcome_rows(attempts, outcomes, metric='task_success', cohort='filtered-dashboard', config_source='experiment')
-    return paired_comparison(values, baseline, candidate, metric='task_success', cohort='filtered-dashboard',
+    values = outcome_rows(attempts, outcomes, metric='task_success',
+                          cohort=next(iter(experiments)) if dimension == 'system' else 'filtered-dashboard',
+                          config_source='native_system' if dimension == 'system' else 'experiment')
+    cohort = next(iter(experiments)) if dimension == 'system' else 'filtered-dashboard'
+    return paired_comparison(values, baseline, candidate, metric='task_success', cohort=cohort,
                              role='exploratory', resamples=resamples)
 
 
@@ -199,16 +227,18 @@ def app():
             st.dataframe(rows[index]['events'], hide_index=True)
             st.caption('Metadata timeline only: no source, answer, tool argument or retained payload is rendered. Intervals without telemetry remain unknown.')
     elif page == 'Comparisons':
-        configs = sorted({row['config'] for row in rows})
+        dimension = st.selectbox('Compare by', ['config', 'system'],
+                                 index=1 if len({row['system'] for row in rows}) > 1 else 0)
+        configs = sorted({row[dimension] for row in rows})
         if len(configs) < 2:
             st.info('Insufficient data: select two configurations in the same source/provenance cohort.')
         else:
             baseline = st.selectbox('Baseline', configs, format_func=safe_text)
             candidate = st.selectbox('Candidate', [c for c in configs if c != baseline], format_func=safe_text)
             try:
-                st.json(compare_cohort(rows, baseline, candidate))
+                st.json(compare_cohort(rows, baseline, candidate, dimension=dimension))
             except ValueError:
-                st.warning('Incompatible comparison cohort: source, outcome provenance or independent-repeat identity differs. Narrow the filters.')
+                st.warning('Incompatible comparison cohort: source, experiment, system, outcome provenance or independent-repeat identity differs. Narrow the filters.')
             st.caption('Shared task-cluster bootstrap; 10,000 resamples; retries excluded; every interactive comparison is exploratory.')
     else:
         st.json({'unknown_outcomes': summary['unknown_outcomes'], 'complete_traces': summary['complete_traces'],
