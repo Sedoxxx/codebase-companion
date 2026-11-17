@@ -11,6 +11,14 @@ from .experiment import experiment_lock
 PASS_COVERAGE = 0.75
 
 
+def pass_estimators(n: int, c: int, k: int) -> tuple[float, float]:
+    if any(type(x) is not int for x in (n, c, k)) or not 0 <= c <= n or not 1 <= k <= n:
+        raise ValueError('require 0 <= successes <= repeats and 1 <= k <= repeats')
+    all_pass = math.prod((c - i) / (n - i) for i in range(k)) if c >= k else 0.0
+    at_least_one = 1 - math.prod((n - c - i) / (n - i) for i in range(k)) if n - c >= k else 1.0
+    return at_least_one, all_pass
+
+
 def _latest(rows: list[dict]) -> dict:
     out = {}
     for r in rows:
@@ -234,7 +242,7 @@ def _write_report(out: Path) -> str:
                 task_rows = [r for r in rs if r["task_id"] == tid]
                 if len(task_rows) >= k and _pass_rate(task_rows) is not None:
                     c = sum(r["pass"] for r in task_rows)
-                    estimates.append(math.comb(c, k) / math.comb(len(task_rows), k))
+                    estimates.append(pass_estimators(len(task_rows), c, k)[1])
             L.append(f"| {sy} | {k} | {len(estimates)} | {_fmt(_mean(estimates), True)} |")
 
     if "agent" in by_sys:

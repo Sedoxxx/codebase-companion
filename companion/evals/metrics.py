@@ -338,12 +338,7 @@ def quality_metrics(task, result, events, snapshot, *, review=None, legacy_judgm
             'failures': _failure_labels(native, diagnostics, deterministic, reviewed, clarification, legacy)}
 
 
-def warehouse_metrics(connection, attempt_id, *, task, review=None, **diagnostic_options):
-    rows = connection.execute('SELECT to_json(native_event) FROM native_event WHERE attempt_id=? ORDER BY seq', [attempt_id]).fetchall()
-    events = [NativeEvent.model_validate_json(row[0]) for row in rows]
-    diagnostics = trace_diagnostics(events, **diagnostic_options)
-    reviewed = review_metrics(task, review)
-    clarification = _clarification(task, diagnostics, reviewed, any(event.event == 'tool_call' and event.metadata.get('tool') == 'ask_user' for event in events))
+def stored_judgment_outcome(connection, attempt_id):
     latest = connection.execute('SELECT id, status, metadata FROM latest_judgment WHERE attempt_id=?', [attempt_id]).fetchone()
     stored, legacy = None, None
     if latest:
@@ -354,6 +349,16 @@ def warehouse_metrics(connection, attempt_id, *, task, review=None, **diagnostic
     else:
         outcomes = connection.execute('SELECT to_json(outcome) FROM outcome WHERE attempt_id=?', [attempt_id]).fetchall()
         stored = Outcome.model_validate_json(outcomes[0][0]).model_dump() if len(outcomes) == 1 else None
+    return stored, legacy
+
+
+def warehouse_metrics(connection, attempt_id, *, task, review=None, **diagnostic_options):
+    rows = connection.execute('SELECT to_json(native_event) FROM native_event WHERE attempt_id=? ORDER BY seq', [attempt_id]).fetchall()
+    events = [NativeEvent.model_validate_json(row[0]) for row in rows]
+    diagnostics = trace_diagnostics(events, **diagnostic_options)
+    reviewed = review_metrics(task, review)
+    clarification = _clarification(task, diagnostics, reviewed, any(event.event == 'tool_call' and event.metadata.get('tool') == 'ask_user' for event in events))
+    stored, legacy = stored_judgment_outcome(connection, attempt_id)
     deterministic = {'citation_validity': stored.get('citation_validity') if stored else None,
                      'fully_observed_citations': stored.get('fully_observed_citations') if stored else None}
     return {'metric_version': METRIC_VERSION, 'review': reviewed, 'clarification': clarification,
