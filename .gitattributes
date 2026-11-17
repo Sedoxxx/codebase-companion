@@ -7,3 +7,8 @@ evaluation/contract-v1/snapshots/** -whitespace
 
 # Preserve generated CSV bytes pinned by the M3 artifact manifest.
 results/m3-eval/**/*.csv -text whitespace=cr-at-eol
+
+# Keep v2 source whitespace and generated CSV bytes identical to their manifests.
+evaluation/contract-v2/snapshots/** -whitespace
+results/heldout-v2/**/*.csv -text whitespace=cr-at-eol
+results/heldout-v2-smoke/**/*.csv -text whitespace=cr-at-eol
