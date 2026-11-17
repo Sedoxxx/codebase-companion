@@ -102,10 +102,29 @@ def summarize(out, *, release_dir=None, seed=26, resamples=10000):
         agent_cost = _money([r for r in runs if r['system']==system], 'cost_usd')
         contract_cost = _money([r for r in judges if r['system']==system], 'judge_cost_usd')
         legacy_cost = _money([r for r in legacy if r['system']==system], 'judge_cost_usd')
+        from decimal import Decimal
+        costs = (agent_cost, contract_cost, legacy_cost)
+        known_subtotal = sum(Decimal(c['known_recorded_usd']) for c in costs)
+        complete_cost = all(c['total_usd'] is not None for c in costs)
+        success_values = [s['values']['actionable_success'] for s in selected]
+        observed_outcomes = sum(type(v) is bool for v in success_values)
+        correct = sum(v is True for v in success_values)
+        complete_outcomes = observed_outcomes == len(selected) and bool(selected)
+        cost_per_correct = dict(
+            value_usd=str(known_subtotal / correct) if complete_cost and complete_outcomes and correct else None,
+            numerator_known_recorded_usd=str(known_subtotal),
+            numerator_total_usd=str(known_subtotal) if complete_cost and complete_outcomes else None,
+            correct_first_attempts=correct, outcome_observed=observed_outcomes, slots=len(selected),
+            cost_attempts=sum(c['attempts'] for c in costs),
+            unknown_or_uncertain_cost_attempts=sum(c['unknown_or_uncertain_attempts'] for c in costs),
+            undefined_reason=('incomplete_cost' if not complete_cost else 'incomplete_outcomes' if not complete_outcomes
+                              else 'zero_successes' if not correct else None),
+            definition='All recorded agent, contract judge and legacy judge attempt costs including failed attempts/retries, divided by correct first agent attempts; incomplete coverage or zero successes is undefined.')
         systems[system] = dict(slots=len(selected),reviewed=sum(s['reviewed'] for s in selected),
             means=means,clarification_precision=precision,clarification_recall=recall,
             asked_slots=len(asks),required_clarification_slots=len(needed),
-            agent_cost=agent_cost,contract_judge_cost=contract_cost,legacy_judge_cost=legacy_cost)
+            agent_cost=agent_cost,contract_judge_cost=contract_cost,legacy_judge_cost=legacy_cost,
+            cost_per_correct_investigation=cost_per_correct)
     return dict(schema_version=1, experiment_fingerprint=config['fingerprint'],
         release_fingerprint=manifest['fingerprint'], systems=systems,comparisons=comparisons,slots=slots,
         decision='retain frozen development selection agent; no holdout retuning',
@@ -125,12 +144,13 @@ def write_report(out):
     lines=['# Contract holdout diagnostics','',
         'Frozen development selection remains `agent`. Only ranked minus agent actionable success is primary.',
         'Labels are LLM reviews; missing grades remain unknown. No human agreement is claimed.','',
-        '| System | Reviewed / slots | Actionable (known mean) | Unknown success | Agent recorded USD | Contract judge recorded USD |',
-        '|---|---:|---:|---:|---:|---:|']
+        '| System | Reviewed / slots | Actionable (known mean) | Unknown success | Agent recorded USD | Contract judge recorded USD | Cost per correct USD |',
+        '|---|---:|---:|---:|---:|---:|---:|']
     for system,data in result['systems'].items():
         success=data['means']['actionable_success']
         mean='unknown' if success['mean'] is None else f"{success['mean']:.3f}"
-        lines.append(f"| {system} | {data['reviewed']} / {data['slots']} | {mean} | {success['unknown']} | {data['agent_cost']['known_recorded_usd']} | {data['contract_judge_cost']['known_recorded_usd']} |")
+        cost_per_correct = data['cost_per_correct_investigation']['value_usd'] or 'undefined'
+        lines.append(f"| {system} | {data['reviewed']} / {data['slots']} | {mean} | {success['unknown']} | {data['agent_cost']['known_recorded_usd']} | {data['contract_judge_cost']['known_recorded_usd']} | {cost_per_correct} |")
     lines+=['','Known cost subtotals include every recorded failed attempt and retry; unknown charges are not free.',
         'Full per-metric coverage, clarification precision/recall, paired intervals and attempt-time cost uncertainty are in `contract-summary.json`.',
         'Current balances come only from the shared ledger.','']

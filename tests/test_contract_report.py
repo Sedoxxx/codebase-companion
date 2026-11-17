@@ -111,3 +111,39 @@ def test_preregistration_exclusive_binds_selection_indexes_and_shared_budget(tmp
     before=destination.read_bytes()
     with pytest.raises(FileExistsError): module['freeze'](destination,index_dir=index_dir)
     assert destination.read_bytes()==before
+
+
+def test_cost_per_correct_counts_every_attempt_and_undefined_coverage(tmp_path):
+    from decimal import Decimal
+    tasks,_=load_contract('holdout',release_dir=RELEASE,allow_holdout=True)
+    task=tasks[0]
+    manifest=json.loads((RELEASE/'manifest.json').read_text())
+    config=dict(task_set='contract-holdout',contract_release_path=str(RELEASE),
+        release_fingerprint=manifest['fingerprint'],systems=['agent'],task_ids=[task['id']],runs=1,fingerprint='fixture')
+    (tmp_path/'config.json').write_text(json.dumps(config))
+    agent=dict(system='agent',task_id=task['id'],run=1,attempt_id='first',error=None,
+               cost_usd=.1,reserved_usd=0,uncertain_reservations=0,asked_user=False)
+    evaluate._append(tmp_path/'runs.jsonl',agent)
+    evaluate._append(tmp_path/'runs.jsonl',{**agent,'attempt_id':'retry','error':'api_error','cost_usd':.2})
+    review=dict(provenance='llm_judge',claim_support=['supported'],required_steps=['present']*len(task['required_steps']),
+                decision_appropriate=True,critical_error=False,actionable_success=True)
+    grade=dict(system='agent',task_id=task['id'],run=1,attempt_id='first',error=None,
+               review=review,judge_cost_usd=.03,reserved_usd=0,uncertain_reservations=0)
+    evaluate._append(tmp_path/'contract-judgments.jsonl',grade)
+    evaluate._append(tmp_path/'judgments.jsonl',{**grade,'error':'failed','judge_cost_usd':.04})
+    data=contract_report.summarize(tmp_path,resamples=10)['systems']['agent']['cost_per_correct_investigation']
+    assert Decimal(data['value_usd'])==Decimal('.37')
+    assert data['correct_first_attempts']==1 and data['cost_attempts']==4
+    assert data['outcome_observed']==data['slots']==1
+    assert 'Cost per correct USD' in contract_report.write_report(tmp_path)
+    evaluate._append(tmp_path/'contract-judgments.jsonl',{**grade,'review':{**review,'actionable_success':False},'judge_cost_usd':.01})
+    data=contract_report.summarize(tmp_path,resamples=10)['systems']['agent']['cost_per_correct_investigation']
+    assert data['value_usd'] is None and data['undefined_reason']=='zero_successes'
+    evaluate._append(tmp_path/'contract-judgments.jsonl',{**grade,'error':'invalid','judge_cost_usd':.01,'reserved_usd':.1})
+    data=contract_report.summarize(tmp_path,resamples=10)['systems']['agent']['cost_per_correct_investigation']
+    assert data['value_usd'] is None and data['unknown_or_uncertain_cost_attempts']==1
+    assert data['undefined_reason']=='incomplete_cost'
+    config['task_ids'].append(tasks[1]['id'])
+    (tmp_path/'config.json').write_text(json.dumps(config))
+    data=contract_report.summarize(tmp_path,resamples=10)['systems']['agent']['cost_per_correct_investigation']
+    assert data['value_usd'] is None and data['outcome_observed']<data['slots']

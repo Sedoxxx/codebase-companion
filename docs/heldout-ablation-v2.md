@@ -86,3 +86,9 @@ Attempt-time reservations are diagnostics; only the shared ledger establishes a
 current balance. No model gain, human agreement or completed paid evaluation is
 claimed by this implementation. Keep the PR as `Refs #15` until real results and
 accounting evidence exist.
+
+Cost per correct investigation divides all recorded agent, contract-judge and
+legacy-judge charges (including failed attempts and retries) by correct first
+agent attempts. It is undefined when any outcome or cost is missing/uncertain,
+or when there are zero successes. The JSON records numerator, denominator and
+coverage separately; a known subtotal is never substituted for the complete cost.

@@ -88,10 +88,13 @@ def judge_contract(task, answer, snapshot, settings, *, context=None, _event_sin
         if review['actionable_success'] is True:
             if not answer.strip() or any(item['covered'] is not True for item in data['items']):
                 raise ValueError('positive success requires an answer and complete checklist')
-            if task['expected_decision']=='answer' and not review['claim_support']:
-                raise ValueError('positive source answer needs supported factual claims')
-            if task['expected_decision']=='clarify' and not asked:
-                raise ValueError('positive clarification task requires an observed question')
+            if task['expected_decision']=='answer' and (not review['claim_support'] or data['decision'] != 'answer'):
+                raise ValueError('positive source answer needs an answer decision and supported factual claims')
+            if task['expected_decision']=='clarify':
+                if not asked or review['targeted_clarification'] is not True:
+                    raise ValueError('positive clarification task requires an observed targeted question')
+                if data['decision'] == 'answer' and not reply_available:
+                    raise ValueError('positive clarified answer requires an observed successful reply')
             if data['decision']=='unknown':
                 raise ValueError('unknown decision cannot establish success')
             if task['expected_decision']=='abstain' and data['decision']!='abstain':

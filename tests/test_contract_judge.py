@@ -81,3 +81,20 @@ def test_abstention_must_be_explicit(monkeypatch):
     fake(monkeypatch,LABELS)
     with pytest.raises(ValueError,match='abstention'):
         judge.judge_contract({**TASK,'expected_decision':'abstain'},'answer',None,Settings())
+
+
+@pytest.mark.parametrize('targeted',[False,None])
+def test_positive_clarification_rejects_untargeted_or_unknown_question(monkeypatch,targeted):
+    fake(monkeypatch,{**LABELS,'targeted_clarification':targeted})
+    context=dict(asked_user=True,clarification=[dict(event='tool_call'),
+        dict(event='tool_result',observation='Developer reply: Use A',ok=True)])
+    with pytest.raises(ValueError,match='targeted') as error:
+        judge.judge_contract({**TASK,'expected_decision':'clarify'},'answer',None,Settings(),context=context)
+    assert error.value.events==EVENTS
+
+
+def test_positive_answer_task_rejects_wrong_actual_decision(monkeypatch):
+    fake(monkeypatch,{**LABELS,'decision':'clarify'})
+    with pytest.raises(ValueError,match='answer decision') as error:
+        judge.judge_contract(TASK,'answer',None,Settings())
+    assert error.value.events==EVENTS
