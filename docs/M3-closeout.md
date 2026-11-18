@@ -36,5 +36,10 @@ The review workflow passed 404 offline tests (one skipped) when implemented. The
 were checked for 50 complete item verdicts, 12 complete answer verdicts and source rationales, and
 their committed-byte hashes were verified. No paid calls or evaluation reruns were needed.
 
+After the final report-label change, all 11 focused review tests passed and `git diff --check` passed.
+A repeat full-suite attempt was interrupted while loading installed AnyIO pytest-plugin bytecode;
+it produced no new full-suite verdict. The earlier 404-test result is historical validation of the
+workflow before this final formatting and documentation update.
+
 Publication must follow AGENTS.md: a separate branch, explicit authorization to push/open a PR,
 then the required review/checks before merge. Local commits do not close the delivery gate.
