@@ -83,6 +83,21 @@ def test_kappa():
     assert human_review._kappa([(True, True)]) is None
 
 
+def test_named_review_uses_its_own_labels_without_changing_human_files(tmp_path):
+    out = _copy_m2(tmp_path)
+    review = human_review.sample(out, per_system=1, seed=1)
+    _fill(review)
+    for name in ['items', 'answers']:
+        shutil.copy(review / f'{name}.csv', review / f'{name}.validator.csv')
+        (review / f'{name}.csv').write_text('user work must stay untouched')
+    text = human_review.agreement(out, 'validator')
+    assert 'coverage validator / judge' in text
+    assert 'coverage human / judge' not in text
+    assert json.loads((review / 'agreement.validator.json').read_text())['label_set'] == 'validator'
+    assert (review / 'items.csv').read_text() == 'user work must stay untouched'
+    assert (review / 'answers.csv').read_text() == 'user work must stay untouched'
+
+
 @pytest.mark.parametrize('file,mutation', [
     ('items.csv', 'missing'), ('items.csv', 'duplicate'),
     ('answers.csv', 'missing'), ('answers.csv', 'duplicate'),

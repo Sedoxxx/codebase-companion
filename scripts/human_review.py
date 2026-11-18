@@ -266,8 +266,8 @@ def agreement(out: Path, label_set: str = "") -> str:
         lines.append("## Item disagreements\n")
         lines += [f"- {d}" for d in disagreements]
     lines.append("\n## Per answer\n")
-    lines.append("| sample | system | task | run | coverage human / judge | critical human / judge | "
-                 "recommendation human / judge | pass human / judge |")
+    lines.append(f"| sample | system | task | run | coverage {who} / judge | critical {who} / judge | "
+                 f"recommendation {who} / judge | pass {who} / judge |")
     lines.append("|---|---|---|---|---|---|---|---|")
     for p in per_answer:
         lines.append(f"| {p['sample_id']} | {p['system']} | {p['task_id']} | {p['run']} | "

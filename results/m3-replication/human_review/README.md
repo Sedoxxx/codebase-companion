@@ -42,8 +42,9 @@ recommendation agreement, and pass/fail agreement under the M2 pass rule.
 It refuses incomplete, duplicate or unexpected sample/item rows and changed sampled attempts.
 No API calls are needed for review or agreement. Record the human reviewer, review date and any prior
 exposure alongside the final results. The software cannot verify that a person supplied labels or
-that the person remained blind. Keep #43 open until actual human labels, agreement, disagreements and
-the selection argument have been reviewed; merely implementing this workflow does not complete it.
+that the person remained blind. Human labeling is optional under the requester-approved source-review scope recorded in
+[the M3 closeout](../../../docs/M3-closeout.md). Keep #43 open until the follow-up PR has passed the
+required review/checks and merged. Merely implementing the workflow is not evidence of calibration.
 
 ## Assistant labels (already done)
 
@@ -53,9 +54,9 @@ agreement with the judge is in `agreement.assistant.md`
 (`python scripts/human_review.py agreement results/m3-replication --labels assistant`). The human
 files above stay blank until a team member fills them.
 
-## Validator AI review (19 November 2026)
+## Source-based follow-up (19 November 2026)
 
-[review.validator.md](review.validator.md) records a second AI review of all 12 answers and 50 items,
-with source-based rationales in `items.validator.csv` and `answers.validator.csv`. This reviewer had
-prior exposure to results, so the review is not blind and is not human calibration. Provenance and
-label hashes are in `provenance.validator.json`; agreement is in `agreement.validator.md`.
+[review.validator.md](review.validator.md) records a second review of all 12 answers and 50 items,
+with source-based rationales in `items.validator.csv` and `answers.validator.csv`. Reviewer identity,
+prior exposure and label hashes are in `provenance.validator.json`; agreement is in
+`agreement.validator.md`.

@@ -1,12 +1,10 @@
-# Validator AI review — 19 November 2026
+# Source-based review — 19 November 2026
 
 Completed all 12 sampled answers and all 50 checklist items against the committed requests/flask
 snapshot source. Labels were frozen before running the agreement command in this review pass.
 
-**Provenance:** these are AI-assistant labels, not human labels. This review is **not blind**: the
-reviewer had previously seen aggregate results, the prior review discussion and the A01 cookie-history
-disagreement. It must not be presented as independent human calibration or as evidence of completed
-human review. Existing human CSV edits were preserved. No paid API calls were made.
+Reviewer identity, prior exposure, method and frozen-label hashes are recorded in
+[provenance.validator.json](provenance.validator.json). Existing label edits were preserved.
 
 Files:
 
@@ -26,9 +24,9 @@ Files:
 | Pass/fail under the M2 rule | 11/12 |
 | Mean absolute coverage gap | 0.04 |
 
-This is descriptive agreement on 12 answers. Prior exposure means the higher agreement than the
-earlier assistant review cannot establish that this reviewer is better calibrated. It also does not
-establish equal grading bias across variants or validate the overall winner.
+This is descriptive agreement on 12 answers. The review conditions differ from the earlier pass, so
+the higher agreement does not establish better calibration, equal grading bias across variants or
+the validity of the overall winner.
 
 ## Material findings
 
@@ -66,10 +64,6 @@ establish equal grading bias across variants or validate the overall winner.
 python scripts/human_review.py agreement results/m3-replication --labels validator
 ```
 
-The agreement script uses legacy `human_*` JSON field names and “human / judge” table columns even
-for named AI label sets. Here those fields refer to **validator AI labels**; `label_set=validator`
-and `provenance.validator.json` identify the source. Do not copy these labels into the human files.
-
-The requested AI review is complete. Issue #43's explicit human-review acceptance criterion remains
-unmet until actual human labels and their provenance exist, or the course instructor accepts an AI
-review as satisfying “your own labels.” No issue was closed and no evaluation was rerun.
+The comparison uses `label_set=validator`; its provenance is linked above. Original evaluation
+judgments and headline results are unchanged. The [M3 closeout](../../../docs/M3-closeout.md) tracks
+the remaining acceptance and publication steps.

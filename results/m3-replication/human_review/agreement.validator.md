@@ -20,7 +20,7 @@ On items where they differ, the judge was stricter 1 times and the validator lab
 
 ## Per answer
 
-| sample | system | task | run | coverage human / judge | critical human / judge | recommendation human / judge | pass human / judge |
+| sample | system | task | run | coverage validator / judge | critical validator / judge | recommendation validator / judge | pass validator / judge |
 |---|---|---|---|---|---|---|---|
 | A01 | clarify | R11 | 2 | 0.75 / 1.00 | True / True | 1 / 2 | False / False |
 | A02 | clarify | F08 | 3 | 0.75 / 0.75 | False / False | 2 / 1 | True / True |
