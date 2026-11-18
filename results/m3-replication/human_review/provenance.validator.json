@@ -1,0 +1,13 @@
+{
+  "reviewer_type": "AI assistant",
+  "label_set": "validator",
+  "review_date": "2026-11-19",
+  "blind": false,
+  "prior_exposure": "Reviewer previously read aggregate results, prior review discussion and the reported A01 cookie-history disagreement. No key, existing assistant-label CSV or per-answer judgment file was opened during this labeling pass before label freeze.",
+  "method": "Read all 12 answers and all 50 checklist points, inspect committed requests/flask snapshot code, apply existing M2 core-point rubric. No paid model calls. Human CSV edits preserved.",
+  "sheet_sha256": "d64574aac1edb9f479488ce70953456bc628c539333875f5540b652e50fd6f1d",
+  "labels_sha256": {
+    "items.validator.csv": "050460a4a7223c372ff74619fd8b235b28bc58332959292e00f13f528f2fe44f",
+    "answers.validator.csv": "767fc6096d3004cf45d73a64fcdb91a87d642e323c04a600e7bba11d17c36099"
+  }
+}

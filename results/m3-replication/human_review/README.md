@@ -52,3 +52,10 @@ before `key.json` or the judgments were opened. They are not human labels. Their
 agreement with the judge is in `agreement.assistant.md`
 (`python scripts/human_review.py agreement results/m3-replication --labels assistant`). The human
 files above stay blank until a team member fills them.
+
+## Validator AI review (19 November 2026)
+
+[review.validator.md](review.validator.md) records a second AI review of all 12 answers and 50 items,
+with source-based rationales in `items.validator.csv` and `answers.validator.csv`. This reviewer had
+prior exposure to results, so the review is not blind and is not human calibration. Provenance and
+label hashes are in `provenance.validator.json`; agreement is in `agreement.validator.md`.
