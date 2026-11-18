@@ -81,3 +81,66 @@ def test_kappa():
     assert human_review._kappa([(True, True), (False, False)]) == 1
     assert human_review._kappa([(True, False), (False, True)]) == -1
     assert human_review._kappa([(True, True)]) is None
+
+
+@pytest.mark.parametrize('file,mutation', [
+    ('items.csv', 'missing'), ('items.csv', 'duplicate'),
+    ('answers.csv', 'missing'), ('answers.csv', 'duplicate'),
+])
+def test_agreement_rejects_incomplete_or_duplicate_samples(tmp_path, file, mutation):
+    out = _copy_m2(tmp_path)
+    review = human_review.sample(out, per_system=1, seed=1)
+    _fill(review)
+    path = review / file
+    rows = human_review._read_csv(path)
+    rows = rows[1:] if mutation == 'missing' else rows + [rows[0]]
+    human_review._save_csv(path, rows)
+    with pytest.raises(SystemExit, match='exactly one row'):
+        human_review.agreement(out)
+    assert not (review / 'agreement.json').exists()
+
+
+def test_agreement_rejects_changed_attempt(tmp_path):
+    out = _copy_m2(tmp_path)
+    review = human_review.sample(out, per_system=1, seed=1)
+    _fill(review)
+    key = json.loads((review / 'key.json').read_text())
+    next(iter(key.values()))['attempt_id'] = 'different-answer'
+    (review / 'key.json').write_text(json.dumps(key))
+    with pytest.raises(SystemExit, match='sampled attempt changed'):
+        human_review.agreement(out)
+
+
+def test_review_pauses_and_resumes_without_unblinding(tmp_path, monkeypatch, capsys):
+    out = _copy_m2(tmp_path)
+    review = human_review.sample(out, per_system=1, seed=1)
+    # Guided entry must function with no access to judgments or the sample key.
+    (review / 'key.json').unlink()
+    (out / 'judgments.jsonl').unlink()
+    answers = iter(['invalid', 'yes', 'q'])
+    monkeypatch.setattr('builtins.input', lambda _: next(answers))
+    human_review.review(out)
+    labels = human_review._read_csv(review / 'items.csv')
+    assert labels[0]['covered'] == 'yes' and labels[1]['covered'] == ''
+    assert 'Paused' in capsys.readouterr().out
+    # Resume skips the first label, keeps it, and completes the remaining entries.
+    # Each answer also has two questions; interleave using the CSV sample order.
+    values = []
+    for answer in human_review._read_csv(review / 'answers.csv'):
+        values += ['no' for item in labels
+                   if item['sample_id'] == answer['sample_id'] and not item['covered']]
+        values += ['no', '2']
+    answers = iter(values)
+    human_review.review(out)
+    assert human_review._read_csv(review / 'items.csv')[0]['covered'] == 'yes'
+    assert all(a['recommendation'] == '2' for a in human_review._read_csv(review / 'answers.csv'))
+    assert 'entries complete' in capsys.readouterr().out
+
+
+def test_sample_never_overwrites_existing_packet(tmp_path):
+    out = _copy_m2(tmp_path)
+    review = human_review.sample(out, per_system=1, seed=1)
+    original = {p.name: p.read_bytes() for p in review.iterdir()}
+    with pytest.raises(FileExistsError):
+        human_review.sample(out, per_system=2, seed=999)
+    assert original == {p.name: p.read_bytes() for p in review.iterdir()}

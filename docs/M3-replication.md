@@ -190,9 +190,11 @@ more repetitions. That would show whether the instruction or the tool is doing t
 - **Who labeled (provenance):** the labels were produced blind by an AI assistant from the blind
   sheet and the snapshot source, before `key.json` or the judgments were opened. They are stored
   separately (`items.assistant.csv`, `answers.assistant.csv`) and are **not** human labels.
-- **Human slot kept open:** the human label files `items.csv` / `answers.csv` stay blank. A team
-  member can fill them, and `python scripts/human_review.py agreement results/m3-replication` reports
-  human agreement the same way.
+- **Human review pending (#43):** the human label files `items.csv` / `answers.csv` stay blank. A team
+  member should run `python scripts/human_review.py review results/m3-replication` for resumable blind
+  entry, then `python scripts/human_review.py agreement results/m3-replication`. The latter validates
+  sample completeness before reporting human agreement. See the review packet README for the rubric
+  and provenance requirements. Assistant agreement does not complete #43's human-review criterion.
 
 Command and full output:
 `python scripts/human_review.py agreement results/m3-replication --labels assistant`
@@ -226,12 +228,14 @@ Command and full output:
 
 **Consequence for the comparison:**
 
-- The judge's systematic strictness affects all variants alike, so it lowers absolute pass rates but
-  does not favor one variant.
-- The disagreements are spread over `agent` (A04, A10), `verify` (A05, A09) and `clarify` (A01), and
-  none of them involves `callers`. So they do not change the selection in section 5.
-- A **human** label pass on the same sheet is still worthwhile. Until it exists, we do not claim a
-  human agreement rate. The M2 spot check is historical and is not reused as M3 evidence.
+- This small assistant-labeled sample does not establish equal judge bias across variants. Absolute
+  scores and the ranking may be sensitive to grading decisions; the 8/12 pass/fail agreement makes
+  that uncertainty material.
+- The observed disagreements involve `agent` (A04, A10), `verify` (A05, A09) and `clarify` (A01),
+  but none involves `callers`. That observation does not establish that the selection is unaffected
+  across the full evaluation sample.
+- A **human** label pass is still required by #43. Until it exists, we do not claim a human agreement
+  rate or completed calibration. The M2 spot check is historical and is not reused as M3 evidence.
 - Danil's purposive packet in [results/m3-eval/human_review/](../results/m3-eval/human_review/README.md)
   remains available for targeted analysis.
 
