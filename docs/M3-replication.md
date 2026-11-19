@@ -140,31 +140,34 @@ before the one-sentence prompt-injection addition to the judge prompt.
 A rational agent maximizes the *expected* value of this measure given what it knows. Here, what we
 know is the pooled evidence from both runs.
 
-**Winner: `callers`.**
+**Exploratory M3 winner: `callers`; the deployment default remains `agent`.**
 
 1. **Expected pass rate:** highest pooled pass rate (84.7% vs 79.9%) and higher in *both* runs.
 2. **Critical errors:** fewest, 4 vs 7 for the baseline and 11 for `clarify`.
 3. **Reliability:** best pooled pass^2 (76%) and pass^3 (70% vs 62%). A developer who retries gets a
    good answer more consistently.
-4. **Cost:** practically equal to the baseline: $0.0020–0.0021 vs $0.0019–0.0020 per task, and
-   21–22 s vs 20–24 s. Unlike `clarify` (+16% cost, forced extra call) and `verify` (+37% cost,
-   +38% latency), it adds no mandatory step. Its tool costs only when the model chooses it, which is rare.
+4. **Cost and latency:** pooled agent execution cost is $0.002054 versus $0.001955 per task
+   (+5.0%, or $0.000099 per task), while mean latency is 21.64 versus 21.90 seconds. These are
+   settled execution costs; judging and unresolved charges are reported separately. There is no
+   mandatory extra step, and the caller tool is used rarely.
 
-So `callers` is at least as good as the baseline on every component of the measure, at about the
-same price. Picking it maximizes expected value. `verify` is dominated: lower pass rate and highest
-cost, even though it ties on critical errors. `clarify` raises the pass rate a little but has the most
-critical errors, the dimension we weight most.
+The exploratory tradeoff is a +4.86 percentage-point pass-rate estimate and three fewer observed
+critical errors for roughly $0.10 more agent execution cost per 1,000 tickets. That is a plausible
+candidate for the M1 goal of useful, reliable advice under bounded cost. It is not strict dominance:
+the baseline is cheaper, and `verify` has higher claim precision despite its lower pass rate and
+higher cost. `clarify` improves the pass-rate point estimate but has the most critical errors.
 
 **How strong is this?** Not strong:
 
 - The pooled pass-rate CI for `callers` includes zero (−2.1 to +13.2), so the gain is not proven.
 - That means our strict preregistered gate ("improvement exceeds plausible run-to-run variation")
   is **not** met.
-- The choice is still rational because switching costs almost nothing. With equal cost, the higher
-  expected pass rate and fewer expected critical errors decide, and keeping the baseline would mean
-  knowingly choosing the lower point estimate on every quality dimension.
-- If `callers` were clearly more expensive, the gate would apply and we would keep the baseline. That
-  is exactly what run B alone suggested before the pooled data existed.
+- Under the preregistered promotion rule we therefore **retain `agent` as the deployment default**.
+  The small measured execution-cost increment does not make the quality uncertainty disappear.
+- Naming `callers` the exploratory M3 winner is a post-evaluation expected-value judgment, not a
+  successful preregistered promotion. No new cost tolerance or scalar utility was preregistered;
+  this selection must not be presented as if one had been. A confirmatory study would need its own
+  frozen decision rule and sample.
 
 **What we do not claim:**
 
@@ -182,58 +185,62 @@ more repetitions. That would show whether the instruction or the tool is doing t
   schema and pass rule. Since M2 the judge prompt has one added sentence that treats inputs as data,
   not instructions (prompt-injection safety). Both runs used this identical version.
 
-### Sample and labels
+### Sample and review passes
 
-- **Sample:** [results/m3-replication/human_review/](../results/m3-replication/human_review/README.md)
-  is a random stratified sample of run B: 12 answers (3 per variant, seed 2026), 50 checklist items.
-  It was drawn before any judge output was inspected, and variant names and verdicts are hidden.
-- **Who labeled (provenance):** the labels were produced blind by an AI assistant from the blind
-  sheet and the snapshot source, before `key.json` or the judgments were opened. They are stored
-  separately (`items.assistant.csv`, `answers.assistant.csv`) and are **not** human labels.
-- **Human slot kept open:** the human label files `items.csv` / `answers.csv` stay blank. A team
-  member can fill them, and `python scripts/human_review.py agreement results/m3-replication` reports
-  human agreement the same way.
+The review packet contains 12 answers (3 per variant, seed 2026) and 50 checklist items. Its sheet
+hides variant names and judge verdicts. Two source-based review passes are preserved; neither replaces
+the original experiment's judgments. Reviewer identity, prior exposure and method are documented in
+the [packet README](../results/m3-replication/human_review/README.md) and the second pass's
+[provenance record](../results/m3-replication/human_review/provenance.validator.json).
 
-Command and full output:
-`python scripts/human_review.py agreement results/m3-replication --labels assistant`
-([agreement.assistant.md](../results/m3-replication/human_review/agreement.assistant.md)).
+| measure | original review (`assistant`) | source-based follow-up (`validator`) |
+|---|---:|---:|
+| checklist items | 45/50 (90%) | 48/50 (96%) |
+| Cohen's kappa on items | 0.49 | 0.83 |
+| critical-error flag | 11/12 | 12/12 |
+| recommendation score (0–2), exact | 11/12 | 10/12 |
+| task pass / fail (M2 rule) | 8/12 | 11/12 |
+| mean absolute coverage gap | 0.10 | 0.04 |
 
-### Agreement
+Reports: [original agreement](../results/m3-replication/human_review/agreement.assistant.md),
+[follow-up agreement](../results/m3-replication/human_review/agreement.validator.md),
+[source-based rationale](../results/m3-replication/human_review/review.validator.md).
 
-| measure | judge vs assistant labels |
-|---|---|
-| checklist items | **45/50 (90%)** |
-| Cohen's kappa on items | 0.49 |
-| critical-error flag | 11/12 |
-| recommendation score (0–2), exact | 11/12 |
-| task pass / fail (M2 rule) | 8/12 |
-| mean absolute coverage gap | 0.10 |
+### Disagreements and their consequences
 
-**What the disagreements are:**
+- **A01: cookie history.** The follow-up confirms the critical execution-order error:
+  `Session.send` extracts preexisting history cookies before following redirects, not after the
+  redirect generator finishes (`sessions.py:712-734`). It also marks the corresponding checklist
+  item uncovered, where the judge accepted it. The original review missed the critical error.
+- **A04: timeout defaults.** The follow-up accepts the core initialization point in item b, while
+  retaining the missing `Session.send` path and pickling limitation. Coverage becomes .75 rather
+  than the judge's .50, changing this one reviewed answer from fail to pass.
+- **A02: recommendation.** Both raters find the automatic-call fact missing. The follow-up scores
+  the concrete nested-configuration example 2 rather than the judge's 1. A01's recommendation is
+  scored 1 rather than 2 because its execution explanation is misleading.
+- **A05/A10: omitted execution branches.** The follow-up agrees with the judge that the single-instance
+  Flask discovery branch, context-push steps and teardown ordering details must be described rather
+  than supplied as citations alone.
+- **A08: gold wording.** Even with redirects disabled, `Session.send` calls `resolve_redirects` with
+  `yield_requests=True` to prepare `Response.next`, without sending a follow-up. The gold's “only
+  calls” wording is imprecise. This is documented without changing the frozen checklist or judgments.
 
-- **4 of 5 item disagreements:** the judge was stricter. It required every detail of a checklist
-  fact, where the labels accepted the core point: `__attrs__` for pickling (A04), "a single Flask
-  instance" (A05), `handle_exception` and blueprint teardown order (A10).
-- **1 item:** the labels were stricter (A09 a).
-- **The only critical-error disagreement (A01, `clarify` R11) is a labeling miss, not a judge error.**
-  After unblinding we checked the judge's reason against `sessions.py:712-724`: `Session.send`
-  extracts `r.history` cookies *before* `resolve_redirects` runs. The answer's claim of a post-redirect
-  history sweep is therefore wrong, as the judge said.
-- **Kappa is only moderate although raw agreement is 90%,** because 46 of 50 items are "covered". At
-  that prevalence a few disagreements weigh heavily on kappa.
-- **Pass/fail agrees on 8/12:** the item-level strictness pushes three answers just under the 0.75
-  coverage line (A04, A09, A10), and A01 fails on the critical flag.
+The source-based follow-up disagrees on pass/fail for one baseline answer. If only that reviewed
+answer were substituted, baseline pooled passes would change from 115/144 to 116/144 and the callers
+lead from 7/144 to 6/144. This is a sensitivity illustration, not a corrected population estimate:
+unsampled disagreements remain unknown, and no headline results or confidence intervals were replaced.
+Review conditions differ between passes, so their agreement rates cannot rank reviewer reliability.
+The sample does not establish equal judge bias across variants or a stable population ranking.
 
-**Consequence for the comparison:**
+### Offline reproduction
 
-- The judge's systematic strictness affects all variants alike, so it lowers absolute pass rates but
-  does not favor one variant.
-- The disagreements are spread over `agent` (A04, A10), `verify` (A05, A09) and `clarify` (A01), and
-  none of them involves `callers`. So they do not change the selection in section 5.
-- A **human** label pass on the same sheet is still worthwhile. Until it exists, we do not claim a
-  human agreement rate. The M2 spot check is historical and is not reused as M3 evidence.
-- Danil's purposive packet in [results/m3-eval/human_review/](../results/m3-eval/human_review/README.md)
-  remains available for targeted analysis.
+```bash
+python scripts/human_review.py agreement results/m3-replication --labels assistant
+python scripts/human_review.py agreement results/m3-replication --labels validator
+```
+
+For the remaining acceptance and publication status, see [M3 closeout](M3-closeout.md). A team member
+can resume the separate review files with `python scripts/human_review.py review results/m3-replication`.
 
 ## 7. Limitations
 
@@ -242,7 +249,7 @@ Command and full output:
   transfer to unfamiliar code.
 - **One judge model,** also the strongest model in the project.
 - **Two ledgers** must be combined for the $200 accounting.
-- **Agreement labels are assistant labels,** not human ones (section 6); 12 answers is a small sample.
+- **Calibration sample:** 12 answers, with different review conditions across passes (section 6 and linked provenance).
 
 ## 8. Reproduce
 

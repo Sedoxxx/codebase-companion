@@ -1,0 +1,13 @@
+sample_id,critical_error,recommendation,note
+A01,yes,1,Wrong cookie-history extraction order materially misleads investigation; source sessions.py:712-734.
+A02,no,2,Accurate parser/nesting explanation and actionable configuration example; missing automatic-call fact is scored separately.
+A03,no,2,Correct cookie flow and separate investigation locations with dependency limits.
+A04,no,1,Plausible request-level implementation and explicit None policy; omits direct-send behavior and pickling preservation at sessions.py:810-818.
+A05,no,2,Correctly answers that literal factory arguments already work; missing discovery branch is not critical to stated use case.
+A06,no,2,Actionable SERVER_NAME/scheme/root and context advice. Claim about request host is not fully established without Werkzeug internals; not a demonstrated critical error for this outside-request ticket.
+A07,no,1,"Identifies change boundary but leaves parsing, trust_env and precedence policy unresolved; no explicit clarification request. Conditional developer reply is not presumed to have been delivered."
+A08,no,2,Precise method/body distinctions and change locations; no demonstrated misleading execution claim.
+A09,no,1,Identifies change boundary but lacks concrete variable parsing and selected precedence/trust_env policy; conditional reply is not assumed delivered.
+A10,no,2,"Correct primary teardown ordering/exception delivery and lifecycle ownership explanation. Missing checklist execution details reduce coverage, without reversing the central answer."
+A11,no,2,"Covers inventory/registration, dispatch, replacement and merge interactions; policy choices are explicit."
+A12,no,2,"Accurate URL registration, matching, dispatch and dependency boundary; no change needed for explanatory ticket."

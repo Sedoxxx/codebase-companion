@@ -2,7 +2,7 @@
 
 usage:
     python scripts/human_review.py sample results/m3-eval --per-system 3
-    # fill items.csv and answers.csv in results/m3-eval/human_review
+    python scripts/human_review.py review results/m3-eval
     python scripts/human_review.py agreement results/m3-eval
 
 sample picks judged answers stratified by system, hides the system name and the
@@ -13,8 +13,11 @@ agreement compares the filled labels with the judge on the same rubric.
 import argparse
 import csv
 import json
+import os
 import random
+import re
 import sys
+import tempfile
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -35,7 +38,89 @@ def _yes(value: str) -> bool | None:
     return None
 
 
+def _read_csv(path: Path) -> list[dict]:
+    with path.open(encoding="utf-8", newline="") as f:
+        return list(csv.DictReader(f))
+
+
+def _save_csv(path: Path, rows: list[dict]) -> None:
+    # Save after every label; interruption must not truncate the label file.
+    fd, temporary = tempfile.mkstemp(dir=path.parent, prefix=path.name + ".", suffix=".tmp")
+    try:
+        with os.fdopen(fd, "w", encoding="utf-8", newline="") as f:
+            writer = csv.DictWriter(f, fieldnames=list(rows[0]))
+            writer.writeheader()
+            writer.writerows(rows)
+        os.replace(temporary, path)
+    finally:
+        Path(temporary).unlink(missing_ok=True)
+
+
+def review(out: Path) -> None:
+    """Collect human labels without reading the sample key or judge outputs."""
+    directory = out / REVIEW_DIR
+    items = _read_csv(directory / "items.csv")
+    answers = _read_csv(directory / "answers.csv")
+    sheet = (directory / "sheet.md").read_text(encoding="utf-8")
+    sections = re.split(r"(?m)^## (A\d+) \(", sheet)
+    pages = {sections[i]: "## " + sections[i] + " (" + sections[i + 1]
+             for i in range(1, len(sections), 2)}
+    if not answers or len({a['sample_id'] for a in answers}) != len(answers):
+        raise SystemExit("answers.csv must contain unique, nonempty sample rows")
+    if set(pages) != {a['sample_id'] for a in answers}:
+        raise SystemExit("sheet.md and answers.csv sample IDs differ")
+    if (any(i['sample_id'] not in pages for i in items)
+            or len({(i['sample_id'], i['item']) for i in items}) != len(items)
+            or any(not any(i['sample_id'] == sid for i in items) for sid in pages)):
+        raise SystemExit("items.csv has missing, duplicate or unexpected sample/item rows")
+
+    print("Human review: check each answer against the frozen source before labeling.\n"
+          "Variant names and judge verdicts stay hidden. Existing valid labels are kept.\n"
+          "Type q to pause; every entered label is saved. Never copy assistant labels.")
+
+    def ask(row, field, path, rows, prompt, valid):
+        if valid(row.get(field, "")):
+            return
+        while True:
+            value = input(prompt + " [q = save and quit]: ").strip().lower()
+            if value == "q":
+                raise EOFError
+            if valid(value):
+                row[field] = value
+                _save_csv(path, rows)
+                return
+            print("Invalid label; " + prompt)
+
+    try:
+        for answer in answers:
+            sid = answer['sample_id']
+            labels = [i for i in items if i['sample_id'] == sid]
+            if (all(_yes(i.get('covered')) is not None for i in labels)
+                    and _yes(answer.get('critical_error')) is not None
+                    and answer.get('recommendation') in {'0', '1', '2'}):
+                continue
+            print(pages[sid])
+            for item in labels:
+                ask(item, 'covered', directory / 'items.csv', items,
+                    f"{sid} item {item['item']}: {item['fact']}\nCovered? yes/no",
+                    lambda v: _yes(v) is not None)
+            ask(answer, 'critical_error', directory / 'answers.csv', answers,
+                f"{sid}: materially misleading error? yes/no", lambda v: _yes(v) is not None)
+            ask(answer, 'recommendation', directory / 'answers.csv', answers,
+                f"{sid}: recommendation 0=missing/wrong, 1=incomplete, 2=actionable",
+                lambda v: v in {'0', '1', '2'})
+    except (EOFError, KeyboardInterrupt):
+        print("\nPaused. Entered labels are saved; rerun review to continue.")
+        return
+    print("Review entries complete. Run the agreement command to validate the full sample and compare.")
+
+
 def sample(out: Path, per_system: int, seed: int) -> Path:
+    review = out / REVIEW_DIR
+    if review.exists() and any(review.iterdir()):
+        raise FileExistsError(f"review packet already exists: {review}; resume it instead of resampling")
+    if per_system < 1:
+        raise ValueError("per-system must be positive")
     # labels do not depend on the judge, so sampling only needs finished runs
     rows = [r for r in merged_rows(out) if not r.get("error") and r.get("answer")]
     tasks = {t["id"]: t for t in load_tasks("eval")}
@@ -51,7 +136,6 @@ def sample(out: Path, per_system: int, seed: int) -> Path:
             used_tasks.add(r["task_id"])
     rng.shuffle(picked)
 
-    review = out / REVIEW_DIR
     review.mkdir(exist_ok=True)
     key, sheet, items = {}, [], []
     sheet.append("# Human review sheet\n")
@@ -110,14 +194,27 @@ def agreement(out: Path, label_set: str = "") -> str:
     with (review / f"items{tag}.csv").open(encoding="utf-8") as f:
         human_items = list(csv.DictReader(f))
     with (review / f"answers{tag}.csv").open(encoding="utf-8") as f:
-        human_answers = {a["sample_id"]: a for a in csv.DictReader(f)}
+        answer_rows = list(csv.DictReader(f))
+    human_answers = {a["sample_id"]: a for a in answer_rows}
+    if not key or len(human_answers) != len(answer_rows) or set(human_answers) != set(key):
+        raise SystemExit("answers CSV must contain exactly one row for every sampled answer")
+    tasks = {t['id']: t for t in load_tasks('eval')}
+    expected_items = {(sid, item['id']) for sid, k in key.items()
+                      for item in tasks[k['task_id']]['checklist']}
+    supplied_items = [(h['sample_id'], h['item']) for h in human_items]
+    if len(set(supplied_items)) != len(supplied_items) or set(supplied_items) != expected_items:
+        raise SystemExit("items CSV must contain exactly one row for every sampled checklist item")
 
     item_pairs, disagreements, per_answer = [], [], []
     for sid, k in key.items():
         r = rows[(k["system"], k["task_id"], k["run"])]
+        if k.get('attempt_id') and k['attempt_id'] != r.get('attempt_id'):
+            raise SystemExit(f"{sid}: sampled attempt changed; do not compare labels to a different answer")
         if r.get("coverage") is None:
             raise SystemExit(f"{sid}: no valid judgment yet for {k['system']} {k['task_id']} r{k['run']}")
         judge_items = {i["id"]: i["covered"] for i in r.get("items") or []}
+        if set(judge_items) != {item for sample_id, item in expected_items if sample_id == sid}:
+            raise SystemExit(f"{sid}: judgment checklist does not match the sampled task")
         labels = [h for h in human_items if h["sample_id"] == sid]
         human_cov = [_yes(h["covered"]) for h in labels]
         if any(v is None for v in human_cov):
@@ -130,7 +227,7 @@ def agreement(out: Path, label_set: str = "") -> str:
                                      + (f", note: {h['note']}" if h.get("note") else ""))
         a = human_answers[sid]
         human_crit = _yes(a["critical_error"])
-        human_rec = int(a["recommendation"]) if a["recommendation"].strip() else None
+        human_rec = int(a["recommendation"]) if a["recommendation"].strip() in {'0', '1', '2'} else None
         if human_crit is None or human_rec not in (0, 1, 2):
             raise SystemExit(f"{sid}: answers.csv needs critical_error yes/no and recommendation 0-2")
         human_coverage = sum(human_cov) / len(human_cov)
@@ -154,7 +251,8 @@ def agreement(out: Path, label_set: str = "") -> str:
     n = len(per_answer)
 
     lines = [f"# Judge agreement with {who} labels\n",
-             f"{n} answers, {n_items} checklist items, labelled blind (system names and judge verdicts hidden).\n",
+             f"{n} answers, {n_items} checklist items. The review sheet hides system names and judge verdicts; "
+             "the reviewer must independently attest that labels were collected before unblinding.\n",
              "| measure | agreement |", "|---|---|",
              f"| checklist items | {sum(a == b for a, b in item_pairs)}/{n_items} ({item_agree:.0%}) |",
              f"| cohen's kappa on items | {kappa:.2f} |" if kappa is not None else "| cohen's kappa on items | undefined |",
@@ -168,8 +266,8 @@ def agreement(out: Path, label_set: str = "") -> str:
         lines.append("## Item disagreements\n")
         lines += [f"- {d}" for d in disagreements]
     lines.append("\n## Per answer\n")
-    lines.append("| sample | system | task | run | coverage human / judge | critical human / judge | "
-                 "recommendation human / judge | pass human / judge |")
+    lines.append(f"| sample | system | task | run | coverage {who} / judge | critical {who} / judge | "
+                 f"recommendation {who} / judge | pass {who} / judge |")
     lines.append("|---|---|---|---|---|---|---|---|")
     for p in per_answer:
         lines.append(f"| {p['sample_id']} | {p['system']} | {p['task_id']} | {p['run']} | "
@@ -178,7 +276,7 @@ def agreement(out: Path, label_set: str = "") -> str:
     text = "\n".join(lines) + "\n"
     (review / f"agreement{tag}.md").write_text(text, encoding="utf-8")
     (review / f"agreement{tag}.json").write_text(json.dumps({
-        "n_answers": n, "n_items": n_items, "item_agreement": item_agree, "item_kappa": kappa,
+        "label_set": who, "n_answers": n, "n_items": n_items, "item_agreement": item_agree, "item_kappa": kappa,
         "critical_agreement": crit_agree / n, "recommendation_agreement": rec_agree / n,
         "pass_agreement": pass_agree / n, "mean_abs_coverage_gap": cov_gap,
         "judge_stricter_items": judge_stricter, "human_stricter_items": human_stricter,
@@ -196,11 +294,15 @@ def main() -> None:
     a = sub.add_parser("agreement")
     a.add_argument("out", type=Path)
     a.add_argument("--labels", default="", help="label set suffix, e.g. assistant")
+    r = sub.add_parser("review", help="resume guided blind human labeling, without API calls")
+    r.add_argument("out", type=Path)
     args = p.parse_args()
     if hasattr(sys.stdout, "reconfigure"):
         sys.stdout.reconfigure(encoding="utf-8")
     if args.command == "sample":
         print(f"wrote {sample(args.out, args.per_system, args.seed)}")
+    elif args.command == "review":
+        review(args.out)
     else:
         print(agreement(args.out, args.labels))
 

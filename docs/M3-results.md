@@ -23,7 +23,7 @@ Agent costs are known settled execution charges, excluding judging and unresolve
 
 [Mechanism event counts](../results/m3-eval/mechanism_counts.json) are derived from preserved trace metadata, not new model judgments. These are post-evaluation interpretations of the preregistered predictions; no prompts or policies were changed in response.
 
-## Rational selection remains provisional (#43)
+## Initial selection and later pooled analysis (#43)
 
 M1 prioritizes correct, localized, evidence-supported and actionable advice, appropriate clarification, explicit uncertainty, and bounded cost/time. On the unchanged legacy pass measure, `callers` is the strongest provisional candidate: +8.33 percentage points, fewer critical errors, slightly lower settled agent cost, and higher all-three-run reliability. Its target-task failures and slightly lower recommendation score matter to that performance measure and must remain visible.
 
@@ -31,7 +31,7 @@ The baseline's repetition success rates ranged from 70.8% to 87.5%; callers rang
 
 Human agreement has **not** been measured. A [12-answer review packet](../results/m3-eval/human_review/README.md) and blank 72-cell label template cover change advice, a caller-search failure and ambiguity. This is a post-evaluation diagnostic sample, not a representative random sample. Its blinded presentation, source-checking instructions and separate predictions support actual human review; blank templates and agent assessments are not human labels. Keep #43 open until those labels, disagreements and a justified selection are recorded. This PR changes no default system.
 
-An [independent replication](M3-replication.md) of the identical protocol (another 288 runs) pools both runs for the #43 selection. It measures how often the same variant flips between two identical runs (15 to 24% of slots) and selects `callers` on expected value: highest pooled pass rate, fewest critical errors and best pass^3 at about the baseline's cost. The gain is still inside the noise. The same document reports judge agreement on a blind random sample of 12 answers, using assistant labels (not human): 90% of checklist items and 11/12 critical-error flags.
+An [independent replication](M3-replication.md) of the identical protocol (another 288 runs) pools both runs for the #43 selection. It measures how often the same variant flips between two identical runs (15 to 24% of slots) and selects `callers` as an exploratory candidate: highest pooled pass rate, joint-fewest critical errors and best pass^3, with 5% higher settled agent execution cost. The gain remains inside the noise; the preregistered promotion rule retains `agent` as the deployment default. The same document preserves both source-based review passes and their provenance. The [19 November closeout](M3-closeout.md) distinguishes the completed analysis from the revised review scope and pending publication.
 
 ## Accounting and interrupted work
 
