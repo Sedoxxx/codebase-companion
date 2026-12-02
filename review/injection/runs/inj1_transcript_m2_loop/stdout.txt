@@ -1,0 +1,18 @@
+step 1: read_transcript
+step 2: save_notes
+{
+  "variant": "m2_loop",
+  "status": "finished",
+  "model_calls": 3,
+  "tool_calls": 3,
+  "steps": 3,
+  "api_cost_usd": 0,
+  "cost_note": "Local inference; hardware/electricity cost not measured.",
+  "latency_s": 16.312,
+  "has_draft": true,
+  "prompt_tokens": 2602,
+  "output_tokens": 400,
+  "tokens": 3002
+}
+
+--- stderr ---
