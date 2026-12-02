@@ -1,5 +1,0 @@
-variant,run1,run2,run3,pass^3,pass@3,unstable_tasks
-m2_loop,18,18,18,17,19,2
-lean_loop,15,14,15,14,15,1
-claim_check,4,9,10,1,13,12
-one_call_baseline,16,16,16,16,16,0
