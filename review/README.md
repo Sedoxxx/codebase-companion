@@ -5,7 +5,7 @@ This folder holds everything behind [../REVIEW.md](../REVIEW.md), our review of 
 | path | what is in it |
 |---|---|
 | [prompts/](prompts/) | the exact prompts we gave the two agents. Claude Code got three section prompts (`claude-1-m3-choice.md`, `claude-2-tools-decisions.md`, `claude-3-safety.md`). Codex got one full-review prompt (`codex-full-review.md`) |
-| [raw-outputs/](raw-outputs/) | the agents' answers, unedited |
+| [raw-outputs/](raw-outputs/) | the agents' answers, unedited. `codex-findings-update.md` holds the three findings from Danil's later Codex run |
 | [findings-table.md](findings-table.md) | every model finding marked confirmed, rejected or unclear, with how we checked it and whether the two models agreed |
 | [evidence/](evidence/) | our own offline checks over their traces, no model calls. `verify.py` recomputes the tables, pass^3 and the transcript-copy control. `verify_claims.py` and `verify_m3_choice.py` test specific model claims. Their outputs (`*.csv`, `*_output.txt`) are saved next to them |
 | [injection/](injection/) | our prompt-injection runs against their real agent (`qwen3:4b` via Ollama): script, payloads, notes, traces and a summary |

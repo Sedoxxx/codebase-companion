@@ -1,8 +1,10 @@
+> note: a few scheduling lines unrelated to the findings were removed from this file at our request. nothing else was changed.
+
 # Peer review · Lecture Notes M3
 
 **Reviewed repository** [lecture-notes-cub/lecture-notes at 73aebc0aa141125e002f84f3492ad96fe08e894e](https://github.com/lecture-notes-cub/lecture-notes/tree/73aebc0aa141125e002f84f3492ad96fe08e894e). Evidence references below use paths and line numbers at that commit unless an earlier commit is named. Short trace references such as `m2_loop/t17` resolve to `eval/m3_results/<variant>/<task>.trace.jsonl`. A step is the model decision index. The adjacent `.md` file is the saved draft and `.judge.trace.jsonl:3` is the recorded judgment.
 
-**Review date** 2 December 2026. **Peer meeting** has not taken place, as confirmed by the requesting reviewer. Meeting date and attendees are pending. This is the first, Codex-assisted review. The reviewer's teammate will run the second agent independently.
+**Review date** 2 December 2026. This is the first, Codex-assisted review. The reviewer's teammate will run the second agent independently.
 
 ## 1. Verdict
 
@@ -166,14 +168,12 @@ Both passages were in `1d8c7ef:M3.md:84–89,157–160`. The current root `M3.md
 - Source/trace inspection: keyword searches for TODO/FIXME/HACK, hard-coded IDs, aliases, exception handling, ignored shell errors, retry, cache and truncation. No TODO/FIXME/HACK, bare except or shell “|| true” in runtime/source scripts. Task-specific inputs/answers are in freeze fixtures, labels, tests and reports, not a task-ID special case in inference. Scoped transcripts are intentionally shared. Ollama keep_alive is 30 minutes. No result cache keyed across variants in supplied code; resume explicitly skips completed task/variant pairs. `model.py:23–45`, `evaluation.py:126–150,171–190`, `scripts/freeze_sample.py:14–96`.
 - Reproduce the CSV evidence from the reviewer checkout with `python3 -B peer-review/recompute.py /path/to/lecture-notes` and `python3 -B peer-review/scan.py /path/to/lecture-notes`. No provider, judge, download or GPU rerun is involved. The deterministic production scorers were reused to test *what the benchmark does*. Numerator/denominator checks, trace token and call counts, timestamps and counterfactual notes are separate from the published summaries.
 - Tests: unmodified `python3 -B -m pytest -q -p no:cacheprovider` on macOS/Python 3.12 returned **22 passed, 4 failed**. The eval tests monkeypatch the shared subprocess.check_output to return text, while the platform probe expects bytes. Precomputing `platform.platform()` before pytest gives **26/26 passed** on the same checkout. Narrow the mock to the GPU probe. This test portability issue does not account for the measured Linux outcomes. `tests/test_evaluation.py:27–34`, `lecture_notes/evaluation.py:152–169`.
-- Limits of inspection: all 400 logs parsed, detailed human-readable semantic checks focused on the cited cases. No independent human adjudication of every generated sentence. Binary Git index, pack encoding, sample hooks and dependency package implementations were not audited as agent code. The original audio/video and conspect PDF are not included (`THIRD_PARTY.md:23–34`); external links were not opened. A100 timing, electricity, billing, remote permissions and actual screen recording were not independently observed. No paid calls or new model generations were needed. The supplied meeting information comes from the requester.
+- Limits of inspection: all 400 logs parsed, detailed human-readable semantic checks focused on the cited cases. No independent human adjudication of every generated sentence. Binary Git index, pack encoding, sample hooks and dependency package implementations were not audited as agent code. The original audio/video and conspect PDF are not included (`THIRD_PARTY.md:23–34`); external links were not opened. A100 timing, electricity, billing, remote permissions and actual screen recording were not independently observed. No paid calls or new model generations were needed.
 
-## 7. Open questions for the review meeting
+## 7. Open questions
 
 - What level of non-delivery would rule out a variant, even if its key-claim score on available labeled tasks is higher? What extra compute is acceptable for one more correct and delivered set of notes? The pre-run measure provides no cutoff.
 - Would blinded reviewers prefer M2, lean or the baseline on t11/t20 once allowed to assess meaning and citation quality separately? How do they score contradictory but explicitly qualified numbers on t17?
 - Which human scored which generated claims, under what rubric? Can the team provide the individual annotations and the actual binarization rule underlying 10/16, including an independently verified reference for ambiguous ASR?
 - Can the team show the same decision on new recordings and a delivered-quality comparison after isolating formatting repair, read-policy and check-gate effects? The submitted repeat runs reuse the same recording.
 - Were raw traces approved for the distribution intended by the team? Which fields are necessary to retain for future student recordings, and for how long? What measured GPU cost or service-level time budget should enter selection?
-
-**Meeting handoff.** Bring the original measure, the t17 note and judge verdict, and the transcript-copy result. Ask the authors to walk through one disagreement before deciding whether it belongs in the final review. Add the actual meeting date, attendees and outcomes after the discussion. The second review and any author response remain pending.

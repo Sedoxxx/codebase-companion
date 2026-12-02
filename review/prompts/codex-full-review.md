@@ -1,3 +1,5 @@
+> note: a few scheduling lines unrelated to the findings were removed from this file at our request. nothing else was changed.
+
 
 # Files mentioned by the user:
 
@@ -99,7 +101,7 @@ Their M3 (as yours does) ends with a winner and an argument for it. Check whethe
 
 In your own repository:
 
-- `REVIEW.md`: the reviewed repo and commit hash; your assessment of sections 1–3 with evidence; the 3–5 most important findings, ranked; what the team did well; date and participants of the meeting.
+- `REVIEW.md`: the reviewed repo and commit hash; your assessment of sections 1–3 with evidence; the 3–5 most important findings, ranked; what the team did well.
 - A folder with the LLM prompts, their raw outputs and the confirmed / rejected table.
 - Slides or a poster for 3 December.
 

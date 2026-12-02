@@ -100,6 +100,7 @@
   <p>t17, <code>m2_loop</code> notes: “Initial Posterior: 67%” … “Initial Posterior (70%)”. The team's own label says the first posterior is <b>≈ 17%, not 70%</b>.</p>
   <div class="quote">Key checks 3/3 (“17%” appears in a confused aside), judge 8/8 claims supported, M3 pass.<br>
   The judge's own evidence quote says “I still have only 17%” and still marks 70% as supported.</div>
+  <p><b>Same on t20:</b> the winner gives the Gamma posterior rate as <code>b + ΣXᵢ</code> (correct: <code>b + n</code>). It passes the task and gets 100% judge faithfulness, while the judge quotes “b plus n”. On t03, a correct chain rule scores 0/2 keys.</p>
   <p><b>Why it passes:</b> <code>normalize()</code> drops “%” and “:”, so the citation <code>[01:17:16]</code> counts as “17%”. With their own scorer, a note saying 70% scores <b>1.0</b>, and a correct t19 note citing <code>[02:01:50]</code> fails on the forbidden “50%”.</p><p><b>Fix:</b> strip citations before matching, unit-test every label with a right and a wrong note, and validate the judge against human labels.</p>
   <div class="foot">eval/m3_results/m2_loop/t17.md · t17.judge.trace.jsonl · evaluation.py:31–33 · review/evidence/verify_m3_choice_output.txt</div>
 </section>
@@ -155,7 +156,7 @@
     <tr><td>Why the wrong t17 note passes</td><td>right value in an aside</td><td>timestamp read as a number</td><td>both, verified with their scorer</td></tr>
     <tr><td>Tests</td><td>22 pass / 4 fail (macOS)</td><td>not run</td><td>25/1 on Windows (CRLF), 26/26 on an LF clone</td></tr>
   </table>
-  <p class="muted">Every claim is in review/findings-table.md: 45 findings: 2 rejected, 8 unclear or partly unclear, the rest confirmed.</p>
+  <p class="muted">Every claim is in review/findings-table.md: 52 findings: 3 rejected in whole or part, 11 unclear or partly unclear, the rest confirmed.</p>
   <div class="foot">review/findings-table.md · review/raw-outputs/</div>
 </section>
 
