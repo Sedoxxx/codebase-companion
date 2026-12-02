@@ -1,8 +1,0 @@
-T3 successful reads: full interval / sub-range: (178, 0)
-T3 out-of-range end values: Counter({('m2_loop', 't08', 1.67917, 1679.17): 3, ('lean_loop', 't16', 428.32, 4286.32): 3, ('claim_check', 't08', 1.67917, 1679.17): 3, ('claim_check', 't12', 2.788, 2788.0): 3})
-T7 done_reason=length by (variant, task): {('lean_loop', 't05'): 3, ('lean_loop', 't09'): 3, ('lean_loop', 't16'): 3, ('claim_check', 't17'): 2}
-T10 m2 runs: finish right after first clean save / re-saved after a clean save: (60, 0)
-T11 gate rejections on an already-checked identical draft / runs: (31, 26)
-T13 baseline tasks with byte-identical notes in all 3 runs: 20
-T20 m2 t19 source_reads: 2
-T16 main run: finish reason claims check passed but gate rejects (task, step): [('t03', 6), ('t03', 9), ('t13', 9), ('t14', 7)]

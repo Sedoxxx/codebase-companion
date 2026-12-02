@@ -1,4 +1,0 @@
-variant,calls_read_transcript,calls_search_transcript,calls_save_notes,calls_check_claims,calls_finish,tool_errors,rejected_finish,identical_repeated_saves,step_limit_runs
-m2_loop,21,18,24,0,20,1,0,0,0
-lean_loop,22,0,19,0,19,7,3,0,2
-claim_check,24,10,58,44,57,54,52,15,15
